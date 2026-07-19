@@ -1,0 +1,131 @@
+import { UrlWatcherPlugin } from '@mercuryworkshop/scramjet-utils';
+import { wrapper } from '../backend';
+
+export const shadow = ((globalThis as any).shadow as ShadowRoot) ?? document;
+export const replaceIcons = (globalThis as any).replaceIcons as
+  | ((scope?: ParentNode) => void)
+  | undefined;
+
+export const iconEndpoint =
+  'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=';
+
+let seq = 1;
+let current: number | null = null;
+
+export const nextId = () => seq++;
+export const currentId = () => current;
+export const setCurrent = (id: number | null) => {
+  current = id;
+};
+
+export const frames = new Map<number, HTMLIFrameElement>();
+export const icons = new Map<number, string>();
+export const titles = new Map<number, string>();
+export const urls = new Map<number, string>();
+export const watchers = new Map<number, UrlWatcherPlugin>();
+export const scramFrames = new Map<number, any>();
+
+export const store = new Map<string, string>();
+export const jobs = new Map<string, Promise<string | null>>();
+
+const listeners = new Set<(id: number, url: string) => void>();
+const refreshCbs = new Set<(id: number, url: string) => void>();
+
+export const onUrl = (cb: (id: number, url: string) => void) => {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+};
+
+export const onRefresh = (cb: (id: number, url: string) => void) => {
+  refreshCbs.add(cb);
+  return () => refreshCbs.delete(cb);
+};
+
+export const emit = (id: number, url: string) => {
+  listeners.forEach(cb => cb(id, url));
+  refreshCbs.forEach(cb => cb(id, url));
+};
+
+export function createWatcher(id: number): UrlWatcherPlugin {
+  return new UrlWatcherPlugin((url: string) => {
+    urls.set(id, url);
+    const display = tryDecodeURI(url) ?? url;
+    if (display && !display.startsWith('about:')) {
+      emit(id, display);
+    }
+  });
+}
+
+export async function transport() {
+  await wrapper.init();
+  return wrapper.getTransport();
+}
+
+export const getTabUrl = (id: number) => urls.get(id) || '';
+export const setTabUrl = (id: number, url: string) => {
+  urls.set(id, url);
+};
+
+export const findTab = (id: number) =>
+  shadow.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+
+export function decodeUrl(raw: string): string | null {
+  try {
+    const { prefix, codec } = wrapper.getConfig();
+    if (raw.includes(prefix)) {
+      const after = raw.split(prefix)[1] ?? '';
+      const segment = after.replace(/^\/+/, '').split(/[?#]/)[0];
+      if (segment) {
+        const decoded = codec.decode(segment);
+        if (decoded.startsWith('http')) return decoded;
+      }
+    }
+
+    const path = new URL(raw).pathname;
+    const last = path.split('/').filter(Boolean).at(-1);
+    if (!last) return null;
+    const decoded = codec.decode(last);
+    if (decoded?.startsWith('http')) return decoded;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function tryDecodeURI(url: string): string | null {
+  try {
+    let decoded: string;
+    try {
+      const u = new URL(url, window.location.origin);
+      decoded = u.protocol + '//' + u.host + decodeURIComponent(u.pathname);
+      decoded += u.search ? '?' + decodeURIComponent(u.search.slice(1)).replace(/ /g, '+') : '';
+      decoded += u.hash ? '#' + decodeURIComponent(u.hash.slice(1)).replace(/ /g, '+') : '';
+    } catch {
+      decoded = decodeURIComponent(url).replace(/ /g, '+');
+    }
+    return decoded !== url ? decoded : null;
+  } catch {
+    try {
+      const decoded = decodeURI(url);
+      return decoded !== url ? decoded : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export function frameTitle(id: number, frame: HTMLIFrameElement): string {
+  let text = '';
+  try {
+    text = frame.contentDocument?.title || frame.contentWindow?.document.title || '';
+  } catch {}
+
+  const tracked = urls.get(id);
+  const display = tracked ? (tryDecodeURI(tracked) ?? tracked) : null;
+
+  if (!text || (text.includes(window.location.origin) && !text.trim().startsWith('lunar://'))) {
+    if (display) text = display;
+  }
+
+  return text || 'New Tab';
+}

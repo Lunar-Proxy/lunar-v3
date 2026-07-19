@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-default: #191724;
+  --color-bg-overlay: #1f1d2e;
+  --color-bg-surface: #26233a;
+  --color-bg-hover: #2a273f;
+  --color-text-default: #e0def4;
+  --color-text-muted: #908caa;
+  --color-text-subtle: #6e6a86;
+
+  --color-iris: #c4a7e7;
+  --color-foam: #9ccfd8;
+  --color-pine: #31748f;
+  --color-love: #eb6f92;
+  --color-gold: #f6c177;
+  --color-rose: #ebbcba;
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+body {
+  overflow: hidden;
+}
+
+.tab-view {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tab-view iframe {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: block;
+}
+
+@keyframes ext-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer components {
+  .ext-card {
+    animation: ext-fade-in 0.3s both;
+  }
+  .toggle {
+    display: block;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-bg-hover);
+    position: relative;
+    cursor: pointer;
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .toggle.on {
+    background: var(--color-pine);
+    border-color: var(--color-pine);
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+    transition:
+      transform 0.2s,
+      background 0.2s;
+  }
+  .toggle.on::after {
+    transform: translateX(18px);
+    background: #e0def4;
+  }
+}

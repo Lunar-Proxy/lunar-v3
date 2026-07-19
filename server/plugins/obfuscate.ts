@@ -1,0 +1,177 @@
+import fs from 'fs/promises';
+import fsSync from 'fs';
+import path from 'path';
+import JavaScriptObfuscator from 'javascript-obfuscator';
+
+const distClient = path.resolve('dist/client');
+
+async function listFiles(dir: string): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    const nested = await Promise.all(
+      entries.map(entry => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? listFiles(full) : [full];
+      }),
+    );
+    return nested.flat();
+  } catch {
+    return [];
+  }
+}
+
+const MAX_SIZE = 500_000;
+const ALIAS = 'lunarweb';
+
+function stripScramjet(code: string): string {
+  return code
+    .replaceAll('SCRAMJET', ALIAS.toUpperCase())
+    .replaceAll('Scramjet', ALIAS[0].toUpperCase() + ALIAS.slice(1))
+    .replaceAll('scramjet', ALIAS);
+}
+
+function stripScramjetBinary(buf: Buffer): Buffer | null {
+  const src = Buffer.from('scramjet', 'utf8');
+  const dst = Buffer.from(ALIAS, 'utf8');
+  const out = Buffer.from(buf);
+  let idx = 0;
+  let changed = false;
+  while ((idx = out.indexOf(src, idx)) !== -1) {
+    dst.copy(out, idx);
+    idx += dst.length;
+    changed = true;
+  }
+  return changed ? out : null;
+}
+
+function fixRegex(code: string): string {
+  return code.replace(
+    /\(\?i:(\w+)\)/g,
+    (_, word) =>
+      '(?:' +
+      word
+        .split('')
+        .map((c: string) => `[${c.toLowerCase()}${c.toUpperCase()}]`)
+        .join('') +
+      ')',
+  );
+}
+
+function shouldObfuscate(filePath: string): boolean {
+  if (!filePath.endsWith('.js') && !filePath.endsWith('.mjs')) return false;
+  try {
+    const stat = fsSync.statSync(filePath);
+    if (stat.size > MAX_SIZE) return false;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
+  compact: true,
+  reservedNames: ['^\\$lunarweb', '^\\$lunarweb\\$'],
+  controlFlowFlattening: false,
+  deadCodeInjection: false,
+  debugProtection: false,
+  disableConsoleOutput: true,
+  identifierNamesGenerator: 'hexadecimal',
+  log: false,
+  numbersToExpressions: true,
+  renameGlobals: false,
+  selfDefending: false,
+  simplify: true,
+  splitStrings: true,
+  splitStringsChunkLength: 6,
+  stringArray: false,
+  transformObjectKeys: false,
+  unicodeEscapeSequence: false,
+};
+
+const opts: JavaScriptObfuscator.ObfuscatorOptions = {
+  compact: true,
+  reservedNames: ['^\\$lunarweb', '^\\$lunarweb\\$'],
+  controlFlowFlattening: true,
+  controlFlowFlatteningThreshold: 0.6,
+  deadCodeInjection: true,
+  deadCodeInjectionThreshold: 0.15,
+  debugProtection: false,
+  disableConsoleOutput: true,
+  identifierNamesGenerator: 'hexadecimal',
+  log: false,
+  numbersToExpressions: true,
+  renameGlobals: false,
+  selfDefending: false,
+  simplify: true,
+  splitStrings: true,
+  splitStringsChunkLength: 6,
+  stringArray: true,
+  stringArrayCallsTransform: true,
+  stringArrayCallsTransformThreshold: 0.6,
+  stringArrayEncoding: ['rc4'],
+  stringArrayIndexShift: true,
+  stringArrayRotate: true,
+  stringArrayShuffle: true,
+  stringArrayWrappersCount: 2,
+  stringArrayWrappersChainedCalls: true,
+  stringArrayWrappersParametersMaxCount: 3,
+  stringArrayWrappersTypes: ['function'],
+  stringArrayThreshold: 0.8,
+  transformObjectKeys: true,
+  unicodeEscapeSequence: false,
+};
+
+async function main() {
+  const allFiles = (await listFiles(distClient)).filter(
+    f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
+  );
+
+  const stripTasks = allFiles.map(async filePath => {
+    if (filePath.endsWith('.wasm')) {
+      const buf = await fs.readFile(filePath);
+      const patched = stripScramjetBinary(buf);
+      if (patched) {
+        await fs.writeFile(filePath, patched);
+        return true;
+      }
+      return false;
+    }
+    const code = await fs.readFile(filePath, 'utf8');
+    const patched = stripScramjet(code);
+    if (patched !== code) {
+      await fs.writeFile(filePath, patched, 'utf8');
+      return true;
+    }
+    return false;
+  });
+
+  const stripResults = await Promise.all(stripTasks);
+  const stripped = stripResults.filter(Boolean).length;
+  console.log(`[obfuscate] stripped scramjet from ${stripped} files`);
+
+  const files = allFiles.filter(shouldObfuscate);
+
+  const obfuscateTasks = files.map(async filePath => {
+    const label = path.relative(distClient, filePath);
+    let code = await fs.readFile(filePath, 'utf8');
+    code = fixRegex(code);
+
+    const isEngine = filePath.includes('v1/engine');
+    const obfOpts = isEngine ? engineOpts : opts;
+
+    try {
+      const result = JavaScriptObfuscator.obfuscate(code, obfOpts);
+      await fs.writeFile(filePath, result.getObfuscatedCode(), 'utf8');
+      return true;
+    } catch (err) {
+      console.log(`[obfuscate] skipped ${label}: ${(err as Error).message.split('\n')[0]}`);
+      return false;
+    }
+  });
+
+  const obfuscateResults = await Promise.all(obfuscateTasks);
+  const processed = obfuscateResults.filter(Boolean).length;
+  console.log(`[obfuscate] ${processed} files processed`);
+}
+
+main().catch(console.error);

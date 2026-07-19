@@ -1,0 +1,106 @@
+---
+import '@/main.css';
+import Icons from '../layouts/lucide.astro';
+
+const rare = ['You had a 1 in 1000 chance to see this quote, congrats!'];
+const list = [
+  'Bunny bunny bunnies, I love bunnies.',
+  'Decayed, the aura queen',
+  'Lightsped',
+  'bearcar goes vrrooooooooooooooooom',
+  'Im on the private jet eatin popeyes chicken',
+];
+let Quotes =
+  Math.random() < 0.001 ? rare[Math.floor(Math.random() * rare.length)] : list[Math.floor(Math.random() * list.length)];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-bg-default text-text-default h-full">
+    <div class="relative flex h-full flex-col items-center justify-center px-8">
+      <h1
+        style="font-family:'Inter',sans-serif"
+        class="text-text-default text-7xl font-bold tracking-tight absolute left-8 top-8"
+      >
+        Lunar
+      </h1>
+
+      <div class="flex w-full max-w-[720px] flex-col items-center gap-16">
+
+        <div class="flex justify-center gap-9" id="shortcuts"></div>
+
+        <div
+          class="bg-bg-overlay border-bg-hover focus-within:border-text-muted flex h-12 w-full items-center rounded-xl border transition-colors duration-150"
+        >
+          <input
+            id="input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search"
+            class="text-text-default placeholder:text-text-subtle h-full w-full border-none bg-transparent text-[17px] outline-none"
+            style="padding-left: 28px; padding-right: 28px; font-family: 'Inter', sans-serif; color: var(--color-text-default); caret-color: var(--color-text-default);"
+          />
+        </div>
+
+        <p
+          id="quote"
+          style="font-family:'Inter',sans-serif"
+          class="text-text-subtle text-center text-base select-none"
+        >
+          {Quotes}
+        </p>
+      </div>
+
+      <div class="absolute right-5 bottom-4" id="v-area">
+        <button
+          id="v-btn"
+          style="font-family:'Inter',sans-serif"
+          class="text-text-subtle/60 hover:text-text-muted cursor-pointer border-none bg-transparent text-base tracking-tight transition-colors duration-150 outline-none select-none"
+          >{VERSION}</button
+        >
+        <div
+          id="v-panel"
+          class="bg-bg-overlay border-bg-hover absolute right-0 bottom-full mb-6 hidden rounded-xl border shadow-lg shadow-black/40"
+          style="font-family:'Inter',sans-serif; z-index:100; padding: 10px 14px 12px; width: 320px; right: -12px;"
+        >
+          <div class="text-text-default mb-3 text-[13px] font-semibold tracking-wide flex items-center gap-2">
+            <div class="w-1.5 h-1.5 rounded-full bg-iris"></div>
+            Information
+          </div>
+          <div class="text-text-subtle flex flex-col gap-0 text-[12px]">
+            <div class="flex items-center justify-between py-2">
+              <span class="text-text-subtle/70">version</span><span class="text-text-muted font-medium">{VERSION}</span>
+            </div>
+            <div class="bg-bg-hover/60 h-px"></div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-text-subtle/70">commit</span><span
+                class="text-text-muted truncate text-right"
+                style="max-width: 180px; font-weight: 500;">{HASH}</span>
+            </div>
+            <div class="bg-bg-hover/60 h-px"></div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-text-subtle/70">deployment</span><span class="text-text-muted font-medium"
+                >{DEPLOYMENT}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <Icons />
+
+    <script src="../utils/new"></script>
+  </body>
+</html>

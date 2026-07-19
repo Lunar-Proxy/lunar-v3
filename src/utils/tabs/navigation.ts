@@ -1,0 +1,78 @@
+import { wrapper } from '../backend';
+import { spinnerTimeout } from './favicon';
+import { currentId, tryDecodeURI, decodeUrl, urls, watchers, scramFrames, frames } from './state';
+
+const WAIT_MS = 12_000;
+const inflight = new Map<number, { url: string; loaded: boolean }>();
+const timeouts = new Map<number, number>();
+
+function mark(id: number, url: string, frameEl: HTMLIFrameElement) {
+  inflight.set(id, { url, loaded: false });
+
+  const old = timeouts.get(id);
+  if (old) window.clearTimeout(old);
+
+  const timeout = window.setTimeout(() => {
+    const entry = inflight.get(id);
+    if (entry) entry.loaded = true;
+    timeouts.delete(id);
+  }, WAIT_MS);
+
+  timeouts.set(id, timeout);
+
+  let loadFired = 0;
+  frameEl.addEventListener('load', () => {
+    loadFired += 1;
+    if (loadFired >= 2) {
+      const entry = inflight.get(id);
+      if (entry) entry.loaded = true;
+      const live = timeouts.get(id);
+      if (live) window.clearTimeout(live);
+      timeouts.delete(id);
+    }
+  });
+}
+
+export function currentUrl(): string | null {
+  const id = currentId();
+  if (id == null) return null;
+
+  const entry = inflight.get(id);
+  if (entry && !entry.loaded) return entry.url;
+
+  const raw = urls.get(id) ?? '';
+  if (!raw || raw === 'about:blank') return null;
+
+  const decoded = tryDecodeURI(raw) ?? decodeUrl(raw) ?? raw;
+  if (decoded === 'about:blank') return null;
+  if (decoded.startsWith('/')) return decoded;
+
+  try {
+    const u = new URL(decoded);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return decoded;
+    return u.toString();
+  } catch {
+    return decoded || null;
+  }
+}
+
+export function getTabFrame(id: number): HTMLIFrameElement | null {
+  return frames.get(id) ?? null;
+}
+
+export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
+  mark(id, url, frameEl);
+  spinnerTimeout(id);
+
+  await wrapper.init();
+  const controller = wrapper.instance;
+  if (!controller) return;
+
+  let frameObj = scramFrames.get(id);
+  if (!frameObj) {
+    const watcher = watchers.get(id);
+    frameObj = controller.createFrame(frameEl, watcher ? { plugins: [watcher] } : undefined);
+    scramFrames.set(id, frameObj);
+  }
+  frameObj.go(url);
+}

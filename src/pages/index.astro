@@ -1,0 +1,1501 @@
+---
+import '@/main.css';
+import Player from '../components/Player.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperMath</title>
+    <script src="../utils/dom"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --crust: #181926;
+        --mantle: #1e2030;
+        --base: #24273a;
+        --surface0: #363a4f;
+        --surface1: #494d64;
+        --surface2: #5b6078;
+        --overlay0: #6e738d;
+        --overlay1: #8087a2;
+        --overlay2: #939ab7;
+        --subtext0: #a5adcb;
+        --subtext1: #b8c0e0;
+        --text: #cad3f5;
+        --lavender: #b7bdf8;
+        --blue: #8aadf4;
+        --sapphire: #7dc4e4;
+        --sky: #91d7e3;
+        --teal: #8bd5ca;
+        --green: #a6da95;
+        --yellow: #eed49f;
+        --peach: #f5a97f;
+        --maroon: #ee99a0;
+        --red: #ed8796;
+        --mauve: #c6a0f6;
+        --pink: #f5bde6;
+        --flamingo: #f0c6c6;
+        --rosewater: #f4dbd6;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        background: var(--base);
+        color: var(--text);
+        font-family: 'Outfit', sans-serif;
+        font-weight: 400;
+        line-height: 1.75;
+        min-height: 100vh;
+      }
+
+      body {
+        background-image:
+          linear-gradient(var(--surface0) 1px, transparent 1px),
+          linear-gradient(90deg, var(--surface0) 1px, transparent 1px);
+        background-size: 48px 48px;
+        background-color: var(--base);
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 200;
+        background: rgba(30, 32, 48, 0.82);
+        backdrop-filter: blur(20px) saturate(1.4);
+        border-bottom: 1px solid var(--surface0);
+        padding: 0 clamp(1.25rem, 5vw, 4rem);
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .nav-logo {
+        font-family: 'Lora', serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .nav-logo-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--mauve);
+        display: inline-block;
+        margin-bottom: 1px;
+      }
+
+      .nav-links {
+        list-style: none;
+        display: flex;
+        gap: 2.25rem;
+      }
+
+      .nav-links a {
+        font-size: 0.83rem;
+        font-weight: 500;
+        color: var(--subtext0);
+        letter-spacing: 0.03em;
+        transition: color 0.18s;
+        padding-bottom: 2px;
+        border-bottom: 1px solid transparent;
+      }
+
+      .nav-links a:hover {
+        color: var(--text);
+        border-bottom-color: var(--mauve);
+      }
+
+      .nav-cta {
+        font-size: 0.82rem;
+        font-weight: 600;
+        background: var(--mauve);
+        color: var(--crust);
+        padding: 0.4rem 1.1rem;
+        border-radius: 6px;
+        letter-spacing: 0.01em;
+        transition:
+          background 0.18s,
+          transform 0.18s;
+      }
+
+      .nav-cta:hover {
+        background: var(--lavender);
+        transform: translateY(-1px);
+      }
+
+      .hero {
+        padding: clamp(5rem, 12vw, 9rem) clamp(1.25rem, 5vw, 4rem) clamp(4rem, 9vw, 7rem);
+        max-width: 1100px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 5rem;
+        align-items: center;
+      }
+
+      .hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: var(--surface0);
+        border: 1px solid var(--surface1);
+        padding: 0.3rem 0.85rem;
+        border-radius: 999px;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.72rem;
+        color: var(--mauve);
+        margin-bottom: 1.6rem;
+        letter-spacing: 0.06em;
+      }
+
+      .hero-kicker::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        background: var(--mauve);
+        border-radius: 50%;
+      }
+
+      .hero-h1 {
+        font-family: 'Lora', serif;
+        font-size: clamp(2.6rem, 5vw, 4rem);
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        color: var(--text);
+        margin-bottom: 1.4rem;
+      }
+
+      .hero-h1 em {
+        font-style: italic;
+        color: var(--mauve);
+      }
+
+      .hero-p {
+        font-size: 1rem;
+        color: var(--subtext0);
+        max-width: 440px;
+        margin-bottom: 2.5rem;
+        line-height: 1.8;
+      }
+
+      .hero-btns {
+        display: flex;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      .btn-fill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.72rem 1.6rem;
+        background: var(--mauve);
+        color: var(--crust);
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition:
+          background 0.2s,
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .btn-fill:hover {
+        background: var(--lavender);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 28px rgba(198, 160, 246, 0.22);
+      }
+
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.72rem 1.6rem;
+        border: 1px solid var(--surface1);
+        color: var(--subtext1);
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition:
+          border-color 0.2s,
+          color 0.2s,
+          background 0.2s;
+      }
+
+      .btn-outline:hover {
+        border-color: var(--overlay1);
+        color: var(--text);
+        background: var(--surface0);
+      }
+
+      .hero-box {
+        background: var(--mantle);
+        border: 1px solid var(--surface1);
+        border-radius: 18px;
+        padding: 2rem 2rem 1.75rem;
+        box-shadow: 0 32px 72px rgba(0, 0, 0, 0.45);
+        position: relative;
+      }
+
+      .hero-box::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        left: 24px;
+        right: 24px;
+        height: 3px;
+        background: linear-gradient(90deg, var(--mauve), var(--blue));
+        border-radius: 0 0 3px 3px;
+      }
+
+      .hb-label {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.68rem;
+        color: var(--overlay0);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .hb-label::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--surface1);
+      }
+
+      .hb-formula {
+        font-family: 'Lora', serif;
+        font-style: italic;
+        font-size: 2.1rem;
+        color: var(--lavender);
+        text-align: center;
+        padding: 1.25rem 0;
+        border-top: 1px solid var(--surface0);
+        border-bottom: 1px solid var(--surface0);
+        margin-bottom: 1.25rem;
+        letter-spacing: -0.01em;
+      }
+
+      .hb-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      .hb-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.87rem;
+        color: var(--subtext0);
+      }
+
+      .hb-sym {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.92rem;
+        font-weight: 500;
+        width: 20px;
+        text-align: center;
+        flex-shrink: 0;
+      }
+
+      .strip {
+        background: var(--mantle);
+        border-top: 1px solid var(--surface0);
+        border-bottom: 1px solid var(--surface0);
+        padding: 2.25rem clamp(1.25rem, 5vw, 4rem);
+        display: flex;
+        justify-content: center;
+        gap: 4rem;
+        flex-wrap: wrap;
+      }
+
+      .strip-item {
+        text-align: center;
+      }
+
+      .strip-num {
+        font-family: 'Lora', serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--lavender);
+        line-height: 1;
+      }
+
+      .strip-lbl {
+        font-size: 0.8rem;
+        color: var(--overlay1);
+        margin-top: 0.25rem;
+        letter-spacing: 0.03em;
+      }
+
+      .section {
+        padding: clamp(4rem, 9vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .sh {
+        margin-bottom: 3rem;
+      }
+
+      .sh-tag {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.7rem;
+        color: var(--mauve);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .sh-tag::before {
+        content: '';
+        width: 22px;
+        height: 1px;
+        background: var(--mauve);
+      }
+
+      .sh-title {
+        font-family: 'Lora', serif;
+        font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.025em;
+        line-height: 1.18;
+      }
+
+      .sh-sub {
+        color: var(--subtext0);
+        font-size: 0.96rem;
+        margin-top: 0.6rem;
+        max-width: 500px;
+      }
+
+      .topic-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
+      }
+
+      .tc {
+        background: var(--mantle);
+        border: 1px solid var(--surface0);
+        border-radius: 14px;
+        padding: 1.65rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        transition:
+          border-color 0.22s,
+          transform 0.22s,
+          box-shadow 0.22s;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .tc::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--tc-color, var(--mauve));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s;
+      }
+
+      .tc:hover {
+        border-color: var(--surface2);
+        transform: translateY(-4px);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+      }
+
+      .tc:hover::after {
+        transform: scaleX(1);
+      }
+
+      .tc-icon {
+        font-size: 1.5rem;
+        width: 42px;
+        height: 42px;
+        background: var(--surface0);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .tc-name {
+        font-family: 'Lora', serif;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .tc-desc {
+        font-size: 0.85rem;
+        color: var(--subtext0);
+        line-height: 1.65;
+        flex: 1;
+      }
+
+      .tc-foot {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+      }
+
+      .tc-pill {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.68rem;
+        padding: 0.18rem 0.55rem;
+        background: var(--surface0);
+        border-radius: 4px;
+        color: var(--overlay2);
+      }
+
+      .feature-split {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 5rem;
+        align-items: start;
+        padding: clamp(4rem, 9vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .method-list {
+        margin-top: 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+
+      .method-item {
+        display: flex;
+        gap: 1.1rem;
+      }
+
+      .method-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--mauve);
+        color: var(--crust);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 3px;
+      }
+
+      .method-text h4 {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--text);
+        margin-bottom: 0.2rem;
+      }
+
+      .method-text p {
+        font-size: 0.85rem;
+        color: var(--subtext0);
+      }
+
+      .example-win {
+        background: var(--crust);
+        border: 1px solid var(--surface0);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      }
+
+      .ew-titlebar {
+        background: var(--mantle);
+        padding: 0.8rem 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        border-bottom: 1px solid var(--surface0);
+      }
+
+      .ew-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .ew-title {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.73rem;
+        color: var(--overlay0);
+        margin-left: 0.35rem;
+      }
+
+      .ew-body {
+        padding: 1.6rem;
+      }
+
+      .ew-problem {
+        background: var(--surface0);
+        border-left: 3px solid var(--yellow);
+        padding: 0.65rem 1rem;
+        border-radius: 0 6px 6px 0;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.84rem;
+        color: var(--yellow);
+        margin-bottom: 1.4rem;
+      }
+
+      .ew-step {
+        display: grid;
+        grid-template-columns: 58px 1fr;
+        gap: 0.5rem 0.75rem;
+        margin-bottom: 0.95rem;
+        align-items: baseline;
+      }
+
+      .ew-step-tag {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.67rem;
+        color: var(--overlay0);
+        padding-top: 3px;
+      }
+
+      .ew-expr {
+        font-family: 'Lora', serif;
+        font-style: italic;
+        font-size: 1.05rem;
+        color: var(--lavender);
+      }
+
+      .ew-note {
+        font-size: 0.82rem;
+        color: var(--subtext0);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.75rem;
+        color: var(--overlay1);
+      }
+
+      .ew-result {
+        margin-top: 1.1rem;
+        padding: 0.7rem 1rem;
+        background: rgba(166, 218, 149, 0.09);
+        border: 1px solid rgba(166, 218, 149, 0.22);
+        border-radius: 8px;
+        font-size: 0.87rem;
+        color: var(--green);
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+
+      .formula-section {
+        background: var(--mantle);
+        border-top: 1px solid var(--surface0);
+        border-bottom: 1px solid var(--surface0);
+        padding: clamp(4rem, 9vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+      }
+
+      .formula-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .ftable {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 2rem;
+      }
+
+      .ftable th {
+        text-align: left;
+        padding: 0.6rem 1rem;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.69rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--overlay0);
+        border-bottom: 1px solid var(--surface1);
+      }
+
+      .ftable td {
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--surface0);
+        font-size: 0.9rem;
+        vertical-align: middle;
+      }
+
+      .ftable tr:last-child td {
+        border-bottom: none;
+      }
+
+      .ftable tr:hover td {
+        background: rgba(54, 58, 79, 0.5);
+      }
+
+      .ft-name {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .ft-expr {
+        font-family: 'Lora', serif;
+        font-style: italic;
+        font-size: 1.02rem;
+        color: var(--lavender);
+      }
+
+      .ft-note {
+        font-size: 0.82rem;
+        color: var(--subtext0);
+      }
+
+      .ft-badge {
+        display: inline-block;
+        padding: 0.18rem 0.55rem;
+        border-radius: 4px;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.67rem;
+      }
+
+      .problems-section {
+        padding: clamp(4rem, 9vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .pset-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+        margin-top: 2.5rem;
+      }
+
+      .pcard {
+        background: var(--mantle);
+        border: 1px solid var(--surface0);
+        border-radius: 14px;
+        padding: 1.6rem;
+      }
+
+      .pcard-diff {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.68rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 4px;
+        margin-bottom: 0.9rem;
+        letter-spacing: 0.04em;
+      }
+
+      .d-easy {
+        background: rgba(166, 218, 149, 0.12);
+        color: var(--green);
+      }
+      .d-med {
+        background: rgba(238, 212, 159, 0.12);
+        color: var(--yellow);
+      }
+      .d-hard {
+        background: rgba(237, 135, 150, 0.12);
+        color: var(--red);
+      }
+      .d-ext {
+        background: rgba(198, 160, 246, 0.12);
+        color: var(--mauve);
+      }
+
+      .pcard-q {
+        font-size: 0.96rem;
+        color: var(--text);
+        line-height: 1.65;
+        margin-bottom: 1.1rem;
+      }
+
+      .pcard-q strong {
+        font-family: 'Lora', serif;
+        font-style: italic;
+        font-size: 1.1rem;
+        color: var(--lavender);
+      }
+
+      .pcard-hint {
+        font-size: 0.8rem;
+        color: var(--overlay1);
+        border-top: 1px solid var(--surface0);
+        padding-top: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .pcard-hint::before {
+        content: '→';
+        color: var(--mauve);
+        font-family: 'Inter', sans-serif;
+      }
+
+      .why-section {
+        background: var(--mantle);
+        border-top: 1px solid var(--surface0);
+        padding: clamp(4rem, 9vw, 7rem) clamp(1.25rem, 5vw, 4rem);
+      }
+
+      .why-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      .why-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+        margin-top: 3rem;
+      }
+
+      .why-card {
+        padding: 1.75rem;
+        background: var(--base);
+        border: 1px solid var(--surface0);
+        border-radius: 14px;
+      }
+
+      .why-icon {
+        font-size: 1.4rem;
+        margin-bottom: 1rem;
+      }
+
+      .why-title {
+        font-family: 'Lora', serif;
+        font-weight: 600;
+        font-size: 1.05rem;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+      }
+
+      .why-body {
+        font-size: 0.87rem;
+        color: var(--subtext0);
+        line-height: 1.7;
+      }
+
+      .cta-banner {
+        padding: clamp(4rem, 8vw, 6rem) clamp(1.25rem, 5vw, 4rem);
+        text-align: center;
+        max-width: 680px;
+        margin: 0 auto;
+      }
+
+      .cta-banner h2 {
+        font-family: 'Lora', serif;
+        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text);
+        margin-bottom: 1rem;
+      }
+
+      .cta-banner p {
+        color: var(--subtext0);
+        font-size: 0.97rem;
+        margin-bottom: 2.25rem;
+      }
+
+      footer {
+        background: var(--crust);
+        border-top: 1px solid var(--surface0);
+      }
+
+      .footer-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 3.5rem clamp(1.25rem, 5vw, 4rem) 2.5rem;
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 3rem;
+      }
+
+      .footer-brand h3 {
+        font-family: 'Lora', serif;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 0.75rem;
+      }
+
+      .footer-brand p {
+        font-size: 0.84rem;
+        color: var(--overlay0);
+        line-height: 1.7;
+        max-width: 250px;
+      }
+
+      .footer-col h4 {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--subtext0);
+        margin-bottom: 1rem;
+        font-family: 'Inter', sans-serif;
+      }
+
+      .footer-col ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      .footer-col a {
+        font-size: 0.85rem;
+        color: var(--overlay1);
+        transition: color 0.18s;
+      }
+
+      .footer-col a:hover {
+        color: var(--lavender);
+      }
+
+      .footer-bottom {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1.25rem clamp(1.25rem, 5vw, 4rem);
+        border-top: 1px solid var(--surface0);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .footer-bottom p {
+        font-size: 0.79rem;
+        color: var(--overlay0);
+      }
+
+      .footer-bottom span {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.7rem;
+        color: var(--surface2);
+      }
+
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(22px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .hero-kicker {
+        animation: fadeSlideUp 0.55s 0.05s both;
+      }
+      .hero-h1 {
+        animation: fadeSlideUp 0.55s 0.15s both;
+      }
+      .hero-p {
+        animation: fadeSlideUp 0.55s 0.25s both;
+      }
+      .hero-btns {
+        animation: fadeSlideUp 0.55s 0.35s both;
+      }
+      .hero-box {
+        animation: fadeSlideUp 0.65s 0.3s both;
+      }
+
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 3rem;
+        }
+        .hero-box {
+          display: none;
+        }
+        .topic-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .feature-split {
+          grid-template-columns: 1fr;
+          gap: 3rem;
+        }
+        .pset-grid {
+          grid-template-columns: 1fr;
+        }
+        .why-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr 1fr;
+        }
+        .footer-brand {
+          grid-column: 1/-1;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .nav-links {
+          display: none;
+        }
+        .topic-grid {
+          grid-template-columns: 1fr;
+        }
+        .why-grid {
+          grid-template-columns: 1fr;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr;
+        }
+        .strip {
+          gap: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="nav">
+        <div class="nav-logo">
+          <span class="nav-logo-dot"></span>
+          SuperMath
+        </div>
+        <ul class="nav-links">
+          <li><a href="#topics">Topics</a></li>
+          <li><a href="#learn">Lessons</a></li>
+          <li><a href="#formulas">Formulas</a></li>
+          <li><a href="#practice">Practice</a></li>
+          <li><a href="#about">About</a></li>
+        </ul>
+        <a href="#topics" class="nav-cta">Start Learning</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="hero-kicker">mathematics · foundations to calculus</div>
+          <h1 class="hero-h1">
+            Build real <em>fluency</em><br />in mathematics.
+          </h1>
+          <p class="hero-p">
+            SuperMath is a structured, no-nonsense reference for high school and pre-university math. Clear
+            explanations, complete formula sheets, and graded problem sets — nothing extra.
+          </p>
+          <div class="hero-btns">
+            <a href="#topics" class="btn-fill">Explore Topics →</a>
+            <a href="#formulas" class="btn-outline">Formula Sheet</a>
+          </div>
+        </div>
+
+        <div class="hero-box">
+          <div class="hb-label">Euler's Identity</div>
+          <div class="hb-formula">e<sup style="font-size:1.3rem;font-style:normal">iπ</sup> + 1 = 0</div>
+          <div class="hb-rows">
+            <div class="hb-row">
+              <span class="hb-sym" style="color:var(--blue)">e</span>
+              <span>Euler's number ≈ 2.71828…</span>
+            </div>
+            <div class="hb-row">
+              <span class="hb-sym" style="color:var(--mauve)">i</span>
+              <span>imaginary unit, √−1</span>
+            </div>
+            <div class="hb-row">
+              <span class="hb-sym" style="color:var(--peach)">π</span>
+              <span>pi ≈ 3.14159…</span>
+            </div>
+            <div class="hb-row">
+              <span class="hb-sym" style="color:var(--green)">0, 1</span>
+              <span>the additive and multiplicative identities</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="strip">
+        <div class="strip-item">
+          <div class="strip-num">12</div>
+          <div class="strip-lbl">Core Units</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-num">200+</div>
+          <div class="strip-lbl">Worked Examples</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-num">90</div>
+          <div class="strip-lbl">Formula Entries</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-num">4</div>
+          <div class="strip-lbl">Difficulty Levels</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-num">Free</div>
+          <div class="strip-lbl">Always</div>
+        </div>
+      </div>
+      <section class="section" id="topics">
+        <div class="sh">
+          <div class="sh-tag">Curriculum</div>
+          <h2 class="sh-title">What do you want to study?</h2>
+          <p class="sh-sub">Every topic includes theory, notation guides, worked examples, and a problem set.</p>
+        </div>
+
+        <div class="topic-grid">
+          <div class="tc" style="--tc-color: var(--mauve)">
+            <div class="tc-icon">📐</div>
+            <div class="tc-name">Algebra</div>
+            <div class="tc-desc">
+              Equations, inequalities, systems of equations, polynomials, factoring, and rational expressions. The
+              backbone of everything that follows.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">8 lessons</span>
+              <span class="tc-pill">Foundational</span>
+            </div>
+          </div>
+
+          <div class="tc" style="--tc-color: var(--blue)">
+            <div class="tc-icon">📈</div>
+            <div class="tc-name">Functions & Graphs</div>
+            <div class="tc-desc">
+              Domain and range, function notation, transformations, composition, inverse functions, and piecewise
+              definitions.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">6 lessons</span>
+              <span class="tc-pill">Foundational</span>
+            </div>
+          </div>
+
+          <div class="tc" style="--tc-color: var(--teal)">
+            <div class="tc-icon">🔺</div>
+            <div class="tc-name">Geometry</div>
+            <div class="tc-desc">
+              Euclidean proofs, congruence, similarity, circle theorems, area and volume formulas. Emphasis on rigorous
+              proof-writing.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">7 lessons</span>
+              <span class="tc-pill">Foundational</span>
+            </div>
+          </div>
+
+          <div class="tc" style="--tc-color: var(--yellow)">
+            <div class="tc-icon">〰️</div>
+            <div class="tc-name">Trigonometry</div>
+            <div class="tc-desc">
+              Unit circle, sin/cos/tan, trig identities, inverse trig, law of sines and cosines, and solving trig
+              equations.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">5 lessons</span>
+              <span class="tc-pill">Intermediate</span>
+            </div>
+          </div>
+
+          <div class="tc" style="--tc-color: var(--peach)">
+            <div class="tc-icon">∞</div>
+            <div class="tc-name">Pre-Calculus</div>
+            <div class="tc-desc">
+              Limits intuition, sequences and series, exponential and logarithmic functions, and the binomial theorem.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">6 lessons</span>
+              <span class="tc-pill">Intermediate</span>
+            </div>
+          </div>
+
+          <div class="tc" style="--tc-color: var(--red)">
+            <div class="tc-icon">∂</div>
+            <div class="tc-name">Calculus I</div>
+            <div class="tc-desc">
+              Formal limits, derivatives from first principles, differentiation rules, chain rule, and applied
+              optimization problems.
+            </div>
+            <div class="tc-foot">
+              <span class="tc-pill">8 lessons</span>
+              <span class="tc-pill">Advanced</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="feature-split" id="learn">
+        <div>
+          <div class="sh-tag">How Lessons Work</div>
+          <h2 class="sh-title">A structure that<br />actually teaches.</h2>
+          <p class="sh-sub" style="margin-top:.65rem">
+            Every lesson follows the same format so you always know what to expect and where you are.
+          </p>
+
+          <div class="method-list">
+            <div class="method-item">
+              <div class="method-num">01</div>
+              <div class="method-text">
+                <h4>Concept Introduction</h4>
+                <p>Clear definitions and notation before any formulas. We explain the why, not just the how.</p>
+              </div>
+            </div>
+            <div class="method-item">
+              <div class="method-num">02</div>
+              <div class="method-text">
+                <h4>Worked Example</h4>
+                <p>A fully annotated solution with commentary at each step — not just the answer.</p>
+              </div>
+            </div>
+            <div class="method-item">
+              <div class="method-num">03</div>
+              <div class="method-text">
+                <h4>Common Mistakes</h4>
+                <p>The specific errors students make most often, and why they're wrong.</p>
+              </div>
+            </div>
+            <div class="method-item">
+              <div class="method-num">04</div>
+              <div class="method-text">
+                <h4>Graded Problems</h4>
+                <p>Four difficulty levels from straightforward to exam-style challenge questions.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="example-win">
+          <div class="ew-titlebar">
+            <div class="ew-dot" style="background:var(--red)"></div>
+            <div class="ew-dot" style="background:var(--yellow)"></div>
+            <div class="ew-dot" style="background:var(--green)"></div>
+            <span class="ew-title">worked-example.md — Completing the Square</span>
+          </div>
+          <div class="ew-body">
+            <div class="ew-problem">Problem: Solve x² + 6x + 5 = 0 by completing the square.</div>
+
+            <div class="ew-step">
+              <span class="ew-step-tag">Step 1</span>
+              <span class="ew-expr">x² + 6x = −5</span>
+              <span></span>
+              <span class="ew-note">// move constant to right side</span>
+            </div>
+
+            <div class="ew-step">
+              <span class="ew-step-tag">Step 2</span>
+              <span class="ew-expr">x² + 6x + 9 = 4</span>
+              <span></span>
+              <span class="ew-note">// add (b/2)² = 9 to both sides</span>
+            </div>
+
+            <div class="ew-step">
+              <span class="ew-step-tag">Step 3</span>
+              <span class="ew-expr">(x + 3)² = 4</span>
+              <span></span>
+              <span class="ew-note">// factor the perfect square</span>
+            </div>
+
+            <div class="ew-step">
+              <span class="ew-step-tag">Step 4</span>
+              <span class="ew-expr">x + 3 = ±2</span>
+              <span></span>
+              <span class="ew-note">// take square root of both sides</span>
+            </div>
+
+            <div class="ew-result">
+              ✓ &nbsp;<strong>x = −1 &nbsp;&nbsp;or&nbsp;&nbsp; x = −5</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="formula-section" id="formulas">
+        <div class="formula-inner">
+          <div class="sh">
+            <div class="sh-tag">Reference</div>
+            <h2 class="sh-title">Formula Sheet — Algebra</h2>
+            <p class="sh-sub">
+              A working selection from the full reference. Each entry includes variables and typical use case.
+            </p>
+          </div>
+
+          <table class="ftable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Formula</th>
+                <th>Notes</th>
+                <th>Use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="ft-name">Quadratic Formula</td>
+                <td class="ft-expr">x = (−b ± √(b²−4ac)) / 2a</td>
+                <td class="ft-note">Discriminant Δ = b²−4ac determines number of roots</td>
+                <td><span class="ft-badge" style="background:rgba(198,160,246,.13);color:var(--mauve)">roots</span></td>
+              </tr>
+              <tr>
+                <td class="ft-name">Difference of Squares</td>
+                <td class="ft-expr">a² − b² = (a+b)(a−b)</td>
+                <td class="ft-note">Recognise when both terms are perfect squares</td>
+                <td><span class="ft-badge" style="background:rgba(138,173,244,.13);color:var(--blue)">factor</span></td>
+              </tr>
+              <tr>
+                <td class="ft-name">Perfect Square Trinomial</td>
+                <td class="ft-expr">(a ± b)² = a² ± 2ab + b²</td>
+                <td class="ft-note">Used in completing the square</td>
+                <td><span class="ft-badge" style="background:rgba(138,173,244,.13);color:var(--blue)">expand</span></td>
+              </tr>
+              <tr>
+                <td class="ft-name">Slope-Intercept Form</td>
+                <td class="ft-expr">y = mx + b</td>
+                <td class="ft-note">m = slope, b = y-intercept</td>
+                <td><span class="ft-badge" style="background:rgba(139,213,202,.13);color:var(--teal)">linear</span></td>
+              </tr>
+              <tr>
+                <td class="ft-name">Point-Slope Form</td>
+                <td class="ft-expr">y − y₁ = m(x − x₁)</td>
+                <td class="ft-note">Given a point (x₁, y₁) and gradient m</td>
+                <td><span class="ft-badge" style="background:rgba(139,213,202,.13);color:var(--teal)">linear</span></td>
+              </tr>
+              <tr>
+                <td class="ft-name">Product of Exponents</td>
+                <td class="ft-expr">aᵐ · aⁿ = aᵐ⁺ⁿ</td>
+                <td class="ft-note">Base must be the same</td>
+                <td
+                  ><span class="ft-badge" style="background:rgba(238,212,159,.12);color:var(--yellow)">simplify</span
+                  ></td
+                >
+              </tr>
+              <tr>
+                <td class="ft-name">Change of Base (log)</td>
+                <td class="ft-expr">log_b(x) = ln(x) / ln(b)</td>
+                <td class="ft-note">Convert any log to natural log</td>
+                <td><span class="ft-badge" style="background:rgba(245,169,127,.12);color:var(--peach)">log</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="problems-section" id="practice">
+        <div class="sh">
+          <div class="sh-tag">Practice Problems</div>
+          <h2 class="sh-title">Work through the problems.</h2>
+          <p class="sh-sub">A sample from the full problem sets. Hints included — answers in the full lesson pages.</p>
+        </div>
+
+        <div class="pset-grid">
+          <div class="pcard">
+            <div class="pcard-diff d-easy">● Easy</div>
+            <div class="pcard-q">Solve for <em>x</em>: <strong>3x − 4 = 11</strong></div>
+            <div class="pcard-hint">Isolate x using inverse operations. Add first, then divide.</div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-diff d-easy">● Easy</div>
+            <div class="pcard-q">Expand and simplify: <strong>(x + 5)(x − 2)</strong></div>
+            <div class="pcard-hint">Use FOIL — First, Outer, Inner, Last — then collect like terms.</div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-diff d-med">◆ Medium</div>
+            <div class="pcard-q">
+              Find the roots of <strong>x² − 7x + 10 = 0</strong> using the quadratic formula. Verify by factoring.
+            </div>
+            <div class="pcard-hint">Calculate the discriminant first: Δ = 49 − 40.</div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-diff d-med">◆ Medium</div>
+            <div class="pcard-q">
+              Rewrite <strong>y = x² − 10x + 18</strong> in vertex form by completing the square.
+            </div>
+            <div class="pcard-hint">Target form is y = (x − h)² + k. Find h = −b/2 first.</div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-diff d-hard">▲ Hard</div>
+            <div class="pcard-q">
+              Solve the system of equations: <strong>2x + 3y = 12</strong> and <strong>x − y = 1</strong>. State the
+              point of intersection.
+            </div>
+            <div class="pcard-hint">Use substitution — express x in terms of y from the second equation.</div>
+          </div>
+
+          <div class="pcard">
+            <div class="pcard-diff d-ext">★ Extension</div>
+            <div class="pcard-q">
+              Prove algebraically that the sum of any three consecutive integers is always divisible by 3.
+            </div>
+            <div class="pcard-hint">Let the integers be n, n+1, n+2. Sum and factor.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="why-section" id="about">
+        <div class="why-inner">
+          <div class="sh">
+            <div class="sh-tag">Why SuperMath</div>
+            <h2 class="sh-title">What makes this different.</h2>
+          </div>
+
+          <div class="why-grid">
+            <div class="why-card">
+              <div class="why-icon">✍️</div>
+              <div class="why-title">Written like a textbook</div>
+              <div class="why-body">
+                No filler paragraphs. Concepts are stated precisely using correct mathematical language. You'll learn
+                how to read and write math properly.
+              </div>
+            </div>
+
+            <div class="why-card">
+              <div class="why-icon">🧱</div>
+              <div class="why-title">Built from the ground up</div>
+              <div class="why-body">
+                Every topic starts with fundamentals. Nothing assumes you already know what you're trying to learn. Gaps
+                get filled, not papered over.
+              </div>
+            </div>
+
+            <div class="why-card">
+              <div class="why-icon">📋</div>
+              <div class="why-title">Reference you'll actually use</div>
+              <div class="why-body">
+                The formula sheet is organised by topic and includes usage notes. Bookmark it for homework, revision,
+                and exams.
+              </div>
+            </div>
+
+            <div class="why-card">
+              <div class="why-icon">🎯</div>
+              <div class="why-title">Graded difficulty</div>
+              <div class="why-body">
+                Every problem set has four tiers: Easy, Medium, Hard, and Extension. You can push yourself or
+                consolidate understanding without feeling lost.
+              </div>
+            </div>
+
+            <div class="why-card">
+              <div class="why-icon">🔓</div>
+              <div class="why-title">Free. No accounts.</div>
+              <div class="why-body">
+                No sign-up required. No premium tier behind a paywall. Good educational material should be accessible to
+                everyone.
+              </div>
+            </div>
+
+            <div class="why-card">
+              <div class="why-icon">🖤</div>
+              <div class="why-title">Designed to be readable</div>
+              <div class="why-body">
+                High-contrast Catppuccin Macchiato theme. Comfortable for long study sessions. Mathematical expressions
+                typeset for clarity, not decoration.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-banner">
+        <h2>Ready to start?</h2>
+        <p>Pick a topic and open the first lesson. No account, no setup — just you and the mathematics.</p>
+        <div style="display:flex;gap:.85rem;justify-content:center;flex-wrap:wrap">
+          <a href="#topics" class="btn-fill">Browse Topics →</a>
+          <a href="#formulas" class="btn-outline">Open Formula Sheet</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <h3>SuperMath</h3>
+          <p>A free mathematics reference for secondary and pre-university students. Clear, rigorous, and honest.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Topics</h4>
+          <ul>
+            <li><a href="#">Algebra</a></li>
+            <li><a href="#">Geometry</a></li>
+            <li><a href="#">Trigonometry</a></li>
+            <li><a href="#">Pre-Calculus</a></li>
+            <li><a href="#">Calculus I</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="#">Formula Sheet</a></li>
+            <li><a href="#">Worked Examples</a></li>
+            <li><a href="#">Problem Sets</a></li>
+            <li><a href="#">Glossary</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Site</h4>
+          <ul>
+            <li><a href="#">About</a></li>
+            <li><a href="#">Curriculum Notes</a></li>
+            <li><a href="#">Changelog</a></li>
+            <li><a href="#">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 SuperMath. Free to use and share.</p>
+        <span>v1.0</span>
+      </div>
+    </footer>
+    <Player />
+    <script src="../utils/music"></script>
+  </body>
+</html>

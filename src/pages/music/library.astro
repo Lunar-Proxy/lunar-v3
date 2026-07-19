@@ -1,0 +1,80 @@
+---
+import Layout from '../../layouts/music/Base.astro';
+---
+<Layout title="Library" activeNav="library">
+  <div id="m-library">
+    <div class="m-lib-load">Loading…</div>
+  </div>
+</Layout>
+
+<style is:global>
+  .m-lib-load { color: var(--color-text-muted); font-size: 14px; padding: 60px 0; text-align: center; }
+  .m-lib-sec { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .m-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; margin-bottom: 36px; }
+</style>
+
+<script>
+  import { trackCard } from '../../utils/music/cards.js';
+  import { dbGet } from '../../utils/config/db.js';
+
+  function load() {
+    var container = document.getElementById('m-library');
+    if (!container) return;
+    Promise.all([
+      dbGet('likedSongs').then(function(v) { return v || []; }),
+      dbGet('player').then(function(v) { return v || {}; }),
+    ]).then(function(results) {
+      render(container, results[0], results[1].lastPlayed || []);
+    }).catch(function() {
+      container.innerHTML = '<div class="m-lib-load">Library unavailable.</div>';
+    });
+  }
+
+  function render(container, liked, history) {
+    var h = '';
+    var likedIds = liked.map(function(s) { return String(s.id); });
+
+    function toCard(t) {
+      return trackCard({ id: t.id, title: t.name, artist: t.artist, cover: t.coverUrl || t.img || '', coverUrl: t.coverUrl || t.img || '', artistId: t.artistId });
+    }
+
+    h += '<div class="m-lib-sec">Liked</div>';
+    if (liked.length) {
+      h += '<div class="m-lib-grid">';
+      liked.slice(0, 48).forEach(function(t) { h += toCard(t); });
+      h += '</div>';
+    } else {
+      h += '<div style="color:var(--color-text-muted);font-size:13px;padding:12px 0 24px;">Like a song and it\'ll show up here</div>';
+    }
+
+    h += '<div class="m-lib-sec" style="margin-top:28px;">History</div>';
+    if (history.length) {
+      h += '<div class="m-lib-grid">';
+      history.slice(0, 48).forEach(function(t) { h += toCard(t); });
+      h += '</div>';
+    } else {
+      h += '<div style="color:var(--color-text-muted);font-size:13px;padding:12px 0 24px;">Play a song and it\'ll show up here</div>';
+    }
+
+    container.innerHTML = h || '<div class="m-lib-load">Nothing yet.</div>';
+    if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons });
+
+    // Mark hearts as liked for songs in likedSongs
+    container.querySelectorAll('[data-play]').forEach(function(el) {
+      try {
+        var s = JSON.parse(el.getAttribute('data-play'));
+        if (likedIds.indexOf(String(s.id)) >= 0) {
+          var heart = el.querySelector('.m-card-heart');
+          if (heart) heart.classList.add('liked');
+        }
+      } catch(e) {}
+    });
+
+    container.querySelectorAll('[data-play]').forEach(function(el) {
+      el.addEventListener('click', function() { try { var s = JSON.parse(el.getAttribute('data-play')); window.dispatchEvent(new CustomEvent('m-play', { detail: s })); } catch(e) {} });
+    });
+  }
+
+  load();
+  document.addEventListener('astro:after-swap', function() { load(); });
+</script>
