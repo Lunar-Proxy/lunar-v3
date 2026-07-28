@@ -1,14 +1,29 @@
 import { currentId, scramFrames, frames, urls, shadow, icons, titles, onUrl, frameTitle, tryDecodeURI, emit } from './state';
 import { INTERNAL_PROTOS, INTERNAL_LABELS, type InternalRoute } from './types';
 import { spinner, fetchIcon } from './favicon';
-import { currentUrl } from './navigation';
+import { currentUrl, visit } from './navigation';
 import configAPI from '../config/config';
+import { open as openSettings } from '../settings';
+import { initBrowserMenu } from '../browserMenu';
 
 const back = shadow.querySelector('[data-nav="back"]');
 const forward = shadow.querySelector('[data-nav="forward"]');
 const reload = shadow.querySelector('[data-nav="reload"]');
 
 const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
+const tabHistory = new Map<number, string[]>();
+const tabHistoryIndex = new Map<number, number>();
+const pendingHistoryMove = new Map<number, { direction: -1 | 1; targetUrl: string }>();
+
+function normalizeHistoryUrl(url: string) {
+  try {
+    const parsed = new URL(url);
+    const pathname = parsed.pathname.replace(/\/$/, '') || '/';
+    return `${parsed.origin}${pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url.replace(/\/$/, '');
+  }
+}
 
 function navAction(id: number, fn: () => void) {
   spinner(id, true);
@@ -48,30 +63,114 @@ function navAction(id: number, fn: () => void) {
   }, 8000);
 }
 
-back?.addEventListener('click', () => {
+function canGoBack(id: number) {
+  return (tabHistoryIndex.get(id) ?? -1) > 0;
+}
+
+function canGoForward(id: number) {
+  const history = tabHistory.get(id) ?? [];
+  const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
+  return index >= 0 && index < history.length - 1;
+}
+
+function setNavEnabled(el: Element | null | undefined, enabled: boolean) {
+  if (!(el instanceof HTMLElement)) return;
+  el.toggleAttribute('disabled', !enabled);
+  el.setAttribute('aria-disabled', String(!enabled));
+  el.classList.toggle('opacity-40', !enabled);
+  el.classList.toggle('pointer-events-none', !enabled);
+}
+
+function syncNavButtons() {
+  const id = currentId();
+  if (id == null) {
+    setNavEnabled(back, false);
+    setNavEnabled(forward, false);
+    return;
+  }
+  setNavEnabled(back, canGoBack(id));
+  setNavEnabled(forward, canGoForward(id));
+}
+
+function syncActiveControls() {
+  syncNavButtons();
+  const url = currentUrl();
+  if (url) void updateBookmarkState(url);
+  else applyBookmarkState(false);
+}
+
+function recordTabHistory(id: number, url: string) {
+  const history = tabHistory.get(id) ?? [];
+  const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
+  const pending = pendingHistoryMove.get(id);
+  const normalizedUrl = normalizeHistoryUrl(url);
+
+  if (pending) {
+    if (normalizeHistoryUrl(pending.targetUrl) !== normalizedUrl) return;
+    if (pending.direction === -1) {
+      if (index > 0) tabHistoryIndex.set(id, index - 1);
+    } else if (history.length && index < history.length - 1) {
+      tabHistoryIndex.set(id, index + 1);
+    }
+    pendingHistoryMove.delete(id);
+    return;
+  }
+
+  if (index >= 0 && normalizeHistoryUrl(history[index]) === normalizedUrl) return;
+
+  const next = history.slice(0, index + 1);
+  if (normalizeHistoryUrl(next[next.length - 1] ?? '') !== normalizedUrl) next.push(url);
+  tabHistory.set(id, next);
+  tabHistoryIndex.set(id, next.length - 1);
+}
+
+function moveHistory(direction: -1 | 1) {
   const id = currentId();
   if (id == null) return;
+  if (direction === -1 && !canGoBack(id)) return;
+  if (direction === 1 && !canGoForward(id)) return;
+
+  const history = tabHistory.get(id) ?? [];
+  const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
+  const nextIndex = index + direction;
+  const targetUrl = history[nextIndex];
+  if (!targetUrl) return;
+
   const iframe = frames.get(id);
-  if (iframe?.contentWindow?.history) {
-    navAction(id, () => {
-      try {
-        iframe.contentWindow?.history.back();
-      } catch {}
+  if (!iframe) return;
+
+  pendingHistoryMove.set(id, { direction, targetUrl });
+  syncNavButtons();
+  urls.set(id, targetUrl);
+
+  navAction(id, () => {
+    if (targetUrl.startsWith('/')) {
+      iframe.src = targetUrl;
+      emit(id, targetUrl);
+      return;
+    }
+
+    void visit(id, iframe, targetUrl).catch(() => {
+      pendingHistoryMove.delete(id);
+      syncNavButtons();
     });
-  }
+  });
+
+  window.setTimeout(() => {
+    const pending = pendingHistoryMove.get(id);
+    if (pending && pending.direction === direction && normalizeHistoryUrl(pending.targetUrl) === normalizeHistoryUrl(targetUrl)) {
+      pendingHistoryMove.delete(id);
+      syncNavButtons();
+    }
+  }, 1500);
+}
+
+back?.addEventListener('click', () => {
+  moveHistory(-1);
 });
 
 forward?.addEventListener('click', () => {
-  const id = currentId();
-  if (id == null) return;
-  const iframe = frames.get(id);
-  if (iframe?.contentWindow?.history) {
-    navAction(id, () => {
-      try {
-        iframe.contentWindow?.history.forward();
-      } catch {}
-    });
-  }
+  moveHistory(1);
 });
 
 reload?.addEventListener('click', () => {
@@ -93,6 +192,14 @@ reload?.addEventListener('click', () => {
 });
 
 const bookmarkBtn = shadow.querySelector('[data-bookmark]') as HTMLElement | null;
+const extensionsBtn = shadow.querySelector('[data-action="extensions"]') as HTMLButtonElement | null;
+
+extensionsBtn?.addEventListener('click', (e: Event) => {
+  e.stopPropagation();
+  tabs.newTab('/ext');
+});
+
+initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
 
 const bmStyle = document.createElement('style');
 bmStyle.textContent =
@@ -182,6 +289,16 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
   }
 });
 
-onUrl((_id, url) => {
-  updateBookmarkState(url);
+onUrl((id, url) => {
+  recordTabHistory(id, url);
+  if (id === currentId()) syncActiveControls();
 });
+
+shadow.addEventListener('click', e => {
+  if ((e.target as HTMLElement).closest('button[data-id]')) {
+    requestAnimationFrame(syncActiveControls);
+  }
+});
+
+syncActiveControls();
+

@@ -42,6 +42,9 @@ const viteConfig = {
           if (normalizedId.includes('node_modules/@mercuryworkshop/scramjet')) {
             return 'scramjet';
           }
+          if (normalizedId.includes('node_modules/@mercuryworkshop/libcurl-transport')) {
+            return 'libcurl';
+          }
           if (normalizedId.includes('node_modules')) {
             return 'vendor';
           }
@@ -63,13 +66,13 @@ const viteConfig = {
       drop_console: true,
       drop_debugger: true,
       pure_funcs: [],
-      passes: 1,
+      passes: 2,
     },
     mangle: {
       toplevel: true,
     },
     format: {
-      comments: true,
+      comments: false,
     },
   },
   plugins: [
@@ -113,8 +116,7 @@ export default defineConfig({
   fetchFile: null,
   adapter: node({ mode: 'middleware' }),
   prefetch: {
-    prefetchAll: true,
-    defaultStrategy: 'viewport',
+    defaultStrategy: 'hover',
   },
   integrations: [
     playformCompress({

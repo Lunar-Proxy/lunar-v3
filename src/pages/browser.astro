@@ -17,7 +17,7 @@ import Sidebar from '../layouts/sidebar.astro';
   <body class="bg-bg-default text-text-default h-full font-sans text-[13px]">
     <div class="flex h-full">
       <Sidebar />
-      <div class="flex min-w-0 flex-1 flex-col">
+      <main class="flex min-w-0 flex-1 flex-col">
         <div class="bg-bg-overlay flex h-11" style="align-items: center; overflow: visible;">
           <div class="w-3 flex-shrink-0"></div>
           <div
@@ -27,14 +27,15 @@ import Sidebar from '../layouts/sidebar.astro';
           </div>
           <button
             class="new-tab text-text-subtle hover:bg-bg-hover hover:text-text-default flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-transparent transition-[background,color] duration-150"
+            aria-label="New tab"
           >
-            <span data-lucide="plus" class="h-4 w-4"></span>
+            <span data-lucide="plus" class="h-4 w-4" aria-hidden="true"></span>
           </button>
           <div class="w-3 flex-shrink-0"></div>
         </div>
         <Bar />
         <div data-view class="tab-view flex min-h-0 w-full flex-1 flex-col"></div>
-      </div>
+      </main>
     </div>
     <Icons />
     <script src="../utils/sidebar"></script>

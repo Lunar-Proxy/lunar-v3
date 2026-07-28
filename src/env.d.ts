@@ -15,6 +15,10 @@ interface ScramjetControllerClass {
       injectPath: string;
       wasmPath: string;
       virtualWasmPath: string;
+      codec: {
+        encode: any;
+        decode: any;
+      }
     };
     scramjetConfig: {
       flags: Record<string, boolean>;
@@ -44,6 +48,7 @@ interface ConfigAPI {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<unknown>;
   init(): Promise<void>;
+  store: LocalForage;
   extensions: LocalForage;
   bookmarks: LocalForage;
   games: LocalForage;

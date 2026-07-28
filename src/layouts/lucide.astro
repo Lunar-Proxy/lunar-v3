@@ -1,10 +1,16 @@
 <script>
-  import { createIcons, icons } from 'lucide';
-  (window as any).lucide = { createIcons, icons };
+  async function initLucide() {
+    const { createIcons, ChevronLeft, ChevronRight, RefreshCw, Search, Bookmark, Box, Settings2, Plus, Moon, Gamepad2, Music, Sparkles, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Heart, List, ListPlus, ListX, Volume2, Volume1, VolumeX, Maximize2, ChevronDown, ArrowLeft, MoreHorizontal, User, Album, X, GripVertical, Globe, Loader2, Link, Maximize, Check, Clock, ArrowUpDown, Home, Library, Menu, Terminal } = await import('lucide');
+    const icons = { ChevronLeft, ChevronRight, RefreshCw, Search, Bookmark, Box, Settings2, Plus, Moon, Gamepad2, Music, Sparkles, Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Heart, List, ListPlus, ListX, Volume2, Volume1, VolumeX, Maximize2, ChevronDown, ArrowLeft, MoreHorizontal, User, Album, X, GripVertical, Globe, Loader2, Link, Maximize, Check, Clock, ArrowUpDown, Home, Library, Menu, Terminal };
+    (window as any).lucide = { createIcons, icons };
+    createIcons({ icons });
+  }
 
-  const init = () => createIcons({ icons });
-
-  document.addEventListener('DOMContentLoaded', init);
-  document.addEventListener('astro:page-load', init);
-  document.addEventListener('astro:after-swap', init);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLucide);
+  } else {
+    initLucide();
+  }
+  document.addEventListener('astro:page-load', initLucide);
+  document.addEventListener('astro:after-swap', initLucide);
 </script>

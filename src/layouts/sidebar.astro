@@ -1,47 +1,39 @@
 <div
   id="sidebar"
-  class="bg-bg-overlay border-bg-hover flex w-[44px] shrink-0 flex-col items-center border-r pb-3"
+  role="navigation"
+  aria-label="Sidebar"
+  class="bg-bg-overlay border-bg-hover relative w-[44px] shrink-0 border-r"
 >
-  <div style="height:6px"></div>
-
   <button
     data-sidebar="home"
-    class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 relative"
+    aria-label="Home"
+    class="text-text-muted absolute top-1.5 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
   >
     <span data-lucide="moon" class="h-5 w-5"></span>
   </button>
 
-  <div class="flex-1"></div>
-
-  <div class="flex flex-col items-center gap-2">
+  <div class="absolute top-[51%] left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
     <button
       data-sidebar="games"
-      class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 relative"
+      aria-label="Games"
+      class="text-text-muted relative flex h-8 w-8 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
     >
       <span data-lucide="gamepad-2" class="h-5 w-5"></span>
     </button>
     <button
       data-sidebar="music"
-      class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 relative"
+      aria-label="Music"
+      class="text-text-muted relative flex h-8 w-8 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
     >
       <span data-lucide="music" class="h-5 w-5"></span>
     </button>
-    <button
-      data-sidebar="ai"
-      class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 relative"
-    >
-      <span data-lucide="sparkles" class="h-5 w-5"></span>
-    </button>
   </div>
-
-  <div class="flex-1"></div>
 
   <button
     data-sidebar="settings"
-    class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 relative"
+    aria-label="Settings"
+    class="text-text-muted absolute bottom-3 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
   >
     <span data-lucide="settings-2" class="h-5 w-5"></span>
   </button>
-
-  <div style="height:10px"></div>
 </div>

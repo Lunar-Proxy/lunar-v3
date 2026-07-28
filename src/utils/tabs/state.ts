@@ -1,10 +1,55 @@
-import { UrlWatcherPlugin } from '@mercuryworkshop/scramjet-utils';
+let _UrlWatcherPlugin: any = null;
+
+async function getUrlWatcherPlugin() {
+  if (!_UrlWatcherPlugin) {
+    const mod = await import('@mercuryworkshop/scramjet-utils');
+    _UrlWatcherPlugin = mod.UrlWatcherPlugin;
+  }
+  return _UrlWatcherPlugin;
+}
+
 import { wrapper } from '../backend';
 
-export const shadow = ((globalThis as any).shadow as ShadowRoot) ?? document;
-export const replaceIcons = (globalThis as any).replaceIcons as
-  | ((scope?: ParentNode) => void)
-  | undefined;
+type ShadowScope = Document | ShadowRoot;
+
+type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
+
+function currentShadow(): ShadowScope {
+  return ((globalThis as any).shadow as ShadowRoot | undefined) ?? document;
+}
+
+function currentReplaceIcons(): ReplaceIcons | undefined {
+  return (globalThis as any).replaceIcons as ReplaceIcons | undefined;
+}
+
+const shadowHandler: ProxyHandler<object> = {
+  get(_target, prop) {
+    const target = currentShadow() as any;
+    const value = target[prop];
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+  has(_target, prop) {
+    return prop in (currentShadow() as any);
+  },
+  ownKeys() {
+    return Reflect.ownKeys(currentShadow() as any);
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    const descriptor = Object.getOwnPropertyDescriptor(currentShadow() as any, prop);
+    return descriptor ? { ...descriptor, configurable: true } : undefined;
+  },
+};
+
+export const shadow = new Proxy({}, shadowHandler) as ShadowRoot & Document & ParentNode;
+export const getShadow = () => currentShadow();
+export const getShadowRoot = () => {
+  const root = currentShadow();
+  return root instanceof ShadowRoot ? root : null;
+};
+export const getShadowHost = () => getShadowRoot()?.host as HTMLElement | null;
+export const getViewContainer = () =>
+  currentShadow().querySelector<HTMLElement>('[data-view]') ?? currentShadow().querySelector<HTMLElement>('.container');
+export const replaceIcons = (scope?: ParentNode) => currentReplaceIcons()?.(scope);
 
 export const iconEndpoint =
   'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=';
@@ -19,10 +64,11 @@ export const setCurrent = (id: number | null) => {
 };
 
 export const frames = new Map<number, HTMLIFrameElement>();
+export const tabButtons = new Map<number, HTMLButtonElement>();
 export const icons = new Map<number, string>();
 export const titles = new Map<number, string>();
 export const urls = new Map<number, string>();
-export const watchers = new Map<number, UrlWatcherPlugin>();
+export const watchers = new Map<number, any>();
 export const scramFrames = new Map<number, any>();
 
 export const store = new Map<string, string>();
@@ -46,14 +92,28 @@ export const emit = (id: number, url: string) => {
   refreshCbs.forEach(cb => cb(id, url));
 };
 
-export function createWatcher(id: number): UrlWatcherPlugin {
-  return new UrlWatcherPlugin((url: string) => {
-    urls.set(id, url);
-    const display = tryDecodeURI(url) ?? url;
-    if (display && !display.startsWith('about:')) {
-      emit(id, display);
-    }
+export function createWatcher(id: number): any {
+  let plugin: any = null;
+
+  getUrlWatcherPlugin().then(Cls => {
+    plugin = new Cls((url: string) => {
+      urls.set(id, url);
+      const display = tryDecodeURI(url) ?? url;
+      if (display && !display.startsWith('about:')) {
+        emit(id, display);
+      }
+    });
   });
+
+  return new Proxy(
+    {},
+    {
+      get(_t, prop) {
+        if (plugin) return (plugin as any)[prop];
+        return undefined;
+      },
+    },
+  );
 }
 
 export async function transport() {
@@ -67,7 +127,7 @@ export const setTabUrl = (id: number, url: string) => {
 };
 
 export const findTab = (id: number) =>
-  shadow.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+  tabButtons.get(id) ?? currentShadow().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
 
 export function decodeUrl(raw: string): string | null {
   try {

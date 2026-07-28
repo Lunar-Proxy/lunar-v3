@@ -10,16 +10,17 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
 import { Mrrowisp } from 'mrrowisp/dist/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT) || 6060;
+const port = Number(process.env.PORT) || 8080;
 
 const wisp = new Mrrowisp({
-  port: 6001,
+  port: 6101,
   allowTCP: true,
   allowUDP: true,
   allowDirectIP: false,
@@ -98,7 +99,7 @@ const wisp = new Mrrowisp({
   whitelist: { hostnames: [], ports: [] },
 });
 
-wisp.start();
+  wisp.start();
 
 async function ensureBuild() {
   const distExists = fs.existsSync('dist');
@@ -138,6 +139,12 @@ const app = Fastify({
   },
 });
 
+await app.register(fastifyCompress, {
+  global: true,
+  threshold: 1024,
+  encodings: ['br', 'gzip', 'deflate'],
+});
+
 await app.register(fastifyHelmet, {
   crossOriginEmbedderPolicy: { policy: 'require-corp' },
   crossOriginOpenerPolicy: { policy: 'same-origin' },
@@ -145,8 +152,9 @@ await app.register(fastifyHelmet, {
   xPoweredBy: false,
 });
 
-await app.register(fastifyCompress, {
-  encodings: ['gzip', 'deflate', 'br'],
+app.addHook('onRequest', (_req, reply, done) => {
+  (_req.raw as any)._reply = reply;
+  done();
 });
 
 await app.register(fastifyMiddie);
@@ -179,6 +187,85 @@ const serverDir = path.join(__dirname, 'dist/server');
 const entryPath = path.join(serverDir, 'entry.mjs');
 const entryUrl = pathToFileURL(entryPath).href;
 const { handler } = await import(entryUrl);
+
+app.use((req: any, res: any, next: any) => {
+  const reply = req._reply;
+  if (!reply) { next(); return; }
+
+  const chunks: Buffer[] = [];
+  let statusCode = 200;
+  let responseHeaders: Record<string, string> = {};
+  const origWriteHead = res.writeHead.bind(res);
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+
+  res.writeHead = (status: number, statusText?: any, hdrs?: any) => {
+    statusCode = status;
+    if (typeof statusText === 'object' && statusText !== null) {
+      responseHeaders = { ...statusText };
+    } else if (hdrs) {
+      responseHeaders = { ...hdrs };
+    }
+    return res;
+  };
+
+  res.write = (chunk: any) => {
+    if (chunk) chunks.push(Buffer.from(chunk));
+    return true;
+  };
+
+  res.end = (chunk?: any) => {
+    if (chunk) chunks.push(Buffer.from(chunk));
+    res.writeHead = origWriteHead;
+    res.write = origWrite;
+    res.end = origEnd;
+    const body = Buffer.concat(chunks);
+    const contentType = (responseHeaders['content-type'] || responseHeaders['Content-Type'] || '') as string;
+
+    if (!contentType.startsWith('text/html')) {
+      origWriteHead(statusCode, responseHeaders);
+      origWrite(body);
+      origEnd();
+      return;
+    }
+
+    const acceptEncoding = (req.headers['accept-encoding'] || '') as string;
+
+    if (body.length > 1024 && /\bgzip\b/.test(acceptEncoding)) {
+      zlib.gzip(body, (_err, compressed) => {
+        if (_err) {
+          reply.status(statusCode).headers(responseHeaders).send(body);
+        } else {
+          reply
+            .header('Content-Encoding', 'gzip')
+            .header('Content-Length', compressed.length.toString())
+            .header('Vary', 'Accept-Encoding')
+            .status(statusCode)
+            .headers(responseHeaders)
+            .send(compressed);
+        }
+      });
+    } else if (body.length > 1024 && /\bdeflate\b/.test(acceptEncoding)) {
+      zlib.deflate(body, (_err, compressed) => {
+        if (_err) {
+          reply.status(statusCode).headers(responseHeaders).send(body);
+        } else {
+          reply
+            .header('Content-Encoding', 'deflate')
+            .header('Content-Length', compressed.length.toString())
+            .header('Vary', 'Accept-Encoding')
+            .status(statusCode)
+            .headers(responseHeaders)
+            .send(compressed);
+        }
+      });
+    } else {
+      reply.status(statusCode).headers(responseHeaders).send(body);
+    }
+  };
+
+  next();
+});
 
 app.use(handler);
 

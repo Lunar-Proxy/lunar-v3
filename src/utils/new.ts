@@ -7,10 +7,15 @@ interface Bookmark {
 }
 
 const defaults: Bookmark[] = [
-  { title: 'Math', url: 'lunar://gm', icon: 'calculator' },
-  { title: 'AI', url: 'lunar://i', icon: 'sparkles' },
+  { title: 'Games', url: 'lunar://gm', icon: 'calculator' },
   { title: 'Music', url: 'lunar://music', icon: 'music' },
 ];
+
+function normalizeBookmarks(bookmarks: Bookmark[]) {
+  return bookmarks
+    .filter(bm => bm.url !== 'lunar://i')
+    .map(bm => (bm.url === 'lunar://gm' && bm.title === 'Math' ? { ...bm, title: 'Games' } : bm));
+}
 
 function go(url: string) {
   const parentBody = (window.parent as any).document?.body as HTMLElement | undefined;
@@ -78,8 +83,11 @@ function render(bookmarks: Bookmark[]) {
 
 render(defaults);
 configAPI.bookmarks.getItem<Bookmark[]>('list').then(stored => {
-  if (stored && stored.length) render(stored);
-  else configAPI.bookmarks.setItem('list', defaults);
+  if (stored && stored.length) {
+    const normalized = normalizeBookmarks(stored);
+    render(normalized);
+    void configAPI.bookmarks.setItem('list', normalized);
+  } else configAPI.bookmarks.setItem('list', defaults);
 });
 
 const input = document.getElementById('input') as HTMLInputElement | null;

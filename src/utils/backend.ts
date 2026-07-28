@@ -1,4 +1,3 @@
-import LibcurlClient from '@mercuryworkshop/libcurl-transport';
 import configAPI from './config/config';
 
 function getController(): ScramjetControllerGlobal {
@@ -8,14 +7,18 @@ function getController(): ScramjetControllerGlobal {
 const config: ScramjetConfig = {
   prefix: '/v1/',
   codec: {
-    encode: (url: string) => encodeURIComponent(url),
-    decode: (url: string) => decodeURIComponent(url),
+    encode: (url: string) =>
+      Array.from(encodeURIComponent(url), char => char.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+    decode: (url: string) =>
+      decodeURIComponent(
+        (url.match(/.{1,2}/g) ?? []).map(hex => String.fromCharCode(parseInt(hex, 16))).join(''),
+      ),
   },
 };
 
 class ScramjetWrapper {
   instance: ScramjetControllerInstance | null = null;
-  private transport: LibcurlClient | null = null;
+  private transport: any | null = null;
   private transportWisp: string | null = null;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
 
@@ -23,12 +26,11 @@ class ScramjetWrapper {
     return config;
   }
 
-  async getTransport(): Promise<LibcurlClient> {
+  async getTransport(): Promise<any> {
     const wisp = (await configAPI.get('wisp')) as string;
-    if (this.transport && this.transportWisp === wisp) {
-      return this.transport;
-    }
+    if (this.transport && this.transportWisp === wisp) return this.transport;
 
+    const { default: LibcurlClient } = await import('@mercuryworkshop/libcurl-transport');
     const transport = new LibcurlClient({ wisp });
     await transport.init();
     this.transport = transport;
@@ -37,17 +39,13 @@ class ScramjetWrapper {
   }
 
   private async waitForController(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
-    if (navigator.serviceWorker.controller) {
-      return navigator.serviceWorker.controller;
-    }
+    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
 
     return new Promise<ServiceWorker>(resolve => {
       navigator.serviceWorker.addEventListener(
         'controllerchange',
         () => {
-          if (navigator.serviceWorker.controller) {
-            resolve(navigator.serviceWorker.controller);
-          }
+          if (navigator.serviceWorker.controller) resolve(navigator.serviceWorker.controller);
         },
         { once: true },
       );
@@ -80,6 +78,7 @@ class ScramjetWrapper {
         transport,
         config: {
           prefix: config.prefix,
+          codec: config.codec,
           scramjetPath: '/v1/engine/core.js',
           injectPath: '/v1/engine/controller.inject.js',
           wasmPath: '/v1/engine/w.wasm',

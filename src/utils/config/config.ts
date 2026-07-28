@@ -73,7 +73,7 @@ async function localWisp(local: string) {
   }
 }
 
-const configAPI: ConfigAPI = {
+const configAPI = {
   async get(key: string): Promise<unknown> {
     await setup();
     return store.getItem(key);
@@ -89,6 +89,7 @@ const configAPI: ConfigAPI = {
     await setup();
   },
 
+  store,
   extensions,
   bookmarks,
   games,

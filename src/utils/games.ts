@@ -1,4 +1,10 @@
-import { createIcons, icons } from 'lucide';
+let _lucideIcons: any = null;
+async function getLucide() {
+  if (_lucideIcons) return _lucideIcons;
+  const { createIcons, ChevronLeft, ChevronRight, Search, ArrowUpDown, Link, Check, Clock } = await import('lucide');
+  _lucideIcons = { createIcons, icons: { ChevronLeft, ChevronRight, Search, ArrowUpDown, Link, Check, Clock } };
+  return _lucideIcons;
+}
 import configAPI from './config/config';
 import { wrapper } from './backend';
 
@@ -69,7 +75,7 @@ if (az) {
     az.innerHTML = azAsc
       ? '<i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i> A-Z'
       : '<i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i> Z-A';
-    createIcons({ icons });
+    getLucide().then(l => l.createIcons({ icons: l.icons }));
   });
 }
 
@@ -209,10 +215,10 @@ if (stored) {
     btnCopy.addEventListener('click', () => {
       navigator.clipboard.writeText(game.url);
       btnCopy.innerHTML = '<i data-lucide="check" style="width:13px;height:13px;"></i> Copied!';
-      createIcons({ icons });
+      getLucide().then(l => l.createIcons({ icons: l.icons }));
       setTimeout(() => {
         btnCopy.innerHTML = '<i data-lucide="link" style="width:13px;height:13px;"></i> Copy Link';
-        createIcons({ icons });
+        getLucide().then(l => l.createIcons({ icons: l.icons }));
       }, 2000);
     });
   }

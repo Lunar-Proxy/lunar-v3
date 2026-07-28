@@ -25,9 +25,7 @@ const protoMap: Record<string, string> = {
   st: 'lunar://st',
 };
 
-const protoPaths: Record<string, string> = {
-  gm: 'math',
-};
+const protoPaths: Record<string, string> = {};
 
 type Row = { text: string; url: string; icon: string; value: string; section?: string };
 
@@ -38,6 +36,7 @@ const CACHE_TTL = 45_000;
 let panel: HTMLDivElement | null = null;
 let mask: HTMLElement | null = null;
 let engineUrl: string | null = null;
+export function resetEngineCache() { engineUrl = null; }
 let clicking = false;
 let muted = false;
 let editing = false;
@@ -251,7 +250,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
         const labels: Record<string, string> = {
           new: 'New Tab',
           ext: 'Extensions',
-          gm: 'Math',
+          gm: 'Games',
           music: 'Music',
           i: 'AI',
           st: 'Settings',
@@ -262,7 +261,8 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
     }
   }
 
-  const results = await suggest(text, signal);
+  const suggestionsEnabled = (await configAPI.get('suggestions') as string) !== 'false';
+  const results = suggestionsEnabled ? await suggest(text, signal) : [];
   for (const phrase of results) {
     search.push({
       text: phrase,
@@ -373,10 +373,10 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     spinner(id, false);
     const protoKey = resolved.slice(1);
     if (protoKey in protoMap) emit(id, protoMap[protoKey]);
-    else if (protoKey === 'math') emit(id, 'lunar://gm');
   } else {
-    await visit(id, frame, resolved);
     setTabUrl(id, resolved);
+    emit(id, resolved);
+    await visit(id, frame, resolved);
   }
   displayUrls.set(id, display);
 

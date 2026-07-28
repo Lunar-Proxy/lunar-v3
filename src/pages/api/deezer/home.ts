@@ -4,52 +4,30 @@ import { cacheWrap } from '../../../utils/config/cache.js';
 
 const MOODS = [
   ['Chill Vibes', 'chill'],
-  ['Feel Good', 'feel good'],
   ['Workout', 'workout music'],
   ['Focus', 'focus music'],
   ['Party', 'party music'],
-  ['Late Night', 'late night'],
-  ['Romance', 'romantic'],
-  ['K-Pop', 'kpop'],
-  ['Latin Hits', 'latin'],
-  ['Throwbacks', '2000s'],
-  ['Old School', '90s hits'],
   ['Lo-Fi', 'lofi'],
+  ['K-Pop', 'kpop'],
 ];
 
 export const GET: APIRoute = async () => {
   try {
     const result = await cacheWrap('deezer:home', async () => {
       const dc = await getDeezerClient();
-      const [trending, topTracks, rising, topArtists, topAlbums, newReleases, charts, editorial, podcasts, genres, ...moodResults] = await Promise.allSettled([
-        dc.getTrending(20),
-        dc.getTopTracks(20),
-        dc.getRising(20),
-        dc.getTopArtists(20),
-        dc.getTopAlbums(20),
-        dc.getNewReleases(20),
-        dc.getCharts(20),
-        dc.getEditorialPlaylists(20),
-        dc.getPodcasts(12),
-        dc.getGenres(12),
-        ...MOODS.map(([_, q]) => dc.searchTracksMood(q, 20)),
+      const [trending, topTracks, rising, topArtists, topAlbums, newReleases, charts, editorial, ...moodResults] = await Promise.allSettled([
+        dc.getTrending(12),
+        dc.getTopTracks(12),
+        dc.getRising(12),
+        dc.getTopArtists(12),
+        dc.getTopAlbums(12),
+        dc.getNewReleases(12),
+        dc.getCharts(12),
+        dc.getEditorialPlaylists(12),
+        ...MOODS.map(([_, q]) => dc.searchTracksMood(q, 12)),
       ]);
 
-      let genreSections: any[] = [];
-      if (genres.status === 'fulfilled') {
-        const genreList = genres.value.filter((g: any) => g.id && g.id !== 0 && !/christian/i.test(g.name)).slice(0, 12);
-        const genreTracks = await Promise.allSettled(
-          genreList.map((g: any) => dc.getGenreTracks(g.id, 20))
-        );
-        genreSections = genreList
-          .map((g: any, i: number) => ({
-            name: g.name,
-            id: g.id,
-            picture: g.picture_medium || g.picture || '',
-            tracks: genreTracks[i]?.status === 'fulfilled' ? genreTracks[i].value : [],
-          }))
-          .filter((s: any) => s.tracks.length > 0);
-      }
+      const genreSections: any[] = [];
 
       const result: any = {
         trending: trending.status === 'fulfilled' ? trending.value : [],
@@ -60,9 +38,10 @@ export const GET: APIRoute = async () => {
         newReleases: newReleases.status === 'fulfilled' ? newReleases.value : [],
         charts: charts.status === 'fulfilled' ? charts.value : [],
         editorial: editorial.status === 'fulfilled' ? editorial.value : [],
-        podcasts: podcasts.status === 'fulfilled' ? podcasts.value : [],
-        genres: genres.status === 'fulfilled' ? genres.value : [],
-        genreSections: genreSections.map((gs: any) => ({ ...gs, _fetch: { type: 'genre', genreId: gs.id } })),
+        podcasts: [],
+        genres: [],
+        genreSections: [],
+
         moods: [],
         _fetch: {
           trending: { type: 'trending' },
@@ -77,11 +56,8 @@ export const GET: APIRoute = async () => {
         },
       };
 
-      const allResults = [trending, topTracks, rising, topArtists, topAlbums, newReleases, charts, editorial, podcasts, genres, ...moodResults];
-      allResults.forEach((r, i) => {
-        if (r.status === 'rejected') {
-          console.error(`Deezer API call ${i} failed:`, r.reason);
-        }
+      [trending, topTracks, rising, topArtists, topAlbums, newReleases, charts, editorial, ...moodResults].forEach((r, i) => {
+        if (r.status === 'rejected') console.error(`Deezer home call ${i} failed:`, r.reason);
       });
 
       result.moods = moodResults.map((r, i) => ({
@@ -91,7 +67,7 @@ export const GET: APIRoute = async () => {
       })).filter(m => m.tracks.length > 0);
 
       return result;
-    }, 300_000);
+    }, 600_000);
 
     return new Response(JSON.stringify(result), {
       status: 200,

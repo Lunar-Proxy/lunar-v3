@@ -1,7 +1,12 @@
 import { shadow } from './state';
 
+const STYLE_ID = 'lunar-tab-styles';
+
 export function inject() {
+  if (shadow.getElementById?.(STYLE_ID)) return;
+
   const el = document.createElement('style');
+  el.id = STYLE_ID;
   el.textContent = `
 @keyframes tab-pop {
   0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
@@ -12,7 +17,7 @@ export function inject() {
 }
 #tabs button[data-id] { position: relative; z-index: 0; }
 #tabs button[data-id][data-active="true"] { z-index: 1; }
-#tabs button[data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
+#tabs button[data-id][data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
 [data-tab-favicon] { width:18px; height:18px; object-fit:contain; flex-shrink:0; border-radius:2px; display:block; }
 
 .url-bar {
@@ -29,6 +34,15 @@ export function inject() {
 
 .tab-btn {
   transition: background-color 150ms ease, border-color 150ms ease;
+}
+.tab-btn [data-close] {
+  background: transparent;
+  color: var(--color-text-subtle);
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+.tab-btn [data-close]:hover {
+  background-color: rgba(108,112,134,0.35);
+  color: var(--color-text-default);
 }
 
 .separator[data-hide="true"] {

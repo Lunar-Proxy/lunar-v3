@@ -5,7 +5,9 @@ import Icons from '../layouts/lucide.astro';
 const rare = ['You had a 1 in 1000 chance to see this quote, congrats!'];
 const list = [
   'Bunny bunny bunnies, I love bunnies.',
-  'Decayed, the aura queen',
+  'abc123',
+  'teamwork is the dreamwork',
+  'kitty kitty car car',
   'Lightsped',
   'bearcar goes vrrooooooooooooooooom',
   'Im on the private jet eatin popeyes chicken',
@@ -22,16 +24,20 @@ let Quotes =
     <title>New Tab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   </head>
   <body class="bg-bg-default text-text-default h-full">
     <div class="relative flex h-full flex-col items-center justify-center px-8">
       <h1
         style="font-family:'Inter',sans-serif"
-        class="text-text-default text-7xl font-bold tracking-tight absolute left-8 top-8"
+        class="text-text-default absolute left-8 top-8 text-5xl font-semibold tracking-tight select-none"
       >
         Lunar
       </h1>
@@ -67,32 +73,29 @@ let Quotes =
         <button
           id="v-btn"
           style="font-family:'Inter',sans-serif"
-          class="text-text-subtle/60 hover:text-text-muted cursor-pointer border-none bg-transparent text-base tracking-tight transition-colors duration-150 outline-none select-none"
+          class="text-text-muted hover:text-text-default cursor-pointer border-none bg-transparent text-sm font-medium tracking-tight transition-colors duration-150 outline-none select-none"
           >{VERSION}</button
         >
         <div
           id="v-panel"
-          class="bg-bg-overlay border-bg-hover absolute right-0 bottom-full mb-6 hidden rounded-xl border shadow-lg shadow-black/40"
-          style="font-family:'Inter',sans-serif; z-index:100; padding: 10px 14px 12px; width: 320px; right: -12px;"
+          class="bg-bg-surface border-bg-hover absolute right-0 bottom-full mb-3 hidden w-[288px] overflow-hidden rounded-lg border shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
+          style="font-family:'Inter',sans-serif; z-index:100;"
         >
-          <div class="text-text-default mb-3 text-[13px] font-semibold tracking-wide flex items-center gap-2">
-            <div class="w-1.5 h-1.5 rounded-full bg-iris"></div>
-            Information
+          <div class="px-3 py-2.5">
+            <div class="text-text-default text-[14px] font-semibold tracking-tight">Version info</div>
           </div>
-          <div class="text-text-subtle flex flex-col gap-0 text-[12px]">
-            <div class="flex items-center justify-between py-2">
-              <span class="text-text-subtle/70">version</span><span class="text-text-muted font-medium">{VERSION}</span>
+          <div class="bg-bg-hover/70 h-px"></div>
+          <div class="px-3 py-2 text-[13px]">
+            <div class="text-text-muted flex items-center justify-between py-1.5">
+              <span>Version</span><span class="text-text-default font-medium">{VERSION}</span>
             </div>
             <div class="bg-bg-hover/60 h-px"></div>
-            <div class="flex items-center justify-between py-2">
-              <span class="text-text-subtle/70">commit</span><span
-                class="text-text-muted truncate text-right"
-                style="max-width: 180px; font-weight: 500;">{HASH}</span>
+            <div class="text-text-muted flex items-center justify-between py-1.5">
+              <span>Commit</span><span class="text-text-default max-w-[150px] truncate text-right font-medium">{HASH}</span>
             </div>
             <div class="bg-bg-hover/60 h-px"></div>
-            <div class="flex items-center justify-between py-2">
-              <span class="text-text-subtle/70">deployment</span><span class="text-text-muted font-medium"
-                >{DEPLOYMENT}</span>
+            <div class="text-text-muted flex items-center justify-between py-1.5">
+              <span>Deployment</span><span class="text-text-default font-medium">{DEPLOYMENT}</span>
             </div>
           </div>
         </div>

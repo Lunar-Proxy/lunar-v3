@@ -1,19 +1,18 @@
 import { tabs } from './tabs/api';
 import { urls, currentId, onUrl, shadow } from './tabs/state';
+import { open as openSettings } from './settings';
 
 const items: Record<string, { url: string; match: (u: string) => boolean }> = {
   home: { url: '/new', match: u => u === '/new' },
-  games: { url: '/math', match: u => u === '/math' },
+  games: { url: '/gm', match: u => u === '/gm' },
   music: { url: '/music', match: u => u === '/music' },
-  ai: { url: '/i', match: u => u === '/i' },
   settings: { url: '/st', match: u => u === '/st' },
 };
 
 const tooltips: Record<string, string> = {
   home: 'Home',
-  games: 'Math',
+  games: 'Games',
   music: 'Music',
-  ai: 'AI',
   settings: 'Settings',
 };
 
@@ -85,6 +84,10 @@ if (sidebar) {
     });
 
     btn.addEventListener('click', () => {
+      if (key === 'settings') {
+        openSettings();
+        return;
+      }
       const item = items[key];
       if (!item) return;
       const id = currentId();

@@ -12,26 +12,23 @@ export type UrlCallback = (id: TabId, url: string) => void;
 export type InternalRoute =
   | '/new'
   | '/ext'
-  | '/math'
+  | '/gm'
   | '/music'
-  | '/i'
   | '/st';
 
 export const INTERNAL_LABELS: Record<InternalRoute, string> = {
   '/new': 'New Tab',
   '/ext': 'Extensions',
-  '/math': 'Math',
+  '/gm': 'Games',
   '/music': 'Music',
-  '/i': 'AI',
   '/st': 'Settings',
 };
 
 export const INTERNAL_PROTOS: Record<InternalRoute, string> = {
   '/new': 'lunar://new',
   '/ext': 'lunar://ext',
-  '/math': 'lunar://gm',
+  '/gm': 'lunar://gm',
   '/music': 'lunar://music',
-  '/i': 'lunar://i',
   '/st': 'lunar://st',
 };
 

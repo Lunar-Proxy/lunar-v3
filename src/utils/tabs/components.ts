@@ -1,10 +1,12 @@
 import {
+  currentId,
   findTab,
   frames,
   icons,
   frameTitle,
   nextId,
   setCurrent,
+  tabButtons,
   titles,
   decodeUrl,
   createWatcher,
@@ -12,10 +14,10 @@ import {
   watchers,
   scramFrames,
   emit,
-  shadow,
   replaceIcons,
   onRefresh,
   tryDecodeURI,
+  getViewContainer,
 } from './state';
 import {
   type TabId,
@@ -50,15 +52,18 @@ onRefresh((id, url) => {
 
 export function setLabel(id: number, text: string) {
   const el = findTab(id)?.querySelector<HTMLElement>('[data-title]');
-  if (el) {
-    el.textContent = text;
-    titles.set(id, text);
-  }
+  if (!el) return;
+  if (el.textContent !== text) el.textContent = text;
+  titles.set(id, text);
 }
 
 export function focusTab(bar: HTMLElement, id: number) {
   const all = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-id]'));
   const idx = all.findIndex(t => Number(t.dataset.id) === id);
+  if (idx < 0) return;
+
+  const prevId = currentId();
+  const nextButton = all[idx];
 
   all.forEach((t, i) => {
     const on = i === idx;
@@ -75,11 +80,13 @@ export function focusTab(bar: HTMLElement, id: number) {
     sep.dataset.hide = String(prev?.dataset?.active === 'true' || next?.dataset?.active === 'true');
   });
 
-  setCurrent(id);
+  if (prevId != null && prevId !== id) {
+    frames.get(prevId)?.style.setProperty('display', 'none');
+  }
 
-  frames.forEach((frame, frameId) => {
-    frame.style.display = frameId === id ? 'block' : 'none';
-  });
+  setCurrent(id);
+  frames.get(id)?.style.setProperty('display', 'block');
+  nextButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   const frame = frames.get(id);
   const tracked = urls.get(id);
@@ -106,6 +113,7 @@ export function makeTab(id: number): HTMLButtonElement {
   b.dataset.active = 'false';
   b.dataset.loading = 'false';
   b.style.cssText = `height:34px; padding:0 10px; font-size:13px; min-width:90px; max-width:170px;`;
+  b.setAttribute('aria-label', 'New Tab');
   b.className =
     'tab-btn group flex items-center gap-2 rounded-md flex-shrink-0 w-40 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
@@ -118,17 +126,7 @@ export function makeTab(id: number): HTMLButtonElement {
   </span>
   `;
 
-  const closeEl = b.querySelector<HTMLElement>('[data-close]')!;
-
-  closeEl.addEventListener('mouseenter', () => {
-    closeEl.style.backgroundColor = 'rgba(108,112,134,0.35)';
-    closeEl.style.color = 'var(--color-text-default)';
-  });
-
-  closeEl.addEventListener('mouseleave', () => {
-    closeEl.style.backgroundColor = 'transparent';
-    closeEl.style.color = 'var(--color-text-subtle)';
-  });
+  tabButtons.set(id, b);
 
   return b;
 }
@@ -201,6 +199,7 @@ export function removeTab(bar: HTMLElement, id: number) {
   urls.delete(id);
   watchers.delete(id);
   scramFrames.delete(id);
+  tabButtons.delete(id);
   b.remove();
 
   const remaining = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-id]'));
@@ -233,6 +232,8 @@ export function addTab(bar: HTMLElement, url = '/new') {
 
   const frame = document.createElement('iframe');
   frame.dataset.id = String(id);
+  frame.title = 'Tab content';
+  frame.setAttribute('loading', 'lazy');
   frame.style.cssText =
     'width: 100%; height: 100%; border: 0; display: none; background: var(--color-bg-default);';
 
@@ -247,7 +248,7 @@ export function addTab(bar: HTMLElement, url = '/new') {
     bar.appendChild(sep);
   }
   bar.appendChild(b);
-  (shadow.querySelector('[data-view]') ?? shadow.querySelector('.container'))?.appendChild(frame);
+  getViewContainer()?.appendChild(frame);
   frames.set(id, frame);
   urls.set(id, url);
 

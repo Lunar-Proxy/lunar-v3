@@ -68,9 +68,13 @@ function shouldObfuscate(filePath: string): boolean {
   return true;
 }
 
+const reservedNamesAll = ['^\\$lunarweb', '^\\$lunarweb\\$', '^\\$lunarwebController$'];
+const reservedStringsAll = ['\\$lunarweb', 'lunarwebController', 'lunarweb\\$'];
+
 const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
-  reservedNames: ['^\\$lunarweb', '^\\$lunarweb\\$'],
+  reservedNames: reservedNamesAll,
+  reservedStrings: reservedStringsAll,
   controlFlowFlattening: false,
   deadCodeInjection: false,
   debugProtection: false,
@@ -90,10 +94,11 @@ const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
 
 const opts: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
-  reservedNames: ['^\\$lunarweb', '^\\$lunarweb\\$'],
+  reservedNames: reservedNamesAll,
+  reservedStrings: reservedStringsAll,
   controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.6,
-  deadCodeInjection: true,
+  controlFlowFlatteningThreshold: 0.1,
+  deadCodeInjection: false,
   deadCodeInjectionThreshold: 0.15,
   debugProtection: false,
   disableConsoleOutput: true,
@@ -104,11 +109,11 @@ const opts: JavaScriptObfuscator.ObfuscatorOptions = {
   selfDefending: false,
   simplify: true,
   splitStrings: true,
-  splitStringsChunkLength: 6,
+  splitStringsChunkLength: 100,
   stringArray: true,
   stringArrayCallsTransform: true,
-  stringArrayCallsTransformThreshold: 0.6,
-  stringArrayEncoding: ['rc4'],
+  stringArrayCallsTransformThreshold: 0.3,
+  stringArrayEncoding: ['base64'],
   stringArrayIndexShift: true,
   stringArrayRotate: true,
   stringArrayShuffle: true,
@@ -116,7 +121,7 @@ const opts: JavaScriptObfuscator.ObfuscatorOptions = {
   stringArrayWrappersChainedCalls: true,
   stringArrayWrappersParametersMaxCount: 3,
   stringArrayWrappersTypes: ['function'],
-  stringArrayThreshold: 0.8,
+  stringArrayThreshold: 0.3,
   transformObjectKeys: true,
   unicodeEscapeSequence: false,
 };

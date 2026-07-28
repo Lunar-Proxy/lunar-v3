@@ -5,11 +5,15 @@ export function isUrl(input: string): boolean {
 }
 
 const DEFAULT_ENGINE = 'https://duckduckgo.com/?q=';
+let cachedEngine: string | null = null;
+export function resetEngineCache() { cachedEngine = null; }
 
 export async function resolve(input: string): Promise<string> {
-  const engine = ((await ConfigAPI.get('engine')) as string) || DEFAULT_ENGINE;
+  if (!cachedEngine) {
+    cachedEngine = ((await ConfigAPI.get('engine')) as string) || DEFAULT_ENGINE;
+  }
   const value = input.trim();
-  if (!value) return engine;
+  if (!value) return cachedEngine;
 
   if (isUrl(value)) {
     try {
@@ -24,5 +28,5 @@ export async function resolve(input: string): Promise<string> {
     if (url.hostname.includes('.')) return url.toString();
   } catch {}
 
-  return engine + encodeURIComponent(value);
+  return cachedEngine + encodeURIComponent(value);
 }

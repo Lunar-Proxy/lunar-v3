@@ -1,90 +1,166 @@
-import { icons as lucideIcons } from 'lucide';
+let lucideIcons: Record<string, any> | null = null;
+const iconTemplates = new Map<string, SVGSVGElement>();
+const copiedHostStyleText = new Set<string>();
+const copiedHostStylesheets = new Set<string>();
+const copiedBrowserStylesheets = new Set<string>();
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_SELECTOR = '[data-lucide]:not([data-lucide-ready="true"])';
 
-// fuck you GG
+async function getLucideIcons() {
+  if (lucideIcons) return lucideIcons;
+  const {
+    ChevronLeft,
+    ChevronRight,
+    RefreshCw,
+    Search,
+    Bookmark,
+    Box,
+    Settings2,
+    Plus,
+    Moon,
+    Gamepad2,
+    Music,
+    Sparkles,
+    Play,
+    Pause,
+    SkipBack,
+    SkipForward,
+    Shuffle,
+    Repeat,
+    Heart,
+    List,
+    ListPlus,
+    ListX,
+    Volume2,
+    Volume1,
+    VolumeX,
+    Maximize2,
+    ChevronDown,
+    ArrowLeft,
+    ArrowRight,
+    MoreHorizontal,
+    User,
+    Album,
+    X,
+    GripVertical,
+    Globe,
+    Loader2,
+    Link,
+    Maximize,
+    Check,
+    Clock,
+    ArrowUpDown,
+    Home,
+    Library,
+    FileCode,
+  } = await import('lucide');
+  lucideIcons = {
+    ChevronLeft,
+    ChevronRight,
+    RefreshCw,
+    Search,
+    Bookmark,
+    Box,
+    Settings2,
+    Plus,
+    Moon,
+    Gamepad2,
+    Music,
+    Sparkles,
+    Play,
+    Pause,
+    SkipBack,
+    SkipForward,
+    Shuffle,
+    Repeat,
+    Heart,
+    List,
+    ListPlus,
+    ListX,
+    Volume2,
+    Volume1,
+    VolumeX,
+    Maximize2,
+    ChevronDown,
+    ArrowLeft,
+    ArrowRight,
+    MoreHorizontal,
+    User,
+    Album,
+    X,
+    GripVertical,
+    Globe,
+    Loader2,
+    Link,
+    Maximize,
+    Check,
+    Clock,
+    ArrowUpDown,
+    Home,
+    Library,
+    FileCode,
+  };
+  return lucideIcons;
+}
+
 const orig = Event.prototype.stopImmediatePropagation;
-
 Event.prototype.stopImmediatePropagation = function (this: Event, ...args: unknown[]) {
   if (this.type === 'beforeunload') return;
   return orig.apply(this, args as []);
 };
 
+let shadow: ShadowRoot;
+let style: HTMLStyleElement;
+let app: HTMLDivElement;
+let browserFetchPromise: Promise<Response | null> | null = null;
+let bootPromise: Promise<void> | null = null;
 
-const shadow = document.body.attachShadow({ mode: 'open' });
-(window as any).shadow = shadow;
-(window as any).replaceIcons = replaceIcons;
+const yieldToMain = () =>
+  typeof (globalThis as any).scheduler?.yield === 'function'
+    ? (globalThis as any).scheduler.yield()
+    : new Promise(r => setTimeout(r, 0));
 
-const style = document.createElement('style');
-shadow.appendChild(style);
+function initShadow() {
+  if (shadow) return;
+  const host = document.body;
+  shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+  (window as any).shadow = shadow;
+  (window as any).replaceIcons = replaceIcons;
 
-const app = document.createElement('div');
-app.style.cssText = 'position:fixed;inset:0;z-index:10;overflow:auto;';
-shadow.appendChild(app);
+  style = shadow.querySelector<HTMLStyleElement>('style[data-lunar-browser-style]') ?? document.createElement('style');
+  style.dataset.lunarBrowserStyle = 'true';
+  if (!style.isConnected) shadow.appendChild(style);
 
-function collectCSS(): string {
-  const parts: string[] = [];
-  for (const sheet of document.styleSheets) {
-    try {
-      const rules = sheet.cssRules;
-      for (let i = 0; i < rules.length; i++) {
-        const rule = rules[i];
-        if (!(rule instanceof CSSImportRule)) parts.push(rule.cssText);
-      }
-    } catch {}
-  }
-  return parts.join('\n');
+  app = shadow.querySelector<HTMLDivElement>('div[data-lunar-app]') ?? document.createElement('div');
+  app.dataset.lunarApp = 'true';
+  app.style.cssText =
+    'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default, #191724);';
+  if (!app.isConnected) shadow.appendChild(app);
 }
 
-export function replaceIcons(scope: ParentNode = app) {
-  const els = scope.querySelectorAll('[data-lucide]');
-  if (!els.length) return;
-
-  const frag = document.createDocumentFragment();
-  const swaps: { placeholder: Comment; parent: Node; ref: Node | null }[] = [];
-
-  els.forEach(el => {
-    const name = el.getAttribute('data-lucide');
-    if (!name) return;
-    const key = name.replace(/(^|[-])(\w)/g, (_, b, c) => c.toUpperCase());
-    const iconData = (lucideIcons as Record<string, any>)[key];
-    if (!iconData) return;
-
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    svg.setAttribute('width', '24');
-    svg.setAttribute('height', '24');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('data-lucide', name);
-
-    for (const attr of el.getAttributeNames()) {
-      if (attr !== 'data-lucide') svg.setAttribute(attr, el.getAttribute(attr)!);
+function copyHostStyles(target: ShadowRoot) {
+  for (const el of document.head.children) {
+    if (el.tagName === 'STYLE') {
+      const text = (el as HTMLStyleElement).textContent?.trim();
+      if (!text || copiedHostStyleText.has(text)) continue;
+      copiedHostStyleText.add(text);
+      const s = document.createElement('style');
+      s.textContent = text;
+      s.dataset.lunarHostStyle = 'true';
+      target.appendChild(s);
+      continue;
     }
 
-    for (const [tag, attrs] of iconData) {
-      const child = document.createElementNS('http://www.w3.org/2000/svg', tag);
-      for (const k in attrs) child.setAttribute(k, attrs[k]);
-      svg.appendChild(child);
+    if (el.tagName === 'LINK' && (el as HTMLLinkElement).rel === 'stylesheet') {
+      const href = (el as HTMLLinkElement).href;
+      if (!href || copiedHostStylesheets.has(href)) continue;
+      copiedHostStylesheets.add(href);
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href;
+      l.dataset.lunarHostStylesheet = 'true';
+      target.appendChild(l);
     }
-
-    const placeholder = new Comment();
-    const parent = el.parentNode!;
-    const ref = el.nextSibling;
-    parent.insertBefore(placeholder, el);
-    parent.removeChild(el);
-    swaps.push({ placeholder, parent, ref });
-    frag.appendChild(svg);
-  });
-
-  for (const { placeholder, parent, ref } of swaps) {
-    const svg = frag.firstChild;
-    if (!svg) break;
-    frag.removeChild(svg);
-    parent.insertBefore(svg, ref ?? null);
-    placeholder.remove();
   }
 }
 
@@ -92,66 +168,167 @@ function makeScript(el: HTMLScriptElement): HTMLScriptElement {
   const script = document.createElement('script');
   if (el.type) script.type = el.type;
   if (el.src) script.src = el.src;
-  else script.textContent = el.textContent;
+  if (el.noModule) script.noModule = true;
+  if (el.crossOrigin) script.crossOrigin = el.crossOrigin;
+  if (el.referrerPolicy) script.referrerPolicy = el.referrerPolicy;
+  if (el.integrity) script.integrity = el.integrity;
+  if (el.async) script.async = true;
+  if (el.defer) script.defer = true;
+  if (!el.src) script.textContent = el.textContent;
   return script;
 }
 
-fetch('/browser')
-  .then(r => r.text())
-  .then(async html => {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const remoteScripts: HTMLScriptElement[] = [];
-    const inlineScripts: HTMLScriptElement[] = [];
-    const cssParts: string[] = [collectCSS()];
+function iconKey(name: string) {
+  return name.replace(/(^|-)(\w)/g, (_match, _prefix, char) => char.toUpperCase());
+}
 
-    for (const s of doc.head.querySelectorAll('style')) {
-      if (s.textContent) cssParts.push(s.textContent);
-    }
+async function iconTemplate(name: string) {
+  const cached = iconTemplates.get(name);
+  if (cached) return cached;
 
-    style.textContent = cssParts.join('\n');
+  const icons = await getLucideIcons();
+  const iconData = icons[iconKey(name)];
+  if (!iconData) return null;
 
-    for (const link of doc.head.querySelectorAll('link[rel="stylesheet"]')) {
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = link.getAttribute('href') || '';
-      style.after(l);
-    }
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('data-lucide', name);
+  svg.setAttribute('data-lucide-ready', 'true');
 
-    for (const node of Array.from(doc.head.children)) {
-      if (node.tagName === 'SCRIPT') {
-        const s = makeScript(node as HTMLScriptElement);
-        (s.src ? remoteScripts : inlineScripts).push(s);
+  for (const [tag, attrs] of iconData) {
+    const child = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) child.setAttribute(key, attrs[key]);
+    svg.appendChild(child);
+  }
+
+  iconTemplates.set(name, svg);
+  return svg;
+}
+
+export async function replaceIcons(scope: ParentNode = app) {
+  const scoped =
+    scope instanceof Element && scope.matches(ICON_SELECTOR)
+      ? [scope, ...Array.from(scope.querySelectorAll(ICON_SELECTOR))]
+      : Array.from(scope.querySelectorAll(ICON_SELECTOR));
+
+  if (!scoped.length) return;
+
+  for (const el of scoped) {
+    const name = el.getAttribute('data-lucide');
+    if (!name) continue;
+
+    const template = await iconTemplate(name);
+    if (!template) continue;
+
+    const svg = template.cloneNode(true) as SVGSVGElement;
+    for (const attr of el.getAttributeNames()) {
+      if (attr !== 'data-lucide' && attr !== 'data-lucide-ready') {
+        svg.setAttribute(attr, el.getAttribute(attr)!);
       }
     }
+    svg.setAttribute('data-lucide', name);
+    svg.setAttribute('data-lucide-ready', 'true');
+    el.replaceWith(svg);
+  }
+}
 
-    const bodyFrag = document.createDocumentFragment();
-    for (const node of Array.from(doc.body.childNodes)) {
-      if (node.nodeType === Node.TEXT_NODE) continue;
-      const el = node as HTMLElement;
-      if (el.tagName === 'SCRIPT') {
-        const s = makeScript(el as HTMLScriptElement);
-        (s.src ? remoteScripts : inlineScripts).push(s);
-      } else if (el.tagName !== 'META' && el.tagName !== 'LINK' && el.tagName !== 'TITLE') {
-        bodyFrag.appendChild(document.importNode(node, true));
-      }
+async function loadBrowser() {
+  initShadow();
+  copyHostStyles(shadow);
+
+  const response = await getBrowser();
+  if (!response) return;
+
+  const html = await response.text();
+  if (!html) return;
+
+  await yieldToMain();
+
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const scripts: HTMLScriptElement[] = [];
+
+  style.textContent = Array.from(doc.head.querySelectorAll('style'))
+    .map(s => s.textContent ?? '')
+    .join('\n');
+
+  for (const link of doc.head.querySelectorAll('link[rel="stylesheet"]')) {
+    const href = link.href || link.getAttribute('href') || '';
+    if (!href || copiedBrowserStylesheets.has(href)) continue;
+    copiedBrowserStylesheets.add(href);
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = href;
+    stylesheet.dataset.lunarBrowserStylesheet = 'true';
+    shadow.appendChild(stylesheet);
+  }
+
+  for (const node of Array.from(doc.head.children)) {
+    if (node.tagName === 'SCRIPT') scripts.push(makeScript(node as HTMLScriptElement));
+  }
+
+  await yieldToMain();
+
+  const frag = document.createDocumentFragment();
+  for (const node of Array.from(doc.body.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) continue;
+    const el = node as HTMLElement;
+    if (el.tagName === 'SCRIPT') {
+      scripts.push(makeScript(el as HTMLScriptElement));
+      continue;
     }
-    app.appendChild(bodyFrag);
+    if (el.tagName === 'META' || el.tagName === 'LINK' || el.tagName === 'TITLE') continue;
+    frag.appendChild(document.importNode(node, true));
+  }
 
-    for (const script of inlineScripts) {
-      app.appendChild(script);
-    }
+  app.replaceChildren(frag);
 
-    await Promise.all(
-      remoteScripts.map(
-        script =>
-          new Promise<void>(resolve => {
-            script.async = false;
-            script.onload = () => resolve();
-            script.onerror = () => resolve();
-            app.appendChild(script);
-          }),
-      ),
-    );
+  await yieldToMain();
 
-    replaceIcons();
-  });
+  for (const script of scripts.filter(script => !script.src)) {
+    app.appendChild(script);
+    await yieldToMain();
+  }
+
+  for (const script of scripts.filter(script => script.src)) {
+    script.async = false;
+    app.appendChild(script);
+    await new Promise<void>(resolve => {
+      script.onload = () => resolve();
+      script.onerror = () => resolve();
+    });
+    await yieldToMain();
+  }
+
+  await replaceIcons();
+}
+
+function getBrowser() {
+  if (!browserFetchPromise) {
+    browserFetchPromise = fetch('/browser', { priority: 'high' } as any).catch(() => null);
+  }
+  return browserFetchPromise;
+}
+
+function boot() {
+  initShadow();
+  getBrowser();
+  if (!bootPromise) {
+    bootPromise = loadBrowser().finally(() => {
+      bootPromise = null;
+    });
+  }
+}
+
+if (document.body) {
+  boot();
+} else {
+  document.addEventListener('DOMContentLoaded', boot, { once: true });
+}

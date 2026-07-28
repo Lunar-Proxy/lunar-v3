@@ -18,6 +18,8 @@ const { title = 'Music', activeNav = 'home' } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <ClientRouter />
     <title>{title}</title>
@@ -64,15 +66,15 @@ const { title = 'Music', activeNav = 'home' } = Astro.props;
       .m-card-img img { width: 100%; height: 100%; object-fit: cover; }
       .m-card-img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 32px; }
       .m-card .m-play-btn { position: absolute; bottom: 8px; right: 8px; width: 48px; height: 48px; border-radius: 50%; background: var(--color-iris); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(8px); transition: opacity 0.08s ease-out, transform 0.08s ease-out; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 2; }
-      .m-card .m-play-btn svg { width: 22px; height: 22px; color: #000; margin-left: 2px; }
+      .m-card .m-play-btn svg { width: 22px; height: 22px; color: var(--color-bg-default); margin-left: 2px; }
       .m-card:hover .m-play-btn { opacity: 1; transform: translateY(0); }
       .m-card .m-play-btn:hover { transform: scale(1.06) translateY(0); filter: brightness(1.15); }
-      .m-card-heart, .m-card-menu { position: absolute; top: 8px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.5); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.08s ease-out; z-index: 3; color: var(--color-text-default); backdrop-filter: blur(4px); }
+      .m-card-heart, .m-card-menu { position: absolute; top: 8px; width: 36px; height: 36px; border-radius: 50%; background: var(--color-bg-overlay); border: 1px solid var(--color-bg-hover); cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.08s ease-out; z-index: 3; color: var(--color-text-default); }
       .m-card-heart { right: 48px; }
       .m-card-menu { right: 6px; }
       .m-card-heart svg, .m-card-menu svg { width: 16px; height: 16px; }
       .m-card:hover .m-card-heart, .m-card:hover .m-card-menu { opacity: 1; }
-      .m-card-heart:hover, .m-card-menu:hover { transform: scale(1.1); background: rgba(0,0,0,0.7); }
+      .m-card-heart:hover, .m-card-menu:hover { transform: scale(1.1); background: var(--color-bg-hover); }
       .m-card-heart.liked { color: var(--color-iris); }
       .m-card-heart.liked svg { fill: var(--color-iris); }
       .m-card-title { font-size: 15px; font-weight: 700; color: var(--color-text-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; letter-spacing: -0.01em; }
@@ -106,7 +108,7 @@ const { title = 'Music', activeNav = 'home' } = Astro.props;
       .m-search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--color-text-muted); pointer-events: none; z-index: 1; }
       .m-search { width: 100%; height: 40px; background: var(--color-bg-surface); border: none; border-radius: 20px; padding: 0 18px 0 42px; color: var(--color-text-default); font-size: 14px; outline: none; letter-spacing: -0.01em; }
       .m-search::placeholder { color: var(--color-text-muted); }
-      .m-search:focus { background: var(--color-bg-hover); outline: 2px solid rgba(255,255,255,0.2); }
+      .m-search:focus { background: var(--color-bg-hover); outline: 2px solid var(--color-iris); }
       .m-search-results { display: none; position: absolute; top: 100%; left: 0; right: 0; max-height: 400px; overflow-y: auto; overflow-x: hidden; background: var(--color-bg-hover); border: 1px solid var(--color-bg-hover); border-radius: 6px; margin-top: 6px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
       .m-search-item { display: flex; align-items: center; gap: 12px; padding: 8px 14px; cursor: pointer; transition: background 0.15s; }
       .m-search-item:hover { background: var(--color-bg-hover); }
@@ -135,7 +137,7 @@ const { title = 'Music', activeNav = 'home' } = Astro.props;
       .m-progress-bar.dragging .m-progress-dot { opacity: 1; }
 
       .m-fs-toggle { transition: background 0.15s; }
-      .m-fs-toggle:hover { background: rgba(255,255,255,0.1) !important; transform: none !important; }
+      .m-fs-toggle:hover { background: var(--color-bg-hover) !important; transform: none !important; }
       .m-player-error { font-size: 11px; color: var(--color-love); min-height: 0; text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
       .m-player-error.show { opacity: 1; }
 
@@ -300,15 +302,19 @@ const { title = 'Music', activeNav = 'home' } = Astro.props;
       .m-fs-volume-bar:hover .m-fs-volume-fill { background: var(--color-text-default); }
       .m-fs-volume-dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--color-text-default); transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 1px 6px rgba(0,0,0,0.2); }
 
-      .m-fs-lyrics { display: none; flex-direction: column; align-items: center; width: min(480px, 38vw); height: 78vh; max-height: 680px; overflow-y: auto; scroll-behavior: smooth; scrollbar-width: none; text-align: center; padding: 39vh 8px; mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent); }
+      .m-fs-lyrics { display: none; flex-direction: column; align-items: flex-start; width: min(500px, 40vw); height: 78vh; max-height: 680px; overflow-y: auto; scroll-behavior: smooth; scrollbar-width: none; text-align: left; padding: 38vh 16px; mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent); }
       .m-fs-lyrics::-webkit-scrollbar { display: none; }
       .m-fullscreen.has-lyrics .m-fs-lyrics { display: flex; }
-      .m-fs-lyrics-line { font-size: 22px; font-weight: 700; line-height: 1.5; padding: 8px 4px; cursor: pointer; color: var(--color-text-muted); opacity: 0.35; filter: blur(1px); transition: opacity 0.3s ease, color 0.3s ease, transform 0.3s ease, filter 0.3s ease; }
-      .m-fs-lyrics-line:hover { opacity: 0.75; filter: blur(0); }
-      .m-fs-lyrics-line.past { opacity: 0.25; }
-      .m-fs-lyrics-line.active { color: var(--color-iris); opacity: 1; filter: blur(0); transform: scale(1.05); }
-      .m-fullscreen.has-bg .m-fs-lyrics-line { color: rgba(255,255,255,0.5); }
-      .m-fullscreen.has-bg .m-fs-lyrics-line.active { color: var(--color-text-default); text-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+      .m-fs-lyrics-line { font-size: 24px; font-weight: 700; line-height: 1.6; padding: 6px 8px; cursor: pointer; color: var(--color-text-subtle); opacity: 0.3; filter: blur(1.5px); transition: opacity 0.4s ease, filter 0.4s ease, transform 0.35s cubic-bezier(0.34,1.56,0.64,1); letter-spacing: -0.02em; }
+      .m-fs-lyrics-line:hover { opacity: 0.65; filter: blur(0); }
+      .m-fs-lyrics-line.past { opacity: 0.2; filter: blur(1px); }
+      .m-fs-lyrics-line.active { opacity: 1; filter: blur(0); transform: scale(1.06); }
+      .m-fs-lyrics-word { display: inline-block; position: relative; color: var(--color-text-subtle); }
+      .m-fs-lyrics-letter { display: inline-block; color: var(--color-text-subtle); transition: color 0.02s linear; }
+      .m-fullscreen.has-bg .m-fs-lyrics-line.active .m-fs-lyrics-letter { color: rgba(255,255,255,0.34); }
+      .m-fullscreen.has-bg .m-fs-lyrics-line.active .m-fs-lyrics-letter.lit { color: #fff; }
+      .m-fullscreen:not(.has-bg) .m-fs-lyrics-line.active .m-fs-lyrics-letter { color: var(--color-text-subtle); }
+      .m-fullscreen:not(.has-bg) .m-fs-lyrics-line.active .m-fs-lyrics-letter.lit { color: var(--color-text-default); }
       .m-fs-lyrics-empty { color: var(--color-text-muted); font-size: 14px; opacity: 0.6; }
 
       @keyframes m-spin { to { transform: rotate(360deg); } }
