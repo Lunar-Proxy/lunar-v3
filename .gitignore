@@ -4,3 +4,4 @@ public/v1/engine
 .astro
 pnpm-workspace.yaml
 public/a/i*
+.env
