@@ -8,10 +8,12 @@ export function initBrowserMenu(options: {
   bookmarkBtn: HTMLElement | null;
   openSettings: () => void;
 }) {
-  const menuBtn = shadow.querySelector('[data-action="settings"]') as HTMLButtonElement | null;
+  const menuBtn = shadow.querySelector('[data-action="menu"]') as HTMLButtonElement | null;
   const browserMenu = shadow.querySelector('#browser-menu') as HTMLElement | null;
   const browserZoomLabel = shadow.querySelector('#browser-zoom-label') as HTMLElement | null;
-  const browserBookmarkLabel = shadow.querySelector('#browser-bookmark-label') as HTMLElement | null;
+  const browserBookmarkLabel = shadow.querySelector(
+    '#browser-bookmark-label',
+  ) as HTMLElement | null;
   let browserZoom = 100;
 
   function sizeMenuIcons() {
@@ -25,7 +27,7 @@ export function initBrowserMenu(options: {
 
   function activeFrame() {
     const id = currentId();
-    return id == null ? null : frames.get(id) ?? null;
+    return id == null ? null : (frames.get(id) ?? null);
   }
 
   function applyBrowserZoom() {
@@ -33,15 +35,6 @@ export function initBrowserMenu(options: {
     const target = frame?.contentDocument?.documentElement ?? document.documentElement;
     target.style.zoom = `${browserZoom}%`;
     if (browserZoomLabel) browserZoomLabel.textContent = `${browserZoom}%`;
-  }
-
-  function urlsMatch(a: string, b: string): boolean {
-    try {
-      const ua = new URL(a), ub = new URL(b);
-      return ua.origin === ub.origin && ua.pathname.replace(/\/$/, '') === ub.pathname.replace(/\/$/, '') && ua.search === ub.search;
-    } catch {
-      return a.replace(/\/$/, '') === b.replace(/\/$/, '');
-    }
   }
 
   function updateBookmarkLabel() {
@@ -55,15 +48,20 @@ export function initBrowserMenu(options: {
     browserMenu?.classList.add('hidden');
   }
 
+  function showBrowserMenu() {
+    browserMenu?.classList.remove('hidden');
+    void updateBookmarkLabel();
+    requestAnimationFrame(sizeMenuIcons);
+  }
+
   function pathHasTarget(e: Event, target: EventTarget | null) {
     return !!target && e.composedPath().includes(target);
   }
 
   menuBtn?.addEventListener('click', (e: Event) => {
     e.stopPropagation();
-    browserMenu?.classList.toggle('hidden');
-    void updateBookmarkLabel();
-    requestAnimationFrame(sizeMenuIcons);
+    if (browserMenu?.classList.contains('hidden')) showBrowserMenu();
+    else hideBrowserMenu();
   });
 
   browserMenu?.addEventListener('click', (e: Event) => {
@@ -111,7 +109,7 @@ export function initBrowserMenu(options: {
         script.onload = () => (targetWindow as any).eruda?.init();
         targetWindow.document.head.appendChild(script);
       } else {
-        (targetWindow as any).eruda.destroy()();
+        (targetWindow as any).eruda.destroy?.();
       }
     } else if (action === 'extensions') {
       tabs.newTab('/ext');

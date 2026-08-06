@@ -16,36 +16,42 @@ const tooltips: Record<string, string> = {
   settings: 'Settings',
 };
 
-let currentTooltip: HTMLElement | null = null;
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
 const tooltipEl = document.createElement('span');
 tooltipEl.style.cssText = [
   'position:fixed',
-  'padding:4px 10px',
-  'border-radius:6px',
-  'background:#2a273f',
+  'padding:6px 10px',
+  'border-radius:8px',
+  'background:#26233a',
   'color:#e0def4',
   'font-size:12px',
-  'font-weight:500',
+  'font-weight:600',
   'white-space:nowrap',
   'pointer-events:none',
   'opacity:0',
   'transform:translateY(-2px)',
-  'transition:opacity 0.15s ease,transform 0.2s cubic-bezier(0.34,1.56,0.64,1)',
+  'transition:opacity 0.15s ease,transform 0.18s ease',
   'z-index:99999',
-  'border:1px solid #26233a',
-  'box-shadow:0 4px 12px rgba(0,0,0,0.3)',
+  'border:1px solid rgba(255,255,255,0.06)',
+  'box-shadow:0 10px 30px rgba(0,0,0,0.35)',
 ].join(';');
 shadow.appendChild(tooltipEl);
 
 const s = document.createElement('style');
 s.textContent = `
+[data-sidebar] {
+  transition: color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
 [data-sidebar]:hover {
   color: #fff !important;
+  background: rgba(255, 255, 255, 0.08);
+}
+[data-sidebar]:active {
+  transform: scale(0.94);
 }
 [data-sidebar][data-active="true"]:hover {
-  filter: brightness(1.4);
+  filter: brightness(1.15);
 }
 `;
 shadow.appendChild(s);
@@ -71,7 +77,7 @@ if (sidebar) {
           tooltipEl.style.opacity = '1';
           tooltipEl.style.transform = 'translateY(-50%) translateX(0)';
         });
-      }, 200);
+      }, 140);
     });
 
     btn.addEventListener('mouseleave', () => {
@@ -88,13 +94,10 @@ if (sidebar) {
         openSettings();
         return;
       }
+
       const item = items[key];
       if (!item) return;
-      const id = currentId();
-      const curUrl = id != null ? urls.get(id) : '';
-      if (curUrl && item.match(curUrl)) return;
       tabs.newTab(item.url);
-      setTimeout(updateActive, 50);
     });
   });
 
@@ -113,7 +116,7 @@ if (sidebar) {
         bar = document.createElement('span');
         bar.className = 'sb-bar';
         bar.style.cssText =
-          'position:absolute;left:-6px;top:50%;width:2px;height:16px;border-radius:0 2px 2px 0;background:#c4a7e7;pointer-events:none;opacity:0;transform:translateY(-50%) scaleY(0.3);transition:opacity 0.15s,transform 0.25s cubic-bezier(0.34,1.56,0.64,1);';
+          'position:absolute;left:-5px;top:50%;width:2px;height:18px;border-radius:0 999px 999px 0;background:#c4a7e7;pointer-events:none;opacity:0;transform:translateY(-50%) scaleY(0.4);transition:opacity 0.15s,transform 0.2s ease;';
         btn.appendChild(bar);
         requestAnimationFrame(() => {
           bar!.style.opacity = '1';
@@ -121,13 +124,12 @@ if (sidebar) {
         });
       } else if (!active && bar) {
         bar.style.opacity = '0';
-        bar.style.transform = 'translateY(-50%) scaleY(0.3)';
-        setTimeout(() => bar?.remove(), 250);
+        bar.style.transform = 'translateY(-50%) scaleY(0.4)';
+        setTimeout(() => bar?.remove(), 180);
       }
     });
   }
 
   updateActive();
-  setTimeout(updateActive, 100);
   onUrl(updateActive);
 }

@@ -5,13 +5,14 @@ export const GET: APIRoute = async ({ request }) => {
   try {
     const url = new URL(request.url);
     const id = Number(url.searchParams.get('id'));
-    if (!id) return new Response(JSON.stringify({ error: 'Missing id' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    if (!id)
+      return new Response(JSON.stringify({ error: 'Missing id' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
 
     const dc = await getDeezerClient();
-    const [info, tracks] = await Promise.allSettled([
-      dc.getAlbumInfo(id),
-      dc.getAlbumTracks(id),
-    ]);
+    const [info, tracks] = await Promise.allSettled([dc.getAlbumInfo(id), dc.getAlbumTracks(id)]);
 
     const result = {
       info: info.status === 'fulfilled' ? info.value : null,

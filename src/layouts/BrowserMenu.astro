@@ -1,7 +1,7 @@
 <div class="relative">
   <button
-    class="text-text-muted hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150"
-    data-action="settings"
+    class="text-text-muted hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
+    data-action="menu"
     aria-label="Menu"
   >
     <span class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
@@ -13,53 +13,72 @@
 
   <div
     id="browser-menu"
-    class="bg-bg-surface border-bg-hover absolute top-full right-0 z-50 mt-2 hidden w-[224px] overflow-hidden rounded-lg border py-2 shadow-[0_14px_38px_rgba(0,0,0,0.5)]"
+    class="bg-bg-surface border-bg-hover absolute top-full right-0 z-50 mt-2 hidden w-[236px] overflow-hidden rounded-xl border p-2 shadow-[0_22px_60px_rgba(0,0,0,0.5)]"
   >
     <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="new-tab"><i data-lucide="plus"></i><span>New tab</span></button>
+      <button class="browser-menu-item" data-browser-menu="new-tab"
+        ><i data-lucide="plus"></i><span>New tab</span></button
+      >
     </div>
 
     <div class="browser-menu-separator"></div>
 
     <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="back"><i data-lucide="chevron-left"></i><span>Back</span></button>
-      <button class="browser-menu-item" data-browser-menu="forward"><i data-lucide="chevron-right"></i><span>Forward</span></button>
-      <button class="browser-menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Reload</span></button>
+      <button class="browser-menu-item" data-browser-menu="back"
+        ><i data-lucide="chevron-left"></i><span>Back</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="forward"
+        ><i data-lucide="chevron-right"></i><span>Forward</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="refresh"
+        ><i data-lucide="refresh-cw"></i><span>Reload</span></button
+      >
     </div>
 
     <div class="browser-menu-separator"></div>
 
     <div class="browser-menu-section">
       <div class="browser-menu-zoom">
-        <i data-lucide="search"></i>
+        <i data-lucide="zoom-in"></i>
         <span>Zoom</span>
         <button type="button" data-browser-menu="zoom-out">−</button>
         <strong id="browser-zoom-label">100%</strong>
         <button type="button" data-browser-menu="zoom-in">+</button>
       </div>
-      <button class="browser-menu-item" data-browser-menu="fullscreen"><i data-lucide="maximize"></i><span>Full screen</span></button>
+      <button class="browser-menu-item" data-browser-menu="fullscreen"
+        ><i data-lucide="maximize"></i><span>Full screen</span></button
+      >
     </div>
 
     <div class="browser-menu-separator"></div>
 
     <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="bookmark"><i data-lucide="bookmark"></i><span id="browser-bookmark-label">Bookmark this tab</span></button>
-      <button class="browser-menu-item" data-browser-menu="devtools"><i data-lucide="globe"></i><span>Devtools</span></button>
-      <button class="browser-menu-item" data-browser-menu="extensions"><i data-lucide="box"></i><span>Extensions</span></button>
-      <button class="browser-menu-item" data-browser-menu="settings"><i data-lucide="settings-2"></i><span>Settings</span></button>
+      <button class="browser-menu-item" data-browser-menu="bookmark"
+        ><i data-lucide="bookmark"></i><span id="browser-bookmark-label">Bookmark this tab</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="devtools"
+        ><i data-lucide="globe"></i><span>Devtools</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="extensions"
+        ><i data-lucide="box"></i><span>Extensions</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="settings"
+        ><i data-lucide="settings-2"></i><span>Settings</span></button
+      >
     </div>
   </div>
 </div>
 
 <style>
   .browser-menu-section {
-    padding: 2px 8px;
+    display: grid;
+    gap: 2px;
   }
 
   .browser-menu-separator {
     height: 1px;
-    margin: 7px 10px;
-    background: rgba(166, 173, 200, 0.28);
+    margin: 6px 6px;
+    background: rgba(166, 173, 200, 0.18);
   }
 
   .browser-menu-item,
@@ -67,16 +86,21 @@
     display: grid;
     grid-template-columns: 18px 1fr;
     align-items: center;
+    justify-items: start;
     width: 100%;
-    height: 34px;
-    padding: 0 12px 0 18px;
+    min-height: 40px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 10px;
     background: transparent;
     color: var(--color-text-muted);
     font-size: 13px;
+    font-weight: 500;
     text-align: left;
-    transition: background-color 150ms, color 150ms;
+    transition:
+      background-color 150ms,
+      color 150ms,
+      transform 120ms;
   }
 
   .browser-menu-item:hover {
@@ -84,10 +108,14 @@
     color: var(--color-text-default);
   }
 
+  .browser-menu-item:active {
+    transform: scale(0.98);
+  }
+
   .browser-menu-item :global(svg),
   .browser-menu-zoom :global(svg) {
-    width: 11px;
-    height: 11px;
+    width: 15px;
+    height: 15px;
     justify-self: start;
     stroke-width: 2;
   }
@@ -99,6 +127,7 @@
 
   .browser-menu-zoom {
     grid-template-columns: 18px 1fr 24px 44px 24px;
+    align-items: center;
   }
 
   .browser-menu-zoom button {
@@ -108,20 +137,27 @@
     width: 24px;
     height: 24px;
     border: 0;
-    border-radius: 5px;
+    border-radius: 7px;
     background: transparent;
     color: var(--color-text-default);
     font-size: 14px;
+    transition:
+      background-color 150ms,
+      transform 120ms;
   }
 
   .browser-menu-zoom button:hover {
     background: var(--color-bg-hover);
   }
 
+  .browser-menu-zoom button:active {
+    transform: scale(0.96);
+  }
+
   .browser-menu-zoom strong {
     color: var(--color-text-default);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     text-align: center;
   }
 </style>

@@ -8,7 +8,9 @@ const config: ScramjetConfig = {
   prefix: '/v1/',
   codec: {
     encode: (url: string) =>
-      Array.from(encodeURIComponent(url), char => char.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+      Array.from(encodeURIComponent(url), char =>
+        char.charCodeAt(0).toString(16).padStart(2, '0'),
+      ).join(''),
     decode: (url: string) =>
       decodeURIComponent(
         (url.match(/.{1,2}/g) ?? []).map(hex => String.fromCharCode(parseInt(hex, 16))).join(''),

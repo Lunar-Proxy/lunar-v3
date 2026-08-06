@@ -20,17 +20,20 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement) {
 
   timeouts.set(id, timeout);
 
-  let loadFired = 0;
-  frameEl.addEventListener('load', () => {
-    loadFired += 1;
-    if (loadFired >= 2) {
+  let resolved = false;
+  frameEl.addEventListener(
+    'load',
+    () => {
+      if (resolved) return;
+      resolved = true;
       const entry = inflight.get(id);
       if (entry) entry.loaded = true;
       const live = timeouts.get(id);
       if (live) window.clearTimeout(live);
       timeouts.delete(id);
-    }
-  });
+    },
+    { once: true },
+  );
 }
 
 export function currentUrl(): string | null {

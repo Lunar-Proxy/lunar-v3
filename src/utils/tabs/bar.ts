@@ -1,4 +1,16 @@
-import { currentId, scramFrames, frames, urls, shadow, icons, titles, onUrl, frameTitle, tryDecodeURI, emit } from './state';
+import {
+  currentId,
+  scramFrames,
+  frames,
+  urls,
+  shadow,
+  icons,
+  titles,
+  onUrl,
+  frameTitle,
+  tryDecodeURI,
+  emit,
+} from './state';
 import { INTERNAL_PROTOS, INTERNAL_LABELS, type InternalRoute } from './types';
 import { spinner, fetchIcon } from './favicon';
 import { currentUrl, visit } from './navigation';
@@ -39,7 +51,9 @@ function navAction(id: number, fn: () => void) {
     }
     if (iframe) {
       let frameUrl = '';
-      try { frameUrl = iframe.contentWindow?.location.href || ''; } catch {}
+      try {
+        frameUrl = iframe.contentWindow?.location.href || '';
+      } catch {}
       const effectiveUrl = frameUrl && !frameUrl.startsWith('about:') ? frameUrl : tracked;
       const display = effectiveUrl ? (tryDecodeURI(effectiveUrl) ?? effectiveUrl) : null;
       if (display) {
@@ -49,7 +63,10 @@ function navAction(id: number, fn: () => void) {
       const t = frameTitle(id, iframe);
       if (t) {
         const el = shadow.querySelector<HTMLElement>('button[data-id="' + id + '"] [data-title]');
-        if (el) { el.textContent = t; titles.set(id, t); }
+        if (el) {
+          el.textContent = t;
+          titles.set(id, t);
+        }
       }
     }
   };
@@ -158,7 +175,11 @@ function moveHistory(direction: -1 | 1) {
 
   window.setTimeout(() => {
     const pending = pendingHistoryMove.get(id);
-    if (pending && pending.direction === direction && normalizeHistoryUrl(pending.targetUrl) === normalizeHistoryUrl(targetUrl)) {
+    if (
+      pending &&
+      pending.direction === direction &&
+      normalizeHistoryUrl(pending.targetUrl) === normalizeHistoryUrl(targetUrl)
+    ) {
       pendingHistoryMove.delete(id);
       syncNavButtons();
     }
@@ -192,7 +213,9 @@ reload?.addEventListener('click', () => {
 });
 
 const bookmarkBtn = shadow.querySelector('[data-bookmark]') as HTMLElement | null;
-const extensionsBtn = shadow.querySelector('[data-action="extensions"]') as HTMLButtonElement | null;
+const extensionsBtn = shadow.querySelector(
+  '[data-action="extensions"]',
+) as HTMLButtonElement | null;
 
 extensionsBtn?.addEventListener('click', (e: Event) => {
   e.stopPropagation();
@@ -301,4 +324,3 @@ shadow.addEventListener('click', e => {
 });
 
 syncActiveControls();
-

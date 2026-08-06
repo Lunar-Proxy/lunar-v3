@@ -10,31 +10,177 @@ const { id } = Astro.params;
 </Layout>
 
 <style is:global>
-  .m-album-loading { color: var(--color-text-muted); font-size: 14px; padding: 60px 0; text-align: center; }
-  .m-album-header { display: flex; align-items: flex-end; gap: 28px; margin-bottom: 40px; padding-top: 20px; }
-  .m-album-header-img { width: 240px; height: 240px; border-radius: 8px; overflow: hidden; flex-shrink: 0; box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
-  .m-album-header-img img { width: 100%; height: 100%; object-fit: cover; }
-  .m-album-header-info { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; }
-  .m-album-header-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--color-text-muted); }
-  .m-album-header-name { font-size: 48px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--color-text-default); }
-  .m-album-header-artist { font-size: 16px; color: var(--color-text-default); cursor: pointer; display: inline-block; width: fit-content; font-weight: 500; }
-  .m-album-header-artist:hover { color: var(--color-iris); text-decoration: underline; }
-  .m-album-header-stats { font-size: 14px; color: var(--color-text-muted); margin-top: 2px; }
-  .m-album-divider { height: 1px; background: var(--color-border, rgba(255,255,255,0.08)); margin: 16px 0; }
-  .m-album-tracklist { display: flex; flex-direction: column; }
-  .m-album-track { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
-  .m-album-track:hover { background: rgba(255,255,255,0.06); }
-  .m-album-track-num { width: 28px; text-align: right; font-size: 13px; color: var(--color-text-muted); flex-shrink: 0; }
-  .m-album-track-cover { width: 40px; height: 40px; border-radius: 4px; overflow: hidden; flex-shrink: 0; background: rgba(255,255,255,0.08); }
-  .m-album-track-cover img { width: 100%; height: 100%; object-fit: cover; }
-  .m-album-track-info { flex: 1; min-width: 0; }
-  .m-album-track-title { font-size: 14px; font-weight: 500; color: var(--color-text-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-album-track-artist { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
-  .m-album-duration { font-size: 13px; color: var(--color-text-muted); flex-shrink: 0; width: 40px; text-align: right; }
-  .m-album-track-menu { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; cursor: pointer; color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0; transition: opacity 0.15s, background 0.15s; }
-  .m-album-track:hover .m-album-track-menu { opacity: 1; }
-  .m-album-track-menu:hover { background: rgba(255,255,255,0.1); color: var(--color-text-default); }
-  .m-album-track-menu svg { width: 16px; height: 16px; }
+  .m-album-loading {
+    color: var(--color-text-muted);
+    font-size: 14px;
+    padding: 60px 0;
+    text-align: center;
+  }
+  .m-album-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    margin-bottom: 40px;
+    padding-top: 20px;
+  }
+  .m-album-header-img {
+    width: 240px;
+    height: 240px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+  }
+  .m-album-header-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-album-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 12px;
+  }
+  .m-album-header-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-text-muted);
+  }
+  .m-album-header-name {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--color-text-default);
+  }
+  .m-album-header-artist {
+    font-size: 16px;
+    color: var(--color-text-default);
+    cursor: pointer;
+    display: inline-block;
+    width: fit-content;
+    font-weight: 500;
+  }
+  .m-album-header-artist:hover {
+    color: var(--color-iris);
+    text-decoration: underline;
+  }
+  .m-album-header-stats {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    margin-top: 2px;
+  }
+  .m-album-divider {
+    height: 1px;
+    background: var(--color-border, rgba(255, 255, 255, 0.08));
+    margin: 16px 0;
+  }
+  .m-album-tracklist {
+    display: flex;
+    flex-direction: column;
+  }
+  .m-album-track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .m-album-track:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .m-album-track-num {
+    width: 28px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .m-album-track-num-text {
+    display: inline-block;
+  }
+  .m-album-track.playing .m-album-track-num-text {
+    display: none;
+  }
+  .m-album-track.playing .m-album-track-num .m-eq {
+    display: flex;
+  }
+  .m-album-track-cover {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .m-album-track-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-album-track-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .m-album-track-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-album-track-artist {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+  }
+  .m-album-duration {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+    width: 40px;
+    text-align: right;
+  }
+  .m-album-track-menu {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      background 0.15s;
+  }
+  .m-album-track:hover .m-album-track-menu {
+    opacity: 1;
+  }
+  .m-album-track-menu:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--color-text-default);
+  }
+  .m-album-track-menu svg {
+    width: 16px;
+    height: 16px;
+  }
 </style>
 
 <script>
@@ -49,8 +195,13 @@ const { id } = Astro.params;
 
   function fetchJSON(url, ms) {
     var c = new AbortController();
-    setTimeout(function() { c.abort(); }, ms || 12000);
-    return fetch(url, { signal: c.signal }).then(function(r) { if (!r.ok) throw new Error('Failed'); return r.json(); });
+    setTimeout(function () {
+      c.abort();
+    }, ms || 12000);
+    return fetch(url, { signal: c.signal }).then(function (r) {
+      if (!r.ok) throw new Error('Failed');
+      return r.json();
+    });
   }
   async function loadAlbum() {
     var container = document.getElementById('m-album-page');
@@ -62,7 +213,11 @@ const { id } = Astro.params;
     } catch (e) {
       console.error('loadAlbum error:', e.name === 'AbortError' ? 'Timed out' : e);
       var c = document.getElementById('m-album-page');
-      if (c) c.innerHTML = '<div class="m-album-loading">' + (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load album.') + '</div>';
+      if (c)
+        c.innerHTML =
+          '<div class="m-album-loading">' +
+          (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load album.') +
+          '</div>';
     }
   }
 
@@ -73,14 +228,24 @@ const { id } = Astro.params;
       return;
     }
 
-    let html = '<div class="m-album-header">' +
-      '<div class="m-album-header-img"><img src="' + esc(proxyImg(info.coverXL || info.coverUrl || '')) + '" alt="" /></div>' +
+    let html =
+      '<div class="m-album-header">' +
+      '<div class="m-album-header-img"><img src="' +
+      esc(proxyImg(info.coverXL || info.coverUrl || '')) +
+      '" alt="" /></div>' +
       '<div class="m-album-header-info">' +
       '<div class="m-album-header-label">Album</div>' +
-      '<h1 class="m-album-header-name">' + esc(info.title) + '</h1>' +
-      '<div class="m-album-header-artist" data-artist-id="' + info.artistId + '">by ' + esc(info.artist) + '</div>' +
+      '<h1 class="m-album-header-name">' +
+      esc(info.title) +
+      '</h1>' +
+      '<div class="m-album-header-artist" data-artist-id="' +
+      info.artistId +
+      '">by ' +
+      esc(info.artist) +
+      '</div>' +
       '<div class="m-album-header-stats">' +
-      info.nb_tracks + ' songs' +
+      info.nb_tracks +
+      ' songs' +
       (info.duration ? ' · ' + fmtDur(info.duration) : '') +
       (info.release_date ? ' · ' + info.release_date : '') +
       '</div></div></div>';
@@ -89,111 +254,102 @@ const { id } = Astro.params;
 
     if (data.tracks?.length) {
       html += '<div class="m-album-tracklist">';
-      data.tracks.forEach(function(t, i) {
-        var artistName = typeof t.artist === 'object' && t.artist ? (t.artist.name || '') : (t.artist || '');
+      data.tracks.forEach(function (t, i) {
+        var artistName = typeof t.artist === 'object' && t.artist ? t.artist.name || '' : t.artist || '';
         var artistId2 = t.artistId || (typeof t.artist === 'object' && t.artist ? t.artist.id : 0);
-        var trackData = JSON.stringify({ id: t.id, name: t.title, artist: artistName, img: t.cover || t.coverUrl || info.coverUrl || info.coverXL || '', coverUrl: t.coverUrl || info.coverUrl || info.coverXL || '', artistId: artistId2 }).replace(/'/g, '&#39;');
+        var trackData = JSON.stringify({
+          id: t.id,
+          name: t.title,
+          artist: artistName,
+          img: t.cover || t.coverUrl || info.coverUrl || info.coverXL || '',
+          coverUrl: t.coverUrl || info.coverUrl || info.coverXL || '',
+          artistId: artistId2,
+        }).replace(/'/g, '&#39;');
         t.artist = artistName;
         var cover = t.cover || t.coverUrl || info.coverUrl || info.coverXL || '';
-        html += '<div class="m-album-track" data-play=\'' + trackData + '\'>' +
-          '<div class="m-album-track-num">' + (i + 1) + '</div>' +
-          '<div class="m-album-track-cover">' + (cover ? '<img src="' + esc(proxyImg(cover)) + '" alt="" />' : '') + '</div>' +
-          '<div class="m-album-track-info">' +
-          '<div class="m-album-track-title">' + esc(t.title) + '</div>' +
-          '<div class="m-album-track-artist">' + esc(t.artist) + '</div>' +
+        html +=
+          '<div class="m-album-track" data-play=\'' +
+          trackData +
+          "'>" +
+          '<div class="m-album-track-num">' +
+          '<span class="m-album-track-num-text">' +
+          (i + 1) +
+          '</span><span class="m-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+          '<div class="m-album-track-cover">' +
+          (cover ? '<img src="' + esc(proxyImg(cover)) + '" alt="" />' : '') +
           '</div>' +
-          '<div class="m-album-duration">' + fmtDur(t.duration) + '</div>' +
-          '<button type="button" class="m-album-track-menu" data-track=\'' + trackData + '\'><svg data-lucide="more-horizontal"></svg></button>' +
+          '<div class="m-album-track-info">' +
+          '<div class="m-album-track-title">' +
+          esc(t.title) +
+          '</div>' +
+          '<div class="m-album-track-artist">' +
+          esc(t.artist) +
+          '</div>' +
+          '</div>' +
+          '<div class="m-album-duration">' +
+          fmtDur(t.duration) +
+          '</div>' +
+          '<button type="button" class="m-album-track-menu" data-track=\'' +
+          trackData +
+          '\'><svg data-lucide="more-horizontal"></svg></button>' +
           '</div>';
       });
       html += '</div>';
     } else {
-      html += '<div style="padding:20px 0;color:var(--color-text-muted);font-size:14px;">No tracks in this album.</div>';
+      html +=
+        '<div style="padding:20px 0;color:var(--color-text-muted);font-size:14px;">No tracks in this album.</div>';
     }
 
     container.innerHTML = html;
     if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons });
-    attachListeners();
+    attachListeners(container);
+    if (window.__syncPlayingRows) window.__syncPlayingRows();
   }
 
-  function attachListeners() {
-    container.querySelectorAll('[data-play]').forEach(function(row) {
+  function attachListeners(container) {
+    container.querySelectorAll('[data-play]').forEach(function (row) {
       if (row.dataset.bound) return;
       row.dataset.bound = '1';
-      row.addEventListener('click', function(e) {
+      row.addEventListener('click', function (e) {
         if ((e.target as HTMLElement).closest('[data-artist-id], .m-album-track-menu')) return;
         try {
           var s = JSON.parse(row.getAttribute('data-play'));
           window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
-        } catch (err) { console.error(err); }
+        } catch (err) {
+          console.error(err);
+        }
       });
     });
 
-    container.querySelectorAll('[data-artist-id]').forEach(function(el) {
+    container.querySelectorAll('[data-artist-id]').forEach(function (el) {
       if (el.dataset.bound) return;
       el.dataset.bound = '1';
-      el.addEventListener('click', function(e) {
+      el.addEventListener('click', function (e) {
         e.stopPropagation();
         var aid = el.getAttribute('data-artist-id');
         if (aid) window.__go('/music/artist/' + aid);
       });
     });
 
-    container.querySelectorAll('.m-album-track-menu').forEach(function(btn) {
+    container.querySelectorAll('.m-album-track-menu').forEach(function (btn) {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
-      btn.addEventListener('click', function(e) {
+      btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        var menu = document.getElementById('m-context-menu');
-        if (!menu) return;
-        if (menu.classList.contains('show') && menu._trackBtn === btn) { menu.classList.remove('show'); delete menu._trackBtn; return; }
-        var track = btn.getAttribute('data-track');
-        if (!track) return;
-        var s;
-        try { s = JSON.parse(track); } catch { return; }
-        menu.innerHTML = '<div class="m-context-item" data-cm="play"><svg data-lucide="play"></svg>Play</div>' +
-          '<div class="m-context-item" data-cm="queue"><svg data-lucide="list-plus"></svg>Add to queue</div>' +
-          '<div class="m-context-divider"></div>' +
-          '<div class="m-context-item" data-cm="like"><svg data-lucide="heart"></svg>Like</div>' +
-          '<div class="m-context-divider"></div>' +
-          '<div class="m-context-item" data-cm="artist"><svg data-lucide="user"></svg>Go to artist</div>';
-        menu.classList.add('show');
-        var r = btn.getBoundingClientRect();
-        menu._trackData = s;
-        menu._trackBtn = btn;
-        requestAnimationFrame(function() {
-          var mw = menu.offsetWidth;
-          var mh = menu.offsetHeight;
-          var mx = Math.max(12, Math.min(r.right - 40, window.innerWidth - mw - 12));
-          var my = Math.max(12, Math.min(r.bottom, window.innerHeight - mh - 12));
-          menu.style.left = mx + 'px';
-          menu.style.top = my + 'px';
-        });
-        if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons }, menu);
+        var row = btn.closest('[data-play]');
+        if (!row) return;
+        var rect = btn.getBoundingClientRect();
+        row.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.right - 12,
+            clientY: rect.bottom - 12,
+          })
+        );
       });
     });
   }
-
-  document.addEventListener('click', function(e) {
-    var menu = document.getElementById('m-context-menu');
-    if (!menu || !menu.classList.contains('show')) return;
-    var item = (e.target as HTMLElement).closest('[data-cm]');
-    if (!item) { menu.classList.remove('show'); delete menu._trackBtn; return; }
-    e.stopPropagation();
-    var action = item.getAttribute('data-cm');
-    var s = menu._trackData;
-    menu.classList.remove('show'); delete menu._trackBtn;
-    if (!s) return;
-    if (action === 'play') {
-      window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
-    } else if (action === 'queue') {
-      window.dispatchEvent(new CustomEvent('m-queue', { detail: s }));
-    } else if (action === 'like') {
-      // no heart button in album track list, just show feedback
-    } else if (action === 'artist') {
-      if (s.artistId) window.__go('/music/artist/' + s.artistId);
-    }
-  });
 
   loadAlbum();
   document.addEventListener('astro:after-swap', loadAlbum);

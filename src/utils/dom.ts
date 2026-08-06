@@ -127,11 +127,14 @@ function initShadow() {
   (window as any).shadow = shadow;
   (window as any).replaceIcons = replaceIcons;
 
-  style = shadow.querySelector<HTMLStyleElement>('style[data-lunar-browser-style]') ?? document.createElement('style');
+  style =
+    shadow.querySelector<HTMLStyleElement>('style[data-lunar-browser-style]') ??
+    document.createElement('style');
   style.dataset.lunarBrowserStyle = 'true';
   if (!style.isConnected) shadow.appendChild(style);
 
-  app = shadow.querySelector<HTMLDivElement>('div[data-lunar-app]') ?? document.createElement('div');
+  app =
+    shadow.querySelector<HTMLDivElement>('div[data-lunar-app]') ?? document.createElement('div');
   app.dataset.lunarApp = 'true';
   app.style.cssText =
     'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default, #191724);';

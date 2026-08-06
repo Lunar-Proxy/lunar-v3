@@ -10,15 +10,207 @@ const { id } = Astro.params;
 </Layout>
 
 <style is:global>
-  .m-artist-loading { color: var(--color-text-muted); font-size: 14px; padding: 60px 0; text-align: center; }
-  .m-artist-header { display: flex; align-items: flex-end; gap: 28px; margin-bottom: 40px; padding-top: 20px; }
-  .m-artist-header-img { width: 240px; height: 240px; border-radius: 50%; overflow: hidden; flex-shrink: 0; box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
-  .m-artist-header-img img { width: 100%; height: 100%; object-fit: cover; }
-  .m-artist-header-info { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
-  .m-artist-header-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--color-text-muted); }
-  .m-artist-header-name { font-size: 72px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--color-text-default); }
-  .m-artist-header-stats { font-size: 14px; color: var(--color-text-muted); margin-top: 4px; }
-  .m-artist-desc { font-size: 13px; color: var(--color-text-muted); line-height: 1.6; margin-top: 12px; max-width: 600px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .m-artist-loading {
+    color: var(--color-text-muted);
+    font-size: 14px;
+    padding: 60px 0;
+    text-align: center;
+  }
+  .m-artist-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    margin-bottom: 40px;
+    padding-top: 20px;
+  }
+  .m-artist-header-img {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+  }
+  .m-artist-header-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-artist-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  .m-artist-header-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-text-muted);
+  }
+  .m-artist-header-name {
+    font-size: 72px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--color-text-default);
+  }
+  .m-artist-header-stats {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    margin-top: 4px;
+  }
+  .m-artist-desc {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+    margin-top: 12px;
+    max-width: 600px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .m-popular {
+    margin-bottom: 56px;
+  }
+  .m-popular .m-section-header {
+    margin-bottom: 20px;
+  }
+  .m-popular .m-show-more {
+    margin-top: 12px;
+    margin-bottom: 8px;
+  }
+  .m-track-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .m-track-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .m-track-row:hover {
+    background: var(--color-bg-hover);
+  }
+  .m-track-num {
+    width: 26px;
+    text-align: center;
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .m-track-row-play {
+    display: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-default);
+  }
+  .m-track-row:hover .m-track-row-play {
+    display: block;
+  }
+  .m-track-row:hover .m-track-num-text {
+    display: none;
+  }
+  .m-track-row.playing .m-track-num-text,
+  .m-track-row.playing .m-track-row-play {
+    display: none;
+  }
+  .m-track-row.playing .m-track-num .m-eq {
+    display: flex;
+  }
+  .m-track-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--color-bg-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .m-track-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-track-img-ph {
+    font-size: 18px;
+  }
+  .m-track-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .m-track-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-track-artist {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-track-more {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    padding: 6px;
+    border-radius: 50%;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      color 0.15s;
+    flex-shrink: 0;
+  }
+  .m-track-row:hover .m-track-more {
+    opacity: 1;
+  }
+  .m-track-more:hover {
+    color: var(--color-text-default);
+  }
+  .m-track-duration {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    min-width: 40px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .m-show-more {
+    background: none;
+    border: none;
+    color: var(--color-text-default);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    margin-top: 8px;
+    transition: background 0.15s;
+  }
+  .m-show-more:hover {
+    background: var(--color-bg-hover);
+  }
 </style>
 
 <script>
@@ -34,16 +226,76 @@ const { id } = Astro.params;
 
   function fetchJSON(url, ms) {
     var c = new AbortController();
-    setTimeout(function() { c.abort(); }, ms || 12000);
-    return fetch(url, { signal: c.signal }).then(function(r) { if (!r.ok) throw new Error('Failed'); return r.json(); });
+    setTimeout(function () {
+      c.abort();
+    }, ms || 12000);
+    return fetch(url, { signal: c.signal }).then(function (r) {
+      if (!r.ok) throw new Error('Failed');
+      return r.json();
+    });
   }
+
+  function jsonAttr(obj) {
+    return JSON.stringify(obj).replace(/'/g, '\\u0027');
+  }
+
+  function fmtDuration(s) {
+    s = Math.floor(s || 0);
+    if (!s) return '';
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  var allTrackRows = [];
+
+  function trackRow(t, i) {
+    var ta = typeof t.artist === 'object' && t.artist ? t.artist : { name: t.artist || '', id: t.artistId || 0 };
+    var data = jsonAttr({
+      id: t.id,
+      name: t.title,
+      artist: ta.name,
+      img: t.cover || t.coverUrl || '',
+      coverUrl: t.coverUrl || '',
+      artistId: ta.id,
+    });
+    var img = proxyImg(t.cover || t.coverUrl || '');
+    return (
+      '<div class="m-track-row" data-play=\'' +
+      data +
+      "'>" +
+      '<span class="m-track-num"><svg data-lucide="play" class="m-track-row-play"></svg><span class="m-track-num-text">' +
+      (i + 1) +
+      '</span><span class="m-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>' +
+      '<div class="m-track-img">' +
+      (img ? '<img src="' + img + '" alt="" loading="lazy" />' : '<div class="m-track-img-ph">🎵</div>') +
+      '</div>' +
+      '<div class="m-track-info">' +
+      '<div class="m-track-name">' +
+      esc(t.title || '') +
+      '</div>' +
+      '<div class="m-track-artist">' +
+      esc(ta.name) +
+      '</div>' +
+      '</div>' +
+      '<button type="button" class="m-track-more" aria-label="More"><svg data-lucide="more-horizontal" width="18" height="18"></svg></button>' +
+      '<span class="m-track-duration">' +
+      fmtDuration(t.duration) +
+      '</span>' +
+      '</div>'
+    );
+  }
+
   async function loadArtist(container, id) {
     try {
       var data = await fetchJSON('/api/deezer/artist-info?id=' + id);
       renderArtist(container, data, id);
     } catch (e) {
       console.error('loadArtist error:', e.name === 'AbortError' ? 'Timed out' : e);
-      container.innerHTML = '<div class="m-artist-loading">' + (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load artist.') + '</div>';
+      container.innerHTML =
+        '<div class="m-artist-loading">' +
+        (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load artist.') +
+        '</div>';
     }
   }
 
@@ -54,59 +306,102 @@ const { id } = Astro.params;
       return;
     }
 
-    let html = '<div class="m-artist-header">' +
-      '<div class="m-artist-header-img"><img src="' + esc(proxyImg(info.pictureXL || info.coverUrl || '')) + '" alt="" /></div>' +
+    let html =
+      '<div class="m-artist-header">' +
+      '<div class="m-artist-header-img"><img src="' +
+      esc(proxyImg(info.pictureXL || info.coverUrl || '')) +
+      '" alt="" /></div>' +
       '<div class="m-artist-header-info">' +
       '<div class="m-artist-header-label">Artist</div>' +
-      '<h1 class="m-artist-header-name">' + esc(info.name) + '</h1>' +
-      '<div class="m-artist-header-stats">' + (info.nb_fan ? info.nb_fan.toLocaleString() + ' fans' : '') + (info.nb_album ? ' · ' + info.nb_album + ' albums' : '') + '</div>' +
+      '<h1 class="m-artist-header-name">' +
+      esc(info.name) +
+      '</h1>' +
+      '<div class="m-artist-header-stats">' +
+      (info.nb_fan ? info.nb_fan.toLocaleString() + ' fans' : '') +
+      (info.nb_album ? ' · ' + info.nb_album + ' albums' : '') +
+      '</div>' +
       (info.description ? '<div class="m-artist-desc">' + esc(info.description) + '</div>' : '') +
       '</div></div>';
 
     if (data.topTracks?.length) {
-      html += sectionHTML('Popular', data.topTracks.map(function(t) {
-        var ta = typeof t.artist === 'object' && t.artist ? t.artist : { name: t.artist || '', id: t.artistId || 0 };
-        return trackCard({ id: t.id, title: t.title, artist: ta.name, artistId: ta.id, cover: t.cover || '', coverUrl: t.coverUrl || '' });
-      }));
+      allTrackRows = data.topTracks.map(function (t, i) {
+        return trackRow(t, i);
+      });
+      html +=
+        '<div class="m-popular">' +
+        '<div class="m-section-header">' +
+        '<div class="m-section-title">Popular</div>' +
+        '</div>' +
+        '<div class="m-track-list" id="m-artist-tracks">' +
+        allTrackRows.slice(0, 10).join('') +
+        '</div>';
+      if (allTrackRows.length > 10) {
+        html += '<button type="button" class="m-show-more" id="m-show-more-tracks">Show more</button>';
+      }
     }
 
     if (data.albums?.length) {
-      html += sectionHTML('Albums', data.albums.map(function(a) {
-        return albumCard({ id: a.id, title: a.title, artist: info.name, coverUrl: a.coverUrl, release_date: a.release_date, nb_tracks: a.nb_tracks });
-      }));
+      html += sectionHTML(
+        'Albums',
+        data.albums.map(function (a) {
+          return albumCard({
+            id: a.id,
+            title: a.title,
+            artist: info.name,
+            coverUrl: a.coverUrl,
+            release_date: a.release_date,
+            nb_tracks: a.nb_tracks,
+          });
+        })
+      );
     }
 
     if (data.radio?.length) {
-      html += sectionHTML('Artist Radio', data.radio.map(function(t) {
-        var ta = typeof t.artist === 'object' && t.artist ? t.artist : { name: t.artist || '', id: t.artistId || 0 };
-        var artistName = typeof ta === 'object' ? ta.name : ta;
-        var artistId = typeof ta === 'object' ? ta.id : t.artistId || 0;
-        return trackCard({ id: t.id, title: t.title, artist: artistName, artistId: artistId, cover: t.cover || '', coverUrl: t.coverUrl || '' });
-      }));
+      html += sectionHTML(
+        'Artist Radio',
+        data.radio.map(function (t) {
+          var ta = typeof t.artist === 'object' && t.artist ? t.artist : { name: t.artist || '', id: t.artistId || 0 };
+          var artistName = typeof ta === 'object' ? ta.name : ta;
+          var artistId = typeof ta === 'object' ? ta.id : t.artistId || 0;
+          return trackCard({
+            id: t.id,
+            title: t.title,
+            artist: artistName,
+            artistId: artistId,
+            cover: t.cover || '',
+            coverUrl: t.coverUrl || '',
+          });
+        })
+      );
     }
 
     if (data.related?.length) {
-      html += sectionHTML('Fans Also Like', data.related.map(function(a) {
-        return artistCard({ id: a.id, name: a.name, coverUrl: a.coverUrl, nb_fan: 0 });
-      }));
+      html += sectionHTML(
+        'Fans Also Like',
+        data.related.map(function (a) {
+          return artistCard({ id: a.id, name: a.name, coverUrl: a.coverUrl, nb_fan: 0 });
+        })
+      );
     }
 
     container.innerHTML = html;
-    container.querySelectorAll('.m-section').forEach(function(s, i) {
-      if (i === 0) s.setAttribute('data-si', 'type=artistTracks&id=' + id);
-      else if (i === 1) s.setAttribute('data-si', 'type=artistAlbums&id=' + id);
-      else if (i === 2) s.setAttribute('data-si', 'type=artistRadio&id=' + id);
-      else if (i === 3) s.setAttribute('data-si', 'type=relatedArtists&id=' + id);
+    container.querySelectorAll('.m-section').forEach(function (s) {
+      var tEl = s.querySelector('.m-section-title');
+      var title = tEl ? tEl.textContent : '';
+      if (title === 'Albums') s.setAttribute('data-si', 'type=artistAlbums&id=' + id);
+      else if (title === 'Artist Radio') s.setAttribute('data-si', 'type=artistRadio&id=' + id);
+      else if (title === 'Fans Also Like') s.setAttribute('data-si', 'type=relatedArtists&id=' + id);
     });
     attachListeners();
     if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons });
+    if (window.__syncPlayingRows) window.__syncPlayingRows();
   }
 
   function attachListeners() {
-    document.querySelectorAll('[data-play]').forEach(function(card) {
+    document.querySelectorAll('[data-play]:not(.m-track-row)').forEach(function (card) {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
-      card.addEventListener('click', function() {
+      card.addEventListener('click', function () {
         try {
           const s = JSON.parse(card.getAttribute('data-play'));
           window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
@@ -116,37 +411,89 @@ const { id } = Astro.params;
       });
     });
 
-    document.querySelectorAll('.m-card[data-artist-id]').forEach(function(card) {
+    document.querySelectorAll('.m-track-list').forEach(function (list) {
+      if (list.dataset.bound) return;
+      list.dataset.bound = '1';
+      list.addEventListener('click', function (e) {
+        var more = e.target.closest('.m-track-more');
+        if (more) {
+          e.stopPropagation();
+          var row = more.closest('.m-track-row');
+          if (!row) return;
+          var rect = more.getBoundingClientRect();
+          row.dispatchEvent(
+            new MouseEvent('contextmenu', {
+              bubbles: true,
+              cancelable: true,
+              clientX: rect.right - 12,
+              clientY: rect.bottom - 12,
+            })
+          );
+          return;
+        }
+        var trackRow = e.target.closest('.m-track-row');
+        if (!trackRow) return;
+        try {
+          var s = JSON.parse(trackRow.getAttribute('data-play'));
+          window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
+        } catch (err) {
+          console.error('play error:', err);
+        }
+      });
+    });
+
+    document.querySelectorAll('#m-show-more-tracks').forEach(function (btn) {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', function () {
+        var list = document.getElementById('m-artist-tracks');
+        if (!list) return;
+        if (btn.dataset.expanded === '1') {
+          var rows = list.querySelectorAll('.m-track-row');
+          for (var i = 10; i < rows.length; i++) rows[i].remove();
+          btn.textContent = 'Show more';
+          btn.dataset.expanded = '0';
+        } else {
+          list.insertAdjacentHTML('beforeend', allTrackRows.slice(10).join(''));
+          btn.textContent = 'Show less';
+          btn.dataset.expanded = '1';
+          if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons }, list);
+          if (window.__syncPlayingRows) window.__syncPlayingRows();
+        }
+      });
+    });
+
+    document.querySelectorAll('.m-card[data-artist-id]').forEach(function (card) {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
-      card.addEventListener('click', function() {
+      card.addEventListener('click', function () {
         const aid = card.getAttribute('data-artist-id');
         if (aid) window.__go('/music/artist/' + aid);
       });
     });
 
-    document.querySelectorAll('[data-playlist-id]').forEach(function(card) {
+    document.querySelectorAll('[data-playlist-id]').forEach(function (card) {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
-      card.addEventListener('click', function() {
+      card.addEventListener('click', function () {
         const pid = card.getAttribute('data-playlist-id');
         if (pid) window.__go('/music/playlist/' + pid);
       });
     });
 
-    document.querySelectorAll('[data-album-id]').forEach(function(card) {
+    document.querySelectorAll('[data-album-id]').forEach(function (card) {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
-      card.addEventListener('click', function() {
+      card.addEventListener('click', function () {
         const aid = card.getAttribute('data-album-id');
         if (aid) window.__go('/music/album/' + aid);
       });
     });
 
-    document.querySelectorAll('.m-section-link').forEach(function(link) {
+    document.querySelectorAll('.m-section-link').forEach(function (link) {
       if (link.dataset.bound) return;
       link.dataset.bound = '1';
-      link.addEventListener('click', function(e) {
+      link.addEventListener('click', function (e) {
         e.preventDefault();
         var section = link.closest('.m-section');
         if (!section) return;
@@ -157,10 +504,10 @@ const { id } = Astro.params;
         }
       });
     });
-    document.querySelectorAll('.m-section-title').forEach(function(title) {
+    document.querySelectorAll('.m-section-title').forEach(function (title) {
       if (title.dataset.bound) return;
       title.dataset.bound = '1';
-      title.addEventListener('click', function() {
+      title.addEventListener('click', function () {
         var section = title.closest('.m-section');
         if (!section) return;
         var si = section.getAttribute('data-si');
@@ -168,84 +515,35 @@ const { id } = Astro.params;
       });
     });
 
-    document.querySelectorAll('.m-card-heart').forEach(function(btn) {
+    document.querySelectorAll('.m-card-heart').forEach(function (btn) {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
-      btn.addEventListener('click', function(e) {
+      btn.addEventListener('click', function (e) {
         e.stopPropagation();
         btn.classList.toggle('liked');
       });
     });
 
-    document.querySelectorAll('.m-card-menu').forEach(function(btn) {
+    document.querySelectorAll('.m-card-menu').forEach(function (btn) {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
-      btn.addEventListener('click', function(e) {
+      btn.addEventListener('click', function (e) {
         e.stopPropagation();
         var card = btn.closest('[data-play], [data-artist-id], [data-playlist-id], [data-album-id]');
         if (!card) return;
-        var menu = document.getElementById('m-context-menu');
-        if (!menu) return;
-        if (menu.classList.contains('show') && menu._trackBtn === btn) { menu.classList.remove('show'); delete menu._trackBtn; return; }
-        var items = '';
-        if (card.hasAttribute('data-play')) {
-          items = '<div class="m-context-item" data-cm="play"><svg data-lucide="play"></svg>Play</div>' +
-            '<div class="m-context-item" data-cm="queue"><svg data-lucide="list-plus"></svg>Add to queue</div>' +
-            '<div class="m-context-divider"></div>' +
-            '<div class="m-context-item" data-cm="like"><svg data-lucide="heart"></svg>Like</div>';
-        } else if (card.hasAttribute('data-artist-id')) {
-          items = '<div class="m-context-item" data-cm="artist-open"><svg data-lucide="user"></svg>View artist</div>';
-        } else if (card.hasAttribute('data-playlist-id')) {
-          items = '<div class="m-context-item" data-cm="playlist-open"><svg data-lucide="list"></svg>View playlist</div>';
-        } else if (card.hasAttribute('data-album-id')) {
-          items = '<div class="m-context-item" data-cm="album-open"><svg data-lucide="album"></svg>View album</div>';
-        } else {
-          items = '<div class="m-context-item" data-cm="play"><svg data-lucide="play"></svg>Play</div>';
-        }
-        menu.innerHTML = items;
-        menu.classList.add('show');
-        menu._trackBtn = btn;
-        var mxEv = e.clientX, myEv = e.clientY;
-        requestAnimationFrame(function() {
-          var mw = menu.offsetWidth;
-          var mh = menu.offsetHeight;
-          var mx = Math.max(12, Math.min(mxEv, window.innerWidth - mw - 12));
-          var my = Math.max(12, Math.min(myEv, window.innerHeight - mh - 12));
-          menu.style.left = mx + 'px';
-          menu.style.top = my + 'px';
-        });
-        menu.querySelectorAll('[data-cm]').forEach(function(item) {
-          item.addEventListener('click', function(ev) {
-            ev.stopPropagation();
-            var action = item.dataset.cm;
-            if (action === 'play' && card.hasAttribute('data-play')) {
-              card.dispatchEvent(new Event('click'));
-            } else if (action === 'queue' && card.hasAttribute('data-play')) {
-              try {
-                var s = JSON.parse(card.getAttribute('data-play'));
-                window.dispatchEvent(new CustomEvent('m-queue', { detail: s }));
-              } catch (err) {}
-            } else if (action === 'like') {
-              var heart = card.querySelector('.m-card-heart');
-              if (heart) heart.classList.toggle('liked');
-            } else if (action === 'artist-open') {
-              var aid = card.getAttribute('data-artist-id');
-              if (aid) window.__go('/music/artist/' + aid);
-            } else if (action === 'playlist-open') {
-              var pid = card.getAttribute('data-playlist-id');
-              if (pid) window.__go('/music/playlist/' + pid);
-            } else if (action === 'album-open') {
-              var aid = card.getAttribute('data-album-id');
-              if (aid) window.__go('/music/album/' + aid);
-            }
-            menu.classList.remove('show'); delete menu._trackBtn;
-          });
-        });
-        if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons }, menu);
+        var rect = btn.getBoundingClientRect();
+        card.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.right - 12,
+            clientY: rect.bottom - 12,
+          })
+        );
       });
     });
 
-    document.querySelectorAll('.m-section-row-wrap').forEach(function(wrap) {
+    document.querySelectorAll('.m-section-row-wrap').forEach(function (wrap) {
       if (wrap.dataset.bound) return;
       wrap.dataset.bound = '1';
       const row = wrap.querySelector('.m-row');
@@ -266,68 +564,25 @@ const { id } = Astro.params;
       const ro = new ResizeObserver(update);
       ro.observe(row);
 
-      btnL.addEventListener('click', function(e) { e.preventDefault(); row.scrollBy({ left: -400, behavior: 'smooth' }); });
-      btnR.addEventListener('click', function(e) { e.preventDefault(); row.scrollBy({ left: 400, behavior: 'smooth' }); });
+      btnL.addEventListener('click', function (e) {
+        e.preventDefault();
+        row.scrollBy({ left: -400, behavior: 'smooth' });
+      });
+      btnR.addEventListener('click', function (e) {
+        e.preventDefault();
+        row.scrollBy({ left: 400, behavior: 'smooth' });
+      });
 
       update();
     });
   }
 
-  document.addEventListener('contextmenu', function(e) {
-    var card = (e.target as HTMLElement).closest('[data-play], .m-card[data-artist-id], [data-playlist-id], [data-album-id]');
-    if (!card) {
-      var menu = document.getElementById('m-context-menu');
-      if (menu) { menu.classList.remove('show'); delete menu._trackBtn; }
-      return;
-    }
-    e.preventDefault();
+  document.addEventListener('click', function (e) {
     var menu = document.getElementById('m-context-menu');
-    if (!menu) return;
-    var items = '';
-    if (card.hasAttribute('data-play')) {
-      items = '<div class="m-context-item" data-cm="play"><svg data-lucide="play"></svg>Play</div>' +
-        '<div class="m-context-item" data-cm="queue"><svg data-lucide="list-plus"></svg>Add to queue</div>' +
-        '<div class="m-context-divider"></div>' +
-        '<div class="m-context-item" data-cm="like"><svg data-lucide="heart"></svg>Like</div>';
-    } else if (card.hasAttribute('data-artist-id')) {
-      items = '<div class="m-context-item" data-cm="artist-open"><svg data-lucide="user"></svg>View artist</div>';
-    } else if (card.hasAttribute('data-playlist-id')) {
-      items = '<div class="m-context-item" data-cm="playlist-open"><svg data-lucide="list"></svg>View playlist</div>';
-    } else if (card.hasAttribute('data-album-id')) {
-      items = '<div class="m-context-item" data-cm="album-open"><svg data-lucide="album"></svg>View album</div>';
+    if (menu && !menu.contains(e.target)) {
+      menu.classList.remove('show');
+      delete menu._trackBtn;
     }
-    menu.innerHTML = items;
-    menu.classList.add('show');
-    var mxEv = e.clientX, myEv = e.clientY;
-    requestAnimationFrame(function() {
-      var mw = menu.offsetWidth;
-      var mh = menu.offsetHeight;
-      var mx = Math.max(12, Math.min(mxEv, window.innerWidth - mw - 12));
-      var my = Math.max(12, Math.min(myEv, window.innerHeight - mh - 12));
-      menu.style.left = mx + 'px';
-      menu.style.top = my + 'px';
-    });
-    menu.querySelectorAll('[data-cm]').forEach(function(item) {
-      item.addEventListener('click', function(ev) {
-        ev.stopPropagation();
-        var action = item.dataset.cm;
-        if (action === 'play' && card.hasAttribute('data-play')) {
-          card.dispatchEvent(new Event('click'));
-        } else if (action === 'queue' && card.hasAttribute('data-play')) {
-          try { var s = JSON.parse(card.getAttribute('data-play')); window.dispatchEvent(new CustomEvent('m-queue', { detail: s })); } catch(err) {}
-        }         else if (action === 'like') { var h = card.querySelector('.m-card-heart'); if (h) h.classList.toggle('liked'); }
-        else if (action === 'artist-open') { var aid = card.getAttribute('data-artist-id'); if (aid) window.__go('/music/artist/' + aid); }
-        else if (action === 'playlist-open') { var pid = card.getAttribute('data-playlist-id'); if (pid) window.__go('/music/playlist/' + pid); }
-        else if (action === 'album-open') { var aid = card.getAttribute('data-album-id'); if (aid) window.__go('/music/album/' + aid); }
-        menu.classList.remove('show'); delete menu._trackBtn;
-      });
-    });
-    if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons }, menu);
-  });
-
-  document.addEventListener('click', function(e) {
-    var menu = document.getElementById('m-context-menu');
-    if (menu && !menu.contains(e.target)) { menu.classList.remove('show'); delete menu._trackBtn; }
   });
 
   initArtistPage();

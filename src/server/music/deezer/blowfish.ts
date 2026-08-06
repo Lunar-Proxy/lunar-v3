@@ -3,7 +3,9 @@ import Blowfish from 'blowfish';
 
 export function calcBlowfishKey(trackId: string | number): string {
   const SECRET = 'g4el58wc0zvf9na1';
-  const md5 = createHash('md5').update(Buffer.from(String(trackId))).digest('hex');
+  const md5 = createHash('md5')
+    .update(Buffer.from(String(trackId)))
+    .digest('hex');
   let key = '';
   for (let i = 0; i < 16; i++) {
     key += String.fromCharCode(md5.charCodeAt(i) ^ md5.charCodeAt(i + 16) ^ SECRET.charCodeAt(i));
@@ -11,19 +13,32 @@ export function calcBlowfishKey(trackId: string | number): string {
   return key;
 }
 
-function decryptCBC(bf: InstanceType<typeof Blowfish>, data: Buffer, prev: Buffer): { data: Buffer; iv: Buffer } {
+function decryptCBC(
+  bf: InstanceType<typeof Blowfish>,
+  data: Buffer,
+  prev: Buffer,
+): { data: Buffer; iv: Buffer } {
   const blockSize = 8;
   const out: Buffer[] = [];
 
   for (let off = 0; off < data.length; off += blockSize) {
     const b = data.subarray(off, off + blockSize);
-    if (b.length < blockSize) { out.push(Buffer.from(b)); break; }
-    bf.xl_par = (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0;
-    bf.xr_par = (b[4] << 24 | b[5] << 16 | b[6] << 8 | b[7]) >>> 0;
+    if (b.length < blockSize) {
+      out.push(Buffer.from(b));
+      break;
+    }
+    bf.xl_par = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+    bf.xr_par = ((b[4] << 24) | (b[5] << 16) | (b[6] << 8) | b[7]) >>> 0;
     bf.decipher();
     const dec = Buffer.from([
-      (bf.xl_par >>> 24) & 0xff, (bf.xl_par >>> 16) & 0xff, (bf.xl_par >>> 8) & 0xff, bf.xl_par & 0xff,
-      (bf.xr_par >>> 24) & 0xff, (bf.xr_par >>> 16) & 0xff, (bf.xr_par >>> 8) & 0xff, bf.xr_par & 0xff,
+      (bf.xl_par >>> 24) & 0xff,
+      (bf.xl_par >>> 16) & 0xff,
+      (bf.xl_par >>> 8) & 0xff,
+      bf.xl_par & 0xff,
+      (bf.xr_par >>> 24) & 0xff,
+      (bf.xr_par >>> 16) & 0xff,
+      (bf.xr_par >>> 8) & 0xff,
+      bf.xr_par & 0xff,
     ]);
     for (let i = 0; i < blockSize; i++) dec[i] ^= prev[i];
     out.push(dec);

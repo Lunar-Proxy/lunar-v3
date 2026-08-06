@@ -1,127 +1,232 @@
 ---
 import Icons from '../layouts/lucide.astro';
 ---
+
 <div data-astro-transition-persist="player">
-<div class="m-player" id="m-player">
-  <div class="m-pb-row">
-    <div class="m-pb-left" id="m-pb-left">
-      <div id="m-art-sm"><img class="m-pb-cover" alt="cover" /></div>
-      <div class="m-pb-info">
-        <h1 class="m-pb-name" id="m-name-sm">Select a song</h1>
-        <div class="m-pb-artist" id="m-artist-sm">No artist</div>
+  <div class="m-player" id="m-player">
+    <div class="m-pb-row">
+      <div class="m-pb-left" id="m-pb-left">
+        <div id="m-art-sm"><img class="m-pb-cover" alt="cover" /></div>
+        <div class="m-pb-info">
+          <h1 class="m-pb-name" id="m-name-sm">Select a song</h1>
+          <div class="m-pb-artist" id="m-artist-sm">No artist</div>
+        </div>
+        <figure class="m-pb-heart" id="m-like-btn" aria-label="Like"><svg data-lucide="heart"></svg></figure>
       </div>
-      <figure class="m-pb-heart" id="m-like-btn" aria-label="Like"><svg data-lucide="heart"></svg></figure>
+      <div class="m-pb-center">
+        <div class="m-pb-controls" id="m-player-controls">
+          <figure class="m-pb-icon-wrap" aria-label="Shuffle">
+            <svg data-lucide="shuffle" id="m-shuffle" class="m-pb-icon"></svg>
+          </figure>
+          <svg data-lucide="skip-back" id="m-skip-back" class="m-pb-icon"></svg>
+          <button class="m-pb-play" id="m-play-toggle" aria-label="Play">
+            <svg data-lucide="play" class="m-ico-play"></svg>
+            <svg data-lucide="pause" class="m-ico-pause" style="display:none"></svg>
+            <svg class="m-ico-load" style="display:none" viewBox="0 0 24 24" width="18" height="18"
+              ><circle
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="3"
+                fill="none"
+                stroke-dasharray="31.4 31.4"
+                stroke-linecap="round"></circle></svg
+            >
+          </button>
+          <svg data-lucide="skip-forward" id="m-skip-fwd" class="m-pb-icon"></svg>
+          <figure class="m-pb-icon-wrap" aria-label="Repeat">
+            <span class="m-repeat-wrap m-repeat-wrap-bar" id="m-repeat-wrap">
+              <svg data-lucide="repeat" id="m-repeat" class="m-pb-icon"></svg>
+              <span class="m-repeat-num" id="m-repeat-num">1</span>
+            </span>
+          </figure>
+        </div>
+        <div class="m-pb-progress">
+          <span class="m-pb-time" id="m-time-elapsed">0:00</span>
+          <div class="m-pb-track" id="m-progress-bar">
+            <div class="m-pb-fill" id="m-progress-fill"></div>
+            <div class="m-pb-dot" id="m-progress-dot"></div>
+          </div>
+          <span class="m-pb-time" id="m-time-total">0:00</span>
+        </div>
+      </div>
+      <div class="m-pb-right" id="m-player-right">
+        <div class="m-pb-volume" id="m-volume-wrap">
+          <svg data-lucide="volume-2" class="m-ico-v2 m-pb-icon"></svg>
+          <svg data-lucide="volume-1" class="m-ico-v1 m-pb-icon" style="display:none"></svg>
+          <svg data-lucide="volume-x" class="m-ico-vx m-pb-icon" style="display:none"></svg>
+          <div class="m-pb-vol-track" id="m-volume-bar">
+            <div class="m-pb-fill" id="m-volume-fill"></div>
+            <div class="m-pb-dot" id="m-volume-dot"></div>
+          </div>
+        </div>
+        <button type="button" id="m-queue-btn" class="m-pb-icon-btn" aria-label="Queue"
+          ><svg data-lucide="list" class="m-pb-icon"></svg></button
+        >
+        <svg data-lucide="maximize-2" id="m-fs-toggle" class="m-pb-icon m-fs-toggle"></svg>
+      </div>
     </div>
-    <div class="m-pb-center">
-      <div class="m-pb-controls" id="m-player-controls">
-        <figure class="m-pb-icon-wrap" aria-label="Shuffle"><svg data-lucide="shuffle" id="m-shuffle" class="m-pb-icon"></svg></figure>
-        <svg data-lucide="skip-back" id="m-skip-back" class="m-pb-icon"></svg>
-        <button class="m-pb-play" id="m-play-toggle" aria-label="Play">
-          <svg data-lucide="play" class="m-ico-play"></svg>
-          <svg data-lucide="pause" class="m-ico-pause" style="display:none"></svg>
-          <svg class="m-ico-load" style="display:none" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
+    <div class="m-player-error" id="m-player-error"></div>
+  </div>
+
+  <div class="m-queue-panel" id="m-queue-panel">
+    <div class="m-queue-header">
+      <span>Queue</span>
+      <span class="m-queue-clear" id="m-queue-clear">Clear</span>
+    </div>
+    <div class="m-queue-list" id="m-queue-list"></div>
+  </div>
+
+  <div class="m-fullscreen" id="m-fs">
+    <button class="m-fs-back" id="m-fs-back"
+      ><svg data-lucide="chevron-down" style="width:20px;height:20px;"></svg></button
+    >
+    <div class="m-fs-center-wrap">
+      <div class="m-fs-left">
+        <div class="m-fs-art" id="m-fs-art">
+          <div class="m-fs-art-bg" id="m-fs-art-bg"></div>
+          <img
+            id="m-fs-art-img"
+            src=""
+            alt=""
+            style="width:100%;height:100%;object-fit:cover;border-radius:12px;position:relative;z-index:1;display:none;"
+          />
+          <div class="m-fs-art-inner" id="m-fs-art-inner">🎵</div>
+          <canvas id="m-fs-viz" width="300" height="60"></canvas>
+        </div>
+        <div class="m-fs-info">
+          <div class="m-fs-name" id="m-fs-name">Select a song</div>
+          <div class="m-fs-artist" id="m-fs-artist">No artist</div>
+        </div>
+        <div class="m-fs-progress">
+          <div class="m-progress-wrap">
+            <span class="m-progress-time" id="m-fs-time-elapsed">0:00</span>
+            <div class="m-progress-bar" id="m-fs-progress-bar">
+              <div class="m-progress-fill" id="m-fs-progress-fill"></div>
+              <div class="m-progress-dot" id="m-fs-progress-dot"></div>
+            </div>
+            <Icons />
+            <span class="m-progress-time" id="m-fs-time-total">0:00</span>
+          </div>
+        </div>
+        <div class="m-fs-controls" id="m-fs-controls">
+          <svg data-lucide="shuffle" id="m-fs-shuffle"></svg>
+          <svg data-lucide="skip-back" id="m-fs-skip-back"></svg>
+          <div class="m-fs-play">
+            <svg data-lucide="play" class="m-ico-fs-play"></svg>
+            <svg data-lucide="pause" class="m-ico-fs-pause" style="display:none"></svg>
+            <svg class="m-ico-fs-load" style="display:none" viewBox="0 0 24 24" width="28" height="28"
+              ><circle
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="3"
+                fill="none"
+                stroke-dasharray="31.4 31.4"
+                stroke-linecap="round"></circle></svg
+            >
+          </div>
+          <svg data-lucide="skip-forward" id="m-fs-skip-fwd"></svg>
+          <svg data-lucide="mic-vocal" id="m-fs-lyrics-toggle" aria-label="Toggle lyrics"></svg>
+          <span class="m-repeat-wrap" id="m-fs-repeat-wrap">
+            <svg data-lucide="repeat" id="m-fs-repeat"></svg>
+            <span class="m-repeat-num" id="m-fs-repeat-num">1</span>
+          </span>
+        </div>
+        <div class="m-fs-tools">
+          <button type="button" class="m-fs-tool" id="m-fs-speed" aria-label="Playback speed">1x</button>
+          <button type="button" class="m-fs-tool" id="m-fs-sleep" aria-label="Sleep timer">
+            <svg data-lucide="moon" width="14" height="14"></svg>
+            <span id="m-fs-sleep-label">Off</span>
+          </button>
+        </div>
+        <div class="m-fs-volume-wrap" id="m-fs-volume-wrap">
+          <svg data-lucide="volume-2" class="m-ico-fs-v2"></svg>
+          <svg data-lucide="volume-1" class="m-ico-fs-v1" style="display:none"></svg>
+          <svg data-lucide="volume-x" class="m-ico-fs-vx" style="display:none"></svg>
+          <div class="m-fs-volume-bar" id="m-fs-volume-bar">
+            <div class="m-fs-volume-fill" id="m-fs-volume-fill"></div>
+            <div class="m-fs-volume-dot" id="m-fs-volume-dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="m-fs-lyrics-panel" id="m-fs-lyrics-panel">
+      <div class="m-fs-lyrics-head">
+        <button type="button" id="m-fs-lyrics-close" aria-label="Hide lyrics">
+          <svg data-lucide="chevron-down" width="20" height="20"></svg>
         </button>
-        <svg data-lucide="skip-forward" id="m-skip-fwd" class="m-pb-icon"></svg>
-        <figure class="m-pb-icon-wrap" aria-label="Repeat"><svg data-lucide="repeat" id="m-repeat" class="m-pb-icon"></svg></figure>
+        <span class="m-fs-lyrics-title">Lyrics</span>
+        <span class="m-fs-lyrics-track" id="m-fs-lyrics-track"></span>
+        <span class="m-lyric-size-btns">
+          <button type="button" id="m-lyric-size-minus" aria-label="Smaller text"
+            ><svg data-lucide="minus" width="14" height="14"></svg></button
+          >
+          <button type="button" id="m-lyric-size-plus" aria-label="Bigger text"
+            ><svg data-lucide="plus" width="14" height="14"></svg></button
+          >
+        </span>
       </div>
-      <div class="m-pb-progress">
-        <span class="m-pb-time" id="m-time-elapsed">0:00</span>
-        <div class="m-pb-track" id="m-progress-bar">
-          <div class="m-pb-fill" id="m-progress-fill"></div>
-          <div class="m-pb-dot" id="m-progress-dot"></div>
-        </div>
-        <span class="m-pb-time" id="m-time-total">0:00</span>
-      </div>
-    </div>
-    <div class="m-pb-right" id="m-player-right">
-      <div class="m-pb-volume" id="m-volume-wrap">
-        <svg data-lucide="volume-2" class="m-ico-v2 m-pb-icon"></svg>
-        <svg data-lucide="volume-1" class="m-ico-v1 m-pb-icon" style="display:none"></svg>
-        <svg data-lucide="volume-x" class="m-ico-vx m-pb-icon" style="display:none"></svg>
-        <div class="m-pb-vol-track" id="m-volume-bar">
-          <div class="m-pb-fill" id="m-volume-fill"></div>
-          <div class="m-pb-dot" id="m-volume-dot"></div>
-        </div>
-      </div>
-      <button type="button" id="m-queue-btn" class="m-pb-icon-btn" aria-label="Queue"><svg data-lucide="list" class="m-pb-icon"></svg></button>
-      <svg data-lucide="maximize-2" id="m-fs-toggle" class="m-pb-icon m-fs-toggle"></svg>
+      <div class="m-fs-lyrics" id="m-fs-lyrics"></div>
     </div>
   </div>
-  <div class="m-player-error" id="m-player-error"></div>
-</div>
 
-<div class="m-queue-panel" id="m-queue-panel">
-  <div class="m-queue-header">
-    <span>Queue</span>
-    <span class="m-queue-clear" id="m-queue-clear">Clear</span>
-  </div>
-  <div class="m-queue-list" id="m-queue-list"></div>
-</div>
-
-<div class="m-fullscreen" id="m-fs">
-  <button class="m-fs-back" id="m-fs-back"><svg data-lucide="chevron-down" style="width:20px;height:20px;"></svg></button>
-  <div class="m-fs-center-wrap">
-    <div class="m-fs-left">
-      <div class="m-fs-art" id="m-fs-art">
-        <div class="m-fs-art-bg" id="m-fs-art-bg"></div>
-        <img id="m-fs-art-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px;position:relative;z-index:1;display:none;" />
-        <div class="m-fs-art-inner" id="m-fs-art-inner">🎵</div>
-      </div>
-      <div class="m-fs-info">
-        <div class="m-fs-name" id="m-fs-name">Select a song</div>
-        <div class="m-fs-artist" id="m-fs-artist">No artist</div>
-      </div>
-      <div class="m-fs-progress">
-        <div class="m-progress-wrap">
-          <span class="m-progress-time" id="m-fs-time-elapsed">0:00</span>
-          <div class="m-progress-bar" id="m-fs-progress-bar">
-            <div class="m-progress-fill" id="m-fs-progress-fill"></div>
-            <div class="m-progress-dot" id="m-fs-progress-dot"></div>
-</div>
-<Icons />
-          <span class="m-progress-time" id="m-fs-time-total">0:00</span>
-        </div>
-      </div>
-      <div class="m-fs-controls" id="m-fs-controls">
-        <svg data-lucide="shuffle" id="m-fs-shuffle"></svg>
-        <svg data-lucide="skip-back" id="m-fs-skip-back"></svg>
-        <div class="m-fs-play">
-          <svg data-lucide="play" class="m-ico-fs-play"></svg>
-          <svg data-lucide="pause" class="m-ico-fs-pause" style="display:none"></svg>
-          <svg class="m-ico-fs-load" style="display:none" viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
-        </div>
-        <svg data-lucide="skip-forward" id="m-fs-skip-fwd"></svg>
-        <svg data-lucide="repeat" id="m-fs-repeat"></svg>
-      </div>
-      <div class="m-fs-volume-wrap" id="m-fs-volume-wrap">
-        <svg data-lucide="volume-2" class="m-ico-fs-v2"></svg>
-        <svg data-lucide="volume-1" class="m-ico-fs-v1" style="display:none"></svg>
-        <svg data-lucide="volume-x" class="m-ico-fs-vx" style="display:none"></svg>
-        <div class="m-fs-volume-bar" id="m-fs-volume-bar">
-          <div class="m-fs-volume-fill" id="m-fs-volume-fill"></div>
-          <div class="m-fs-volume-dot" id="m-fs-volume-dot"></div>
-        </div>
-      </div>
+  <div class="m-showall-overlay" id="m-showall">
+    <div class="m-showall-header">
+      <button class="m-showall-back" id="m-showall-back"><svg data-lucide="arrow-left"></svg></button>
+      <span class="m-showall-title" id="m-showall-title"></span>
     </div>
-    <div class="m-fs-lyrics" id="m-fs-lyrics"></div>
+    <div class="m-showall-grid" id="m-showall-grid"></div>
   </div>
-</div>
 
-<div class="m-showall-overlay" id="m-showall">
-  <div class="m-showall-header">
-    <button class="m-showall-back" id="m-showall-back"><svg data-lucide="arrow-left"></svg></button>
-    <span class="m-showall-title" id="m-showall-title"></span>
-  </div>
-  <div class="m-showall-grid" id="m-showall-grid"></div>
-</div>
-
-<div class="m-context-menu" id="m-context-menu"></div>
+  <div class="m-context-menu" id="m-context-menu"></div>
 </div>
 
 <style is:global>
+  .m-eq {
+    display: none;
+    width: 16px;
+    height: 14px;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    color: var(--color-iris);
+    flex-shrink: 0;
+  }
+  .m-eq i {
+    display: block;
+    width: 3px;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    animation: m-eq-bounce 1s ease-in-out infinite;
+  }
+  .m-eq i:nth-child(2) {
+    animation-delay: -0.33s;
+  }
+  .m-eq i:nth-child(3) {
+    animation-delay: -0.66s;
+  }
+  @keyframes m-eq-bounce {
+    0%,
+    100% {
+      height: 4px;
+    }
+    50% {
+      height: 14px;
+    }
+  }
   @media (max-width: 720px) {
-    .m-player { display: none !important; }
-    .m-queue-panel { display: none !important; }
-    .m-fullscreen { display: none !important; }
+    .m-player {
+      display: none !important;
+    }
+    .m-queue-panel {
+      display: none !important;
+    }
+    .m-fullscreen {
+      display: none !important;
+    }
   }
 </style>

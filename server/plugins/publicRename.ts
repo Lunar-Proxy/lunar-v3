@@ -162,7 +162,8 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
       for (const [token, original] of sourceMapTokens) {
         let restored = original;
         for (const { oldRel, newRel } of pairs) {
-          if (restored.includes(`/${oldRel}`)) restored = restored.replaceAll(`/${oldRel}`, `/${newRel}`);
+          if (restored.includes(`/${oldRel}`))
+            restored = restored.replaceAll(`/${oldRel}`, `/${newRel}`);
           if (restored.includes(oldRel)) restored = restored.replaceAll(oldRel, newRel);
         }
         content = content.replaceAll(token, restored);

@@ -10,30 +10,160 @@ const { id } = Astro.params;
 </Layout>
 
 <style is:global>
-  .m-playlist-loading { color: var(--color-text-muted); font-size: 14px; padding: 60px 0; text-align: center; }
-  .m-playlist-header { display: flex; align-items: flex-end; gap: 28px; margin-bottom: 40px; padding-top: 20px; }
-  .m-playlist-header-img { width: 240px; height: 240px; border-radius: 8px; overflow: hidden; flex-shrink: 0; box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
-  .m-playlist-header-img img { width: 100%; height: 100%; object-fit: cover; }
-  .m-playlist-header-info { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
-  .m-playlist-header-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--color-text-muted); }
-  .m-playlist-header-name { font-size: 48px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--color-text-default); }
-  .m-playlist-header-stats { font-size: 14px; color: var(--color-text-muted); margin-top: 4px; }
-  .m-playlist-header-desc { font-size: 14px; color: var(--color-text-muted); margin-top: 4px; max-width: 600px; line-height: 1.4; }
-  .m-playlist-divider { height: 1px; background: var(--color-border, rgba(255,255,255,0.08)); margin: 20px 0; }
-  .m-playlist-tracklist { display: flex; flex-direction: column; }
-  .m-playlist-track { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
-  .m-playlist-track:hover { background: rgba(255,255,255,0.06); }
-  .m-playlist-track-num { width: 28px; text-align: right; font-size: 13px; color: var(--color-text-muted); flex-shrink: 0; }
-  .m-playlist-track-img { width: 40px; height: 40px; border-radius: 4px; overflow: hidden; flex-shrink: 0; background: rgba(255,255,255,0.08); }
-  .m-playlist-track-img img { width: 100%; height: 100%; object-fit: cover; }
-  .m-playlist-track-info { flex: 1; min-width: 0; }
-  .m-playlist-track-title { font-size: 14px; font-weight: 500; color: var(--color-text-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-playlist-track-artist { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
-  .m-playlist-track-duration { font-size: 13px; color: var(--color-text-muted); flex-shrink: 0; width: 40px; text-align: right; }
-  .m-playlist-track-menu { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; cursor: pointer; color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0; transition: opacity 0.15s, background 0.15s; }
-  .m-playlist-track:hover .m-playlist-track-menu { opacity: 1; }
-  .m-playlist-track-menu:hover { background: rgba(255,255,255,0.1); color: var(--color-text-default); }
-  .m-playlist-track-menu svg { width: 16px; height: 16px; }
+  .m-playlist-loading {
+    color: var(--color-text-muted);
+    font-size: 14px;
+    padding: 60px 0;
+    text-align: center;
+  }
+  .m-playlist-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    margin-bottom: 40px;
+    padding-top: 20px;
+  }
+  .m-playlist-header-img {
+    width: 240px;
+    height: 240px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+  }
+  .m-playlist-header-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-playlist-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  .m-playlist-header-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-text-muted);
+  }
+  .m-playlist-header-name {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--color-text-default);
+  }
+  .m-playlist-header-stats {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    margin-top: 4px;
+  }
+  .m-playlist-header-desc {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    margin-top: 4px;
+    max-width: 600px;
+    line-height: 1.4;
+  }
+  .m-playlist-divider {
+    height: 1px;
+    background: var(--color-border, rgba(255, 255, 255, 0.08));
+    margin: 20px 0;
+  }
+  .m-playlist-tracklist {
+    display: flex;
+    flex-direction: column;
+  }
+  .m-playlist-track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .m-playlist-track:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .m-playlist-track-num {
+    width: 28px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+  }
+  .m-playlist-track-img {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .m-playlist-track-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .m-playlist-track-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .m-playlist-track-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-playlist-track-artist {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+  }
+  .m-playlist-track-duration {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+    width: 40px;
+    text-align: right;
+  }
+  .m-playlist-track-menu {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      background 0.15s;
+  }
+  .m-playlist-track:hover .m-playlist-track-menu {
+    opacity: 1;
+  }
+  .m-playlist-track-menu:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--color-text-default);
+  }
+  .m-playlist-track-menu svg {
+    width: 16px;
+    height: 16px;
+  }
 </style>
 
 <script>
@@ -48,8 +178,13 @@ const { id } = Astro.params;
 
   function fetchJSON(url, ms) {
     var c = new AbortController();
-    setTimeout(function() { c.abort(); }, ms || 12000);
-    return fetch(url, { signal: c.signal }).then(function(r) { if (!r.ok) throw new Error('Failed'); return r.json(); });
+    setTimeout(function () {
+      c.abort();
+    }, ms || 12000);
+    return fetch(url, { signal: c.signal }).then(function (r) {
+      if (!r.ok) throw new Error('Failed');
+      return r.json();
+    });
   }
   async function loadPlaylist() {
     var container = document.getElementById('m-playlist-page');
@@ -61,7 +196,11 @@ const { id } = Astro.params;
     } catch (e) {
       console.error('loadPlaylist error:', e.name === 'AbortError' ? 'Timed out' : e);
       var c = document.getElementById('m-playlist-page');
-      if (c) c.innerHTML = '<div class="m-playlist-loading">' + (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load playlist.') + '</div>';
+      if (c)
+        c.innerHTML =
+          '<div class="m-playlist-loading">' +
+          (e.name === 'AbortError' ? 'Timed out. Try again.' : 'Failed to load playlist.') +
+          '</div>';
     }
   }
 
@@ -72,15 +211,21 @@ const { id } = Astro.params;
       return;
     }
 
-    let html = '<div class="m-playlist-header">' +
-      '<div class="m-playlist-header-img"><img src="' + esc(proxyImg(info.coverXL || info.coverUrl || '')) + '" alt="" /></div>' +
+    let html =
+      '<div class="m-playlist-header">' +
+      '<div class="m-playlist-header-img"><img src="' +
+      esc(proxyImg(info.coverXL || info.coverUrl || '')) +
+      '" alt="" /></div>' +
       '<div class="m-playlist-header-info">' +
       '<div class="m-playlist-header-label">Playlist</div>' +
-      '<h1 class="m-playlist-header-name">' + esc(info.title) + '</h1>' +
+      '<h1 class="m-playlist-header-name">' +
+      esc(info.title) +
+      '</h1>' +
       (info.description ? '<div class="m-playlist-header-desc">' + esc(info.description) + '</div>' : '') +
       '<div class="m-playlist-header-stats">' +
       (info.creator ? esc(info.creator) + ' · ' : '') +
-      info.nb_tracks + ' songs' +
+      info.nb_tracks +
+      ' songs' +
       (info.duration ? ' · ' + fmtDur(info.duration) : '') +
       '</div></div></div>';
 
@@ -88,124 +233,100 @@ const { id } = Astro.params;
 
     if (data.tracks?.length) {
       html += '<div class="m-playlist-tracklist">';
-      data.tracks.forEach(function(t, i) {
-        var artistName = typeof t.artist === 'object' && t.artist ? (t.artist.name || '') : (t.artist || '');
+      data.tracks.forEach(function (t, i) {
+        var artistName = typeof t.artist === 'object' && t.artist ? t.artist.name || '' : t.artist || '';
         var artistId2 = t.artistId || (typeof t.artist === 'object' && t.artist ? t.artist.id : 0);
-        var trackData = JSON.stringify({ id: t.id, name: t.title, artist: artistName, img: t.cover || t.coverUrl || info.coverUrl || info.coverXL || '', coverUrl: t.coverUrl || info.coverUrl || info.coverXL || '', artistId: artistId2 }).replace(/'/g, '&#39;');
+        var trackData = JSON.stringify({
+          id: t.id,
+          name: t.title,
+          artist: artistName,
+          img: t.cover || t.coverUrl || info.coverUrl || info.coverXL || '',
+          coverUrl: t.coverUrl || info.coverUrl || info.coverXL || '',
+          artistId: artistId2,
+        }).replace(/'/g, '&#39;');
         t.artist = artistName;
         var cover = t.cover || t.coverUrl || info.coverUrl || info.coverXL || '';
-        html += '<div class="m-playlist-track" data-play=\'' + trackData + '\'>' +
-          '<div class="m-playlist-track-num">' + (i + 1) + '</div>' +
-          '<div class="m-playlist-track-img">' + (cover ? '<img src="' + esc(proxyImg(cover)) + '" alt="" />' : '') + '</div>' +
-          '<div class="m-playlist-track-info">' +
-          '<div class="m-playlist-track-title">' + esc(t.title) + '</div>' +
-          '<div class="m-playlist-track-artist">' + esc(t.artist) + '</div>' +
+        html +=
+          '<div class="m-playlist-track" data-play=\'' +
+          trackData +
+          "'>" +
+          '<div class="m-playlist-track-num">' +
+          (i + 1) +
           '</div>' +
-          '<div class="m-playlist-track-duration">' + fmtDur(t.duration) + '</div>' +
-          '<button type="button" class="m-playlist-track-menu" data-track=\'' + trackData + '\'><svg data-lucide="more-horizontal"></svg></button>' +
+          '<div class="m-playlist-track-img">' +
+          (cover ? '<img src="' + esc(proxyImg(cover)) + '" alt="" />' : '') +
+          '</div>' +
+          '<div class="m-playlist-track-info">' +
+          '<div class="m-playlist-track-title">' +
+          esc(t.title) +
+          '</div>' +
+          '<div class="m-playlist-track-artist">' +
+          esc(t.artist) +
+          '</div>' +
+          '</div>' +
+          '<div class="m-playlist-track-duration">' +
+          fmtDur(t.duration) +
+          '</div>' +
+          '<button type="button" class="m-playlist-track-menu" data-track=\'' +
+          trackData +
+          '\'><svg data-lucide="more-horizontal"></svg></button>' +
           '</div>';
       });
       html += '</div>';
     } else {
-      html += '<div style="padding:20px 0;color:var(--color-text-muted);font-size:14px;">No tracks in this playlist.</div>';
+      html +=
+        '<div style="padding:20px 0;color:var(--color-text-muted);font-size:14px;">No tracks in this playlist.</div>';
     }
 
     container.innerHTML = html;
     if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons });
-    attachListeners();
+    attachListeners(container);
   }
 
-  function attachListeners() {
-    container.querySelectorAll('[data-play]').forEach(function(row) {
+  function attachListeners(container) {
+    container.querySelectorAll('[data-play]').forEach(function (row) {
       if (row.dataset.bound) return;
       row.dataset.bound = '1';
-      row.addEventListener('click', function(e) {
+      row.addEventListener('click', function (e) {
         if ((e.target as HTMLElement).closest('[data-artist-id], .m-playlist-track-menu')) return;
         try {
           var s = JSON.parse(row.getAttribute('data-play'));
           window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
-        } catch (err) { console.error(err); }
+        } catch (err) {
+          console.error(err);
+        }
       });
     });
 
-    container.querySelectorAll('[data-artist-id]').forEach(function(el) {
+    container.querySelectorAll('[data-artist-id]').forEach(function (el) {
       if (el.dataset.bound) return;
       el.dataset.bound = '1';
-      el.addEventListener('click', function(e) {
+      el.addEventListener('click', function (e) {
         e.stopPropagation();
         var aid = el.getAttribute('data-artist-id');
         if (aid) window.__go('/music/artist/' + aid);
       });
     });
 
-    var menu = document.getElementById('m-context-menu');
-    if (menu && !menu.dataset.hoverBound) {
-      menu.dataset.hoverBound = '1';
-      menu.addEventListener('mouseenter', function() { if (this._hideTimer) clearTimeout(this._hideTimer); });
-      menu.addEventListener('mouseleave', function() { this.classList.remove('show'); delete this._trackBtn; });
-    }
-    container.querySelectorAll('.m-playlist-track-menu').forEach(function(btn) {
+    container.querySelectorAll('.m-playlist-track-menu').forEach(function (btn) {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
-      btn.addEventListener('mouseenter', function(e) {
+      btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        e.preventDefault();
-        var menu = document.getElementById('m-context-menu');
-        if (!menu) return;
-        if (menu._hideTimer) clearTimeout(menu._hideTimer);
-        if (menu.classList.contains('show') && menu._trackBtn === btn) return;
-        var track = btn.getAttribute('data-track');
-        if (!track) return;
-        var s;
-        try { s = JSON.parse(track); } catch { return; }
-        menu.innerHTML = '<div class="m-context-item" data-cm="play"><svg data-lucide="play"></svg>Play</div>' +
-          '<div class="m-context-item" data-cm="queue"><svg data-lucide="list-plus"></svg>Add to queue</div>' +
-          '<div class="m-context-divider"></div>' +
-          '<div class="m-context-item" data-cm="like"><svg data-lucide="heart"></svg>Like</div>' +
-          '<div class="m-context-divider"></div>' +
-          '<div class="m-context-item" data-cm="artist"><svg data-lucide="user"></svg>Go to artist</div>';
-        menu.classList.add('show');
-        var r = btn.getBoundingClientRect();
-        menu._trackData = s;
-        menu._trackBtn = btn;
-        requestAnimationFrame(function() {
-          var mw = menu.offsetWidth;
-          var mh = menu.offsetHeight;
-          var mx = Math.max(12, Math.min(r.right - 40, window.innerWidth - mw - 12));
-          var my = Math.max(12, Math.min(r.bottom, window.innerHeight - mh - 12));
-          menu.style.left = mx + 'px';
-          menu.style.top = my + 'px';
-        });
-        if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons }, menu);
-      });
-      btn.addEventListener('mouseleave', function() {
-        var menu = document.getElementById('m-context-menu');
-        if (!menu) return;
-        if (menu._hideTimer) clearTimeout(menu._hideTimer);
-        menu._hideTimer = setTimeout(function() { menu.classList.remove('show'); delete menu._trackBtn; }, 250);
+        var row = btn.closest('[data-play]');
+        if (!row) return;
+        var rect = btn.getBoundingClientRect();
+        row.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.right - 12,
+            clientY: rect.bottom - 12,
+          })
+        );
       });
     });
   }
-
-  document.addEventListener('click', function(e) {
-    var menu = document.getElementById('m-context-menu');
-    if (!menu || !menu.classList.contains('show')) return;
-    var item = (e.target as HTMLElement).closest('[data-cm]');
-    if (!item) { menu.classList.remove('show'); delete menu._trackBtn; return; }
-    e.stopPropagation();
-    var action = item.getAttribute('data-cm');
-    var s = menu._trackData;
-    menu.classList.remove('show'); delete menu._trackBtn;
-    if (!s) return;
-    if (action === 'play') {
-      window.dispatchEvent(new CustomEvent('m-play', { detail: s }));
-    } else if (action === 'queue') {
-      window.dispatchEvent(new CustomEvent('m-queue', { detail: s }));
-    } else if (action === 'like') {
-    } else if (action === 'artist') {
-      if (s.artistId) window.__go('/music/artist/' + s.artistId);
-    }
-  });
 
   loadPlaylist();
   document.addEventListener('astro:after-swap', loadPlaylist);

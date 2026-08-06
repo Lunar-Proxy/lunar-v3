@@ -1,4 +1,4 @@
-import { fetchCovers, coverDataUrl } from '../cover.js';
+import { coverDataUrl } from '../cover.js';
 
 const GW_URL = 'https://www.deezer.com/ajax/gw-light.php';
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux i686; rv:135.0) Gecko/20100101 Firefox/135.0';
@@ -40,7 +40,10 @@ export class DeezerClient {
     const cookies = headers.getSetCookie ? headers.getSetCookie() : [];
     for (const c of cookies) {
       const m = c.match(/^sid=([^;]+)/);
-      if (m) { this.sid = m[1]; return; }
+      if (m) {
+        this.sid = m[1];
+        return;
+      }
     }
     const raw = headers.get('set-cookie');
     if (raw) {
@@ -52,7 +55,7 @@ export class DeezerClient {
   async init(): Promise<void> {
     const url = this.gwUrl('deezer.getUserData');
     const res = await fetch(url, {
-      headers: { 'Cookie': this.cookie(), 'User-Agent': USER_AGENT },
+      headers: { Cookie: this.cookie(), 'User-Agent': USER_AGENT },
     });
     this.extractSid(res.headers);
     const json: any = await res.json();
@@ -68,7 +71,7 @@ export class DeezerClient {
     const url = this.gwUrl(method, this.token!);
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Cookie': this.cookie(), 'User-Agent': USER_AGENT },
+      headers: { Cookie: this.cookie(), 'User-Agent': USER_AGENT },
       body: JSON.stringify(body),
     });
     this.extractSid(res.headers);
@@ -85,8 +88,12 @@ export class DeezerClient {
 
   async search(query: string, limit = 15): Promise<DeezerTrack[]> {
     const data = await this.apiCall('deezer.pageSearch', {
-      query, start: 0, nb: limit,
-      suggest: false, artist_suggest: false, top_tracks: false,
+      query,
+      start: 0,
+      nb: limit,
+      suggest: false,
+      artist_suggest: false,
+      top_tracks: false,
     });
     const trackList = data?.TRACK?.data || [];
     const base: DeezerTrack[] = trackList.map((t: any) => {
@@ -97,7 +104,9 @@ export class DeezerClient {
         artist: t.ART_NAME || t.ARTISTS?.[0]?.ART_NAME || '',
         duration: t.DURATION || 0,
         cover: '',
-        coverUrl: picture ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg` : '',
+        coverUrl: picture
+          ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg`
+          : '',
         trackToken: t.TRACK_TOKEN || '',
         artistId: Number(t.ARTISTS?.[0]?.ART_ID) || 0,
       };
@@ -106,29 +115,48 @@ export class DeezerClient {
     return base;
   }
 
-  async searchAll(query: string, limit = 20): Promise<{ tracks: DeezerTrack[], artists: any[], albums: any[], playlists: any[] }> {
+  async searchAll(
+    query: string,
+    limit = 20,
+  ): Promise<{ tracks: DeezerTrack[]; artists: any[]; albums: any[]; playlists: any[] }> {
     const data = await this.apiCall('deezer.pageSearch', {
-      query, start: 0, nb: limit,
-      suggest: false, artist_suggest: false, top_tracks: false,
+      query,
+      start: 0,
+      nb: limit,
+      suggest: false,
+      artist_suggest: false,
+      top_tracks: false,
     });
-    const tracks: DeezerTrack[] = (data?.TRACK?.data || []).slice(0, limit).map((t: any) => this.parseTrack(t));
+    const tracks: DeezerTrack[] = (data?.TRACK?.data || [])
+      .slice(0, limit)
+      .map((t: any) => this.parseTrack(t));
     const artists = (data?.ARTIST?.data || []).slice(0, limit).map((a: any) => ({
-      id: Number(a.ART_ID), name: a.ART_NAME || '',
-      coverUrl: a.ART_PICTURE ? `https://e-cdns-images.dzcdn.net/images/artist/${a.ART_PICTURE}/500x500.jpg` : '',
+      id: Number(a.ART_ID),
+      name: a.ART_NAME || '',
+      coverUrl: a.ART_PICTURE
+        ? `https://e-cdns-images.dzcdn.net/images/artist/${a.ART_PICTURE}/500x500.jpg`
+        : '',
       nb_fan: Number(a.NB_FAN) || 0,
     }));
     const albums = (data?.ALBUM?.data || []).slice(0, limit).map((a: any) => ({
-      id: Number(a.ALB_ID), title: a.ALB_TITLE || '',
+      id: Number(a.ALB_ID),
+      title: a.ALB_TITLE || '',
       artist: a.ART_NAME || '',
       artistId: Number(a.ART_ID) || 0,
-      coverUrl: a.ALB_PICTURE ? `https://e-cdns-images.dzcdn.net/images/cover/${a.ALB_PICTURE}/500x500.jpg` : '',
+      coverUrl: a.ALB_PICTURE
+        ? `https://e-cdns-images.dzcdn.net/images/cover/${a.ALB_PICTURE}/500x500.jpg`
+        : '',
     }));
     const playlists = (data?.PLAYLIST?.data || []).slice(0, limit).map((p: any) => ({
-      id: Number(p.PLAYLIST_ID), title: p.TITLE || '',
-      coverUrl: p.PICTURE ? `https://e-cdns-images.dzcdn.net/images/cover/${p.PICTURE}/500x500.jpg` : '',
-      nb_song: Number(p.NB_SONG) || 0, creator: p.PARENT_USERNAME || '',
+      id: Number(p.PLAYLIST_ID),
+      title: p.TITLE || '',
+      coverUrl: p.PICTURE
+        ? `https://e-cdns-images.dzcdn.net/images/cover/${p.PICTURE}/500x500.jpg`
+        : '',
+      nb_song: Number(p.NB_SONG) || 0,
+      creator: p.PARENT_USERNAME || '',
     }));
-        await Promise.all([
+    await Promise.all([
       this.attachCoversToItems(tracks),
       this.attachCoversToItems(artists),
       this.attachCoversToItems(albums),
@@ -149,7 +177,9 @@ export class DeezerClient {
       artist: t.ART_NAME || t.ARTISTS?.[0]?.ART_NAME || '',
       duration: t.DURATION || 0,
       cover: '',
-      coverUrl: picture ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg` : '',
+      coverUrl: picture
+        ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg`
+        : '',
       trackToken: t.TRACK_TOKEN || '',
       artistId: Number(t.ARTISTS?.[0]?.ART_ID) || 0,
     };
@@ -163,23 +193,19 @@ export class DeezerClient {
   private async attachCoverToItem(item: any, size = '64x64'): Promise<void> {
     if (!item?.coverUrl || item.coverUrl.startsWith('data:')) return;
     const thumbUrl = this.coverSize(item.coverUrl, size);
-    if (!thumbUrl) return;
-    const dataUrl = await coverDataUrl(thumbUrl);
-    if (dataUrl) item.cover = dataUrl;
+    if (thumbUrl) item.cover = thumbUrl;
   }
 
-  private async attachCoversToItems(items: any[], field = 'coverUrl', size = '64x64'): Promise<void> {
-    const thumbUrls = items
-      .map(item => item[field] ? this.coverSize(item[field], size) : '')
-      .filter(Boolean);
-    if (!thumbUrls.length) return;
-    const covers = await fetchCovers(thumbUrls);
-    let ci = 0;
+  private async attachCoversToItems(
+    items: any[],
+    field = 'coverUrl',
+    size = '64x64',
+  ): Promise<void> {
     items.forEach(item => {
-      if (item[field] && !item[field].startsWith('data:')) {
-        item.cover = covers[ci] || '';
-        ci++;
-      }
+      const source = item?.[field];
+      if (!source || source.startsWith('data:')) return;
+      const thumbUrl = this.coverSize(source, size);
+      if (thumbUrl) item.cover = thumbUrl;
     });
   }
 
@@ -249,7 +275,9 @@ export class DeezerClient {
     const data = await this.publicApi(`/search?q=${encodeURIComponent(query)}&limit=${pageSize}`);
     let tracks: any[] = data?.data || [];
     if (limit > 50 && tracks.length >= 50) {
-      const data2 = await this.publicApi(`/search?q=${encodeURIComponent(query)}&limit=50&index=50`);
+      const data2 = await this.publicApi(
+        `/search?q=${encodeURIComponent(query)}&limit=50&index=50`,
+      );
       const page2: any[] = data2?.data || [];
       tracks = tracks.concat(page2);
     }
@@ -304,7 +332,12 @@ export class DeezerClient {
     const priv = privateData.status === 'fulfilled' ? privateData.value : null;
     let bio = priv?.ART_BIO || '';
     if (priv?.ART_BIO) {
-      try { const p = JSON.parse(priv.ART_BIO); if (p?.text) bio = p.text; } catch { bio = priv.ART_BIO; }
+      try {
+        const p = JSON.parse(priv.ART_BIO);
+        if (p?.text) bio = p.text;
+      } catch {
+        bio = priv.ART_BIO;
+      }
     }
     const info: any = {
       id: data.id,
@@ -324,7 +357,7 @@ export class DeezerClient {
       const xlData = await coverDataUrl(xlUrl);
       if (xlData) info.pictureXL = xlData;
     }
-        return info;
+    return info;
   }
 
   async getArtistTopTracks(artistId: number, limit = 30): Promise<DeezerTrack[]> {
@@ -488,7 +521,7 @@ export class DeezerClient {
           artistId: t.artist?.id || 0,
         }));
       await this.attachCoversToItems(tracks);
-    return tracks;
+      return tracks;
     } catch {
       return [];
     }
@@ -530,7 +563,7 @@ export class DeezerClient {
       const xlData = await coverDataUrl(xlUrl);
       if (xlData) info.coverXL = xlData;
     }
-        return info;
+    return info;
   }
 
   async getAlbumTracks(albumId: number, limit = 50): Promise<DeezerTrack[]> {
@@ -542,7 +575,8 @@ export class DeezerClient {
       artist: t.artist?.name || '',
       duration: t.duration || 0,
       cover: '',
-      coverUrl: t.album?.cover_big || t.album?.cover_medium || t.album?.cover_small || t.album?.cover || '',
+      coverUrl:
+        t.album?.cover_big || t.album?.cover_medium || t.album?.cover_small || t.album?.cover || '',
       trackToken: '',
       artistId: t.artist?.id || 0,
     }));
@@ -569,7 +603,7 @@ export class DeezerClient {
       const xlData = await coverDataUrl(xlUrl);
       if (xlData) info.coverXL = xlData;
     }
-        return info;
+    return info;
   }
 
   async getStreamUrl(trackToken?: string): Promise<string | null> {
@@ -597,13 +631,17 @@ export class DeezerClient {
       const mapped = items.map((p: any) => ({
         id: Number(p.PLAYLIST_ID),
         title: p.TITLE || '',
-        coverUrl: p.PICTURE ? `https://e-cdns-images.dzcdn.net/images/cover/${p.PICTURE}/500x500.jpg` : '',
+        coverUrl: p.PICTURE
+          ? `https://e-cdns-images.dzcdn.net/images/cover/${p.PICTURE}/500x500.jpg`
+          : '',
         nb_song: Number(p.NB_SONG) || 0,
         creator: p.PARENT_USERNAME || this.userName,
       }));
       await this.attachCoversToItems(mapped);
       return mapped;
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   async getUserAlbums(limit = 30): Promise<any[]> {
@@ -616,12 +654,16 @@ export class DeezerClient {
         title: a.ALB_TITLE || '',
         artist: a.ART_NAME || '',
         artistId: Number(a.ART_ID) || 0,
-        coverUrl: a.ALB_PICTURE ? `https://e-cdns-images.dzcdn.net/images/cover/${a.ALB_PICTURE}/500x500.jpg` : '',
+        coverUrl: a.ALB_PICTURE
+          ? `https://e-cdns-images.dzcdn.net/images/cover/${a.ALB_PICTURE}/500x500.jpg`
+          : '',
         nb_tracks: a.NB_TRACKS || 0,
       }));
       await this.attachCoversToItems(mapped);
       return mapped;
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   async getUserArtists(limit = 30): Promise<any[]> {
@@ -632,12 +674,16 @@ export class DeezerClient {
       const mapped = items.map((a: any) => ({
         id: Number(a.ART_ID),
         name: a.ART_NAME || '',
-        coverUrl: a.ART_PICTURE ? `https://e-cdns-images.dzcdn.net/images/artist/${a.ART_PICTURE}/500x500.jpg` : '',
+        coverUrl: a.ART_PICTURE
+          ? `https://e-cdns-images.dzcdn.net/images/artist/${a.ART_PICTURE}/500x500.jpg`
+          : '',
         nb_fan: Number(a.NB_FAN) || 0,
       }));
       await this.attachCoversToItems(mapped);
       return mapped;
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   async getUserFavorites(limit = 30): Promise<DeezerTrack[]> {
@@ -652,13 +698,17 @@ export class DeezerClient {
           artist: t.ART_NAME || '',
           duration: t.DURATION || 0,
           cover: '',
-          coverUrl: picture ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg` : '',
+          coverUrl: picture
+            ? `https://e-cdns-images.dzcdn.net/images/cover/${picture}/500x500.jpg`
+            : '',
           trackToken: t.TRACK_TOKEN || '',
           artistId: Number(t.ART_ID) || 0,
         };
       });
       await this.attachCoversToItems(items);
       return items;
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 }

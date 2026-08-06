@@ -6,12 +6,26 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
     const q = body.q;
-    if (!q) return new Response(JSON.stringify({ error: 'Missing query' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    if (!q)
+      return new Response(JSON.stringify({ error: 'Missing query' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
 
-    const results = await cacheWrap('deezer:search-all:' + q, () => getDeezerClient().then(dc => dc.searchAll(q, 20)), 300_000);
-    return new Response(JSON.stringify(results), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } });
+    const results = await cacheWrap(
+      'deezer:search-all:' + q,
+      () => getDeezerClient().then(dc => dc.searchAll(q, 20)),
+      300_000,
+    );
+    return new Response(JSON.stringify(results), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+    });
   } catch (err: any) {
     console.error('Deezer search-all error:', err);
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ error: err.message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 };

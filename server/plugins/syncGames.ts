@@ -35,7 +35,8 @@ async function probeExtension(logoUrl: string, buf: Buffer): Promise<string> {
 
 async function downloadIcons(gms: Array<{ icon: string }>): Promise<void> {
   fs.mkdirSync(ICONS_DIR, { recursive: true });
-  let ok = 0, fail = 0;
+  let ok = 0,
+    fail = 0;
 
   for (let i = 0; i < gms.length; i++) {
     const url = gms[i].icon;

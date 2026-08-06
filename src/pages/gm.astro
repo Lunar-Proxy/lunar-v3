@@ -14,16 +14,33 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Games · Math</title>
     <style>
-      html, body { overflow-y: auto; }
+      html,
+      body {
+        overflow-y: auto;
+      }
       html {
         scrollbar-width: thin;
         scrollbar-color: var(--color-bg-hover) transparent;
       }
-      html::-webkit-scrollbar { width: 6px; }
-      html::-webkit-scrollbar-track { background: transparent; }
-      html::-webkit-scrollbar-thumb { background: var(--color-bg-hover); border-radius: 3px; }
-      html::-webkit-scrollbar-thumb:hover { background: var(--color-text-subtle); }
-      * { font-family: system-ui, -apple-system, sans-serif; }
+      html::-webkit-scrollbar {
+        width: 6px;
+      }
+      html::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      html::-webkit-scrollbar-thumb {
+        background: var(--color-bg-hover);
+        border-radius: 3px;
+      }
+      html::-webkit-scrollbar-thumb:hover {
+        background: var(--color-text-subtle);
+      }
+      * {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
       .g-input {
         width: 100%;
         height: 36px;
@@ -37,8 +54,13 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         transition: border-color 0.15s;
         caret-color: var(--color-text-default);
       }
-      .g-input::placeholder { color: var(--color-text-subtle); opacity: 0.6; }
-      .g-input:focus { border-color: var(--color-text-muted); }
+      .g-input::placeholder {
+        color: var(--color-text-subtle);
+        opacity: 0.6;
+      }
+      .g-input:focus {
+        border-color: var(--color-text-muted);
+      }
       .g-btn {
         display: inline-flex;
         align-items: center;
@@ -50,18 +72,24 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         font-weight: 500;
         cursor: pointer;
         white-space: nowrap;
-        transition: background 0.15s, color 0.15s;
+        transition:
+          background 0.15s,
+          color 0.15s;
         border: 1px solid var(--color-bg-hover);
         background: var(--color-bg-surface);
         color: var(--color-text-default);
       }
-      .g-btn:hover { background: var(--color-bg-hover); }
+      .g-btn:hover {
+        background: var(--color-bg-hover);
+      }
       .g-btn-ghost {
         border: none;
         background: transparent;
         color: var(--color-text-muted);
       }
-      .g-btn-ghost:hover { color: var(--color-text-default); }
+      .g-btn-ghost:hover {
+        color: var(--color-text-default);
+      }
       .g-btn-ghost.active {
         background: var(--color-bg-surface);
         color: var(--color-text-default);
@@ -82,6 +110,8 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         transition:
           transform 0.18s ease,
           border-color 0.18s ease;
+        content-visibility: auto;
+        contain-intrinsic-size: 110px;
       }
       .g-card:hover {
         transform: translateY(-2px);
@@ -91,8 +121,22 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         position: absolute;
         inset: 0;
       }
-      .g-card-bg img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.2s; }
-      .g-card:hover .g-card-bg img { filter: blur(4px) brightness(0.7); }
+      .g-card-bg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .g-card-bg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.1));
+        opacity: 0;
+        transition: opacity 0.18s;
+      }
+      .g-card:hover .g-card-bg::after {
+        opacity: 1;
+      }
       .g-card-label {
         position: relative;
         z-index: 1;
@@ -101,14 +145,18 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         font-weight: 500;
         color: #fff;
         opacity: 0;
-        transition: opacity 0.2s;
+        transition: opacity 0.18s;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         width: 100%;
       }
-      .g-card:hover .g-card-label { opacity: 1; }
-      .g-card.hidden { display: none; }
+      .g-card:hover .g-card-label {
+        opacity: 1;
+      }
+      .g-card.hidden {
+        display: none;
+      }
       .g-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -125,11 +173,15 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
 
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
         <div style="position:relative;flex:1;max-width:480px;">
-          <i data-lucide="search" style="position:absolute;top:50%;left:12px;width:15px;height:15px;transform:translateY(-50%);color:var(--color-text-subtle);pointer-events:none;"></i>
+          <i
+            data-lucide="search"
+            style="position:absolute;top:50%;left:12px;width:15px;height:15px;transform:translateY(-50%);color:var(--color-text-subtle);pointer-events:none;"
+          ></i>
           <input id="search" type="text" placeholder="Search games..." class="g-input" />
         </div>
         <button id="az" class="g-btn g-btn-ghost" style="flex-shrink:0;">
-          <i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i> A-Z
+          <i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i>
+          <span id="az-label">A-Z</span>
         </button>
       </div>
 
@@ -144,24 +196,38 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
 
       <div id="grid" class="g-grid">
         {
-          sorted.map((g, idx) => {
+          sorted.slice(0, 100).map((g, idx) => {
             const slug = g.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
             return (
               <div class="g-card" data-name={g.name} data-slug={slug} data-idx={idx}>
-                <div class="g-card-bg"><img src={g.icon} alt="" loading="lazy" /></div>
+                <div class="g-card-bg">
+                  <img src={g.icon} alt="" loading="lazy" />
+                </div>
                 <div class="g-card-label">{g.name}</div>
               </div>
             );
           })
         }
       </div>
-      <script set:html={`window.__gameData = ${JSON.stringify(sorted)}`}></script>
+      <div id="pager" style="display:flex;align-items:center;justify-content:space-between;margin-top:18px;">
+        <button id="pg-prev" class="g-btn">
+          <i data-lucide="chevron-left" style="width:13px;height:13px;"></i> Prev
+        </button>
+        <span id="pg-info" style="font-size:12px;color:var(--color-text-subtle);">1 / 1</span>
+        <button id="pg-next" class="g-btn">
+          Next <i data-lucide="chevron-right" style="width:13px;height:13px;"></i>
+        </button>
+      </div>
+      <script set:html={`window.__gameData = ${JSON.stringify(sorted)}`} />
 
       <div
         id="empty"
         style="display:none;text-align:center;padding:48px 0;font-size:13px;color:var(--color-text-subtle);"
       >
-        <i data-lucide="clock" style="width:28px;height:28px;margin-bottom:8px;display:block;margin-left:auto;margin-right:auto;color:var(--color-text-subtle);"></i>
+        <i
+          data-lucide="clock"
+          style="width:28px;height:28px;margin-bottom:8px;display:block;margin-left:auto;margin-right:auto;color:var(--color-text-subtle);"
+        ></i>
         No recently played games yet.
       </div>
 
@@ -177,4 +243,3 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
     <script src="../utils/games"></script>
   </body>
 </html>
-

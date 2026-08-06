@@ -57,6 +57,22 @@ export function setLabel(id: number, text: string) {
   titles.set(id, text);
 }
 
+function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
+  if (!frame) return;
+  if (frame.src && frame.src !== 'about:blank') return;
+  const tracked = urls.get(id);
+  if (!tracked) return;
+  if (!isInternal(tracked)) {
+    spinnerTimeout(id);
+    try {
+      const displayUrl = tryDecodeURI(tracked) ?? decodeUrl(tracked) ?? tracked;
+      setLabel(id, displayUrl);
+      void fetchIcon(id, displayUrl);
+    } catch {}
+  }
+  frame.src = tracked;
+}
+
 export function focusTab(bar: HTMLElement, id: number) {
   const all = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-id]'));
   const idx = all.findIndex(t => Number(t.dataset.id) === id);
@@ -85,19 +101,23 @@ export function focusTab(bar: HTMLElement, id: number) {
   }
 
   setCurrent(id);
-  frames.get(id)?.style.setProperty('display', 'block');
-  nextButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
   const frame = frames.get(id);
+  frame?.style.setProperty('display', 'block');
+  if (frame) ensureFrameLoaded(id, frame);
+
+  const barRect = bar.getBoundingClientRect();
+  const buttonRect = nextButton.getBoundingClientRect();
+  if (buttonRect.left < barRect.left || buttonRect.right > barRect.right) {
+    nextButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   const tracked = urls.get(id);
   if (tracked && isInternal(tracked)) {
     setLabel(id, INTERNAL_LABELS[tracked]);
     emit(id, INTERNAL_PROTOS[tracked]);
-  } else {
-    if (frame) {
-      const t = frameTitle(id, frame);
-      if (t) setLabel(id, t);
-    }
+  } else if (frame) {
+    const t = frameTitle(id, frame);
+    if (t) setLabel(id, t);
     if (tracked) {
       const display = tryDecodeURI(tracked) ?? tracked;
       emit(id, display);
@@ -214,26 +234,10 @@ export function removeTab(bar: HTMLElement, id: number) {
 
 export function addTab(bar: HTMLElement, url = '/new') {
   const id = nextId();
-  const isNew = [
-    '/new',
-    'new',
-    '/ext',
-    'ext',
-    '/gm',
-    'gm',
-    '/music',
-    'music',
-    '/i',
-    'i',
-    '/st',
-    'st',
-    'about:blank',
-  ].includes(url);
 
   const frame = document.createElement('iframe');
   frame.dataset.id = String(id);
   frame.title = 'Tab content';
-  frame.setAttribute('loading', 'lazy');
   frame.style.cssText =
     'width: 100%; height: 100%; border: 0; display: none; background: var(--color-bg-default);';
 
@@ -252,19 +256,9 @@ export function addTab(bar: HTMLElement, url = '/new') {
   frames.set(id, frame);
   urls.set(id, url);
 
-  if (!isNew) {
-    spinnerTimeout(id);
-    try {
-      const displayUrl = tryDecodeURI(url) ?? decodeUrl(url) ?? url;
-      setLabel(id, displayUrl);
-      void fetchIcon(id, displayUrl);
-    } catch {}
-  }
-
   const watcher = createWatcher(id);
   watchers.set(id, watcher);
 
-  frame.src = url;
   const onFrameLoad = () => {
     const tracked = urls.get(id);
     if (tracked && isInternal(tracked)) {

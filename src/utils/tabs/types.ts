@@ -9,12 +9,7 @@ export type TabId = number;
 
 export type UrlCallback = (id: TabId, url: string) => void;
 
-export type InternalRoute =
-  | '/new'
-  | '/ext'
-  | '/gm'
-  | '/music'
-  | '/st';
+export type InternalRoute = '/new' | '/ext' | '/gm' | '/music' | '/st';
 
 export const INTERNAL_LABELS: Record<InternalRoute, string> = {
   '/new': 'New Tab',

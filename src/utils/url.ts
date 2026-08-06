@@ -4,9 +4,11 @@ export function isUrl(input: string): boolean {
   return /^https?:\/\//i.test(input.trim());
 }
 
-const DEFAULT_ENGINE = 'https://duckduckgo.com/?q=';
+export const DEFAULT_ENGINE = 'https://search.brave.com/search?q=';
 let cachedEngine: string | null = null;
-export function resetEngineCache() { cachedEngine = null; }
+export function resetEngineCache() {
+  cachedEngine = null;
+}
 
 export async function resolve(input: string): Promise<string> {
   if (!cachedEngine) {

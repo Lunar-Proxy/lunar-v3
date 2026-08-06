@@ -1,5 +1,5 @@
 import configAPI from './config/config';
-import { resolve } from './url';
+import { DEFAULT_ENGINE, resolve } from './url';
 import {
   tabs,
   getTabFrame,
@@ -32,11 +32,19 @@ type Row = { text: string; url: string; icon: string; value: string; section?: s
 const LIMIT = 6;
 const DEBOUNCE = 120;
 const CACHE_TTL = 45_000;
+const MIN_QUERY_LENGTH = 2;
+const MAX_CACHE_ENTRIES = 64;
 
 let panel: HTMLDivElement | null = null;
 let mask: HTMLElement | null = null;
 let engineUrl: string | null = null;
-export function resetEngineCache() { engineUrl = null; }
+let suggestionsEnabled: boolean | null = null;
+export function resetEngineCache() {
+  engineUrl = null;
+}
+export function resetSuggestionsCache() {
+  suggestionsEnabled = null;
+}
 let clicking = false;
 let muted = false;
 let editing = false;
@@ -47,6 +55,17 @@ let seq = 0;
 
 const displayUrls = new Map<number, string>();
 const cache = new Map<string, { ts: number; data: string[] }>();
+
+function pruneCache(now = Date.now()): void {
+  for (const [key, value] of cache) {
+    if (now - value.ts >= CACHE_TTL) cache.delete(key);
+  }
+  while (cache.size > MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value as string | undefined;
+    if (!oldest) break;
+    cache.delete(oldest);
+  }
+}
 
 function esc(v: string): string {
   return v
@@ -190,14 +209,30 @@ function show(rows: Row[], input: HTMLInputElement): void {
 }
 
 async function engine(): Promise<string> {
-  engineUrl ??= ((await configAPI.get('engine')) as string) || 'https://search.brave.com/search?q=';
-  return engineUrl || 'https://search.brave.com/search?q=';
+  engineUrl ??= ((await configAPI.get('engine')) as string) || DEFAULT_ENGINE;
+  return engineUrl || DEFAULT_ENGINE;
+}
+
+async function getSuggestionsEnabled(): Promise<boolean> {
+  if (suggestionsEnabled == null) {
+    suggestionsEnabled = ((await configAPI.get('suggestions')) as string) !== 'false';
+  }
+  return suggestionsEnabled;
 }
 
 async function suggest(q: string, signal?: AbortSignal): Promise<string[]> {
   const key = q.toLowerCase();
+  if (key.length < MIN_QUERY_LENGTH) return [];
+
+  const now = Date.now();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.ts < CACHE_TTL) return hit.data;
+  if (hit && now - hit.ts < CACHE_TTL) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit.data;
+  }
+  if (hit) cache.delete(key);
+  pruneCache(now);
 
   try {
     const res = await fetch('/api/suggest', {
@@ -217,6 +252,7 @@ async function suggest(q: string, signal?: AbortSignal): Promise<string[]> {
       .slice(0, LIMIT);
 
     cache.set(key, { ts: Date.now(), data: list });
+    pruneCache();
     return list;
   } catch {
     return [];
@@ -261,8 +297,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
     }
   }
 
-  const suggestionsEnabled = (await configAPI.get('suggestions') as string) !== 'false';
-  const results = suggestionsEnabled ? await suggest(text, signal) : [];
+  const results = (await getSuggestionsEnabled()) ? await suggest(text, signal) : [];
   for (const phrase of results) {
     search.push({
       text: phrase,
@@ -443,14 +478,13 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
   async function search(q: string): Promise<void> {
     abort?.abort();
     abort = null;
-    ++seq;
     clearTimeout(debounce);
+    const id = ++seq;
     if (!q || suppress) {
       hide(input);
       return;
     }
     abort = new AbortController();
-    const id = ++seq;
     const list = await build(q, abort.signal);
     if (id !== seq) return;
     show(list, input);

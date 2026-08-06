@@ -99,7 +99,7 @@ const wisp = new Mrrowisp({
   whitelist: { hostnames: [], ports: [] },
 });
 
-  wisp.start();
+wisp.start();
 
 async function ensureBuild() {
   const distExists = fs.existsSync('dist');
@@ -190,7 +190,10 @@ const { handler } = await import(entryUrl);
 
 app.use((req: any, res: any, next: any) => {
   const reply = req._reply;
-  if (!reply) { next(); return; }
+  if (!reply) {
+    next();
+    return;
+  }
 
   const chunks: Buffer[] = [];
   let statusCode = 200;
@@ -220,7 +223,9 @@ app.use((req: any, res: any, next: any) => {
     res.write = origWrite;
     res.end = origEnd;
     const body = Buffer.concat(chunks);
-    const contentType = (responseHeaders['content-type'] || responseHeaders['Content-Type'] || '') as string;
+    const contentType = (responseHeaders['content-type'] ||
+      responseHeaders['Content-Type'] ||
+      '') as string;
 
     if (!contentType.startsWith('text/html')) {
       origWriteHead(statusCode, responseHeaders);

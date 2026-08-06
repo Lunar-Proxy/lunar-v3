@@ -11,6 +11,10 @@ const list = [
   'Lightsped',
   'bearcar goes vrrooooooooooooooooom',
   'Im on the private jet eatin popeyes chicken',
+  'meow meow meow :3',
+  'amplifyis.gay',
+  'morning turning blue',
+  'bleh :P',
 ];
 let Quotes =
   Math.random() < 0.001 ? rare[Math.floor(Math.random() * rare.length)] : list[Math.floor(Math.random() * list.length)];
@@ -24,26 +28,34 @@ let Quotes =
     <title>New Tab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
       media="print"
       onload="this.media='all'"
     />
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      /></noscript
+    >
   </head>
   <body class="bg-bg-default text-text-default h-full">
     <div class="relative flex h-full flex-col items-center justify-center px-8">
       <h1
         style="font-family:'Inter',sans-serif"
-        class="text-text-default absolute left-8 top-8 text-5xl font-semibold tracking-tight select-none"
+        class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none"
       >
         Lunar
       </h1>
 
       <div class="flex w-full max-w-[720px] flex-col items-center gap-16">
-
         <div class="flex justify-center gap-9" id="shortcuts"></div>
 
         <div
@@ -60,11 +72,7 @@ let Quotes =
           />
         </div>
 
-        <p
-          id="quote"
-          style="font-family:'Inter',sans-serif"
-          class="text-text-subtle text-center text-base select-none"
-        >
+        <p id="quote" style="font-family:'Inter',sans-serif" class="text-text-subtle text-center text-base select-none">
           {Quotes}
         </p>
       </div>
@@ -91,7 +99,9 @@ let Quotes =
             </div>
             <div class="bg-bg-hover/60 h-px"></div>
             <div class="text-text-muted flex items-center justify-between py-1.5">
-              <span>Commit</span><span class="text-text-default max-w-[150px] truncate text-right font-medium">{HASH}</span>
+              <span>Commit</span><span class="text-text-default max-w-[150px] truncate text-right font-medium"
+                >{HASH}</span
+              >
             </div>
             <div class="bg-bg-hover/60 h-px"></div>
             <div class="text-text-muted flex items-center justify-between py-1.5">

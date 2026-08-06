@@ -1,5 +1,8 @@
 declare module '@mercuryworkshop/wisp-js/server';
-declare module 'blowfish' { const c: any; export default c; }
+declare module 'blowfish' {
+  const c: any;
+  export default c;
+}
 
 declare const VERSION: number;
 declare const HASH: string;
@@ -18,7 +21,7 @@ interface ScramjetControllerClass {
       codec: {
         encode: any;
         decode: any;
-      }
+      };
     };
     scramjetConfig: {
       flags: Record<string, boolean>;

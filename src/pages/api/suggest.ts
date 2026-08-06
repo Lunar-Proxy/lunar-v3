@@ -1,13 +1,39 @@
 import type { APIRoute } from 'astro';
+import { cacheGet, cacheSet } from '../../utils/config/cache';
+
+const LIMIT = 6;
+const CACHE_TTL = 60_000;
+const MIN_QUERY_LENGTH = 2;
+const inFlight = new Map<string, Promise<string[]>>();
 
 const json = (suggestions: string[]) =>
   new Response(JSON.stringify({ suggestions }), {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'private, max-age=60',
     },
   });
+
+function normalizeSuggestions(data: unknown): string[] {
+  if (!Array.isArray(data)) return [];
+  if (data.length >= 2 && typeof data[0] === 'string' && Array.isArray(data[1])) {
+    return data[1]
+      .filter((item: unknown): item is string => typeof item === 'string')
+      .slice(0, LIMIT);
+  }
+  return data
+    .map((item: any) => (typeof item?.phrase === 'string' ? item.phrase : null))
+    .filter((item): item is string => typeof item === 'string')
+    .slice(0, LIMIT);
+}
+
+async function loadSuggestions(q: string): Promise<string[]> {
+  const upstream = await fetch(`https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`);
+  if (!upstream.ok) return [];
+  const data = await upstream.json();
+  return normalizeSuggestions(data);
+}
 
 export const POST: APIRoute = async ({ request }) => {
   let q = '';
@@ -19,29 +45,26 @@ export const POST: APIRoute = async ({ request }) => {
     q = '';
   }
 
-  if (!q) return json([]);
+  const key = q.toLowerCase();
+  if (key.length < MIN_QUERY_LENGTH) return json([]);
+
+  const cacheKey = `search:suggest:${key}`;
+  const cached = cacheGet(cacheKey);
+  if (Array.isArray(cached)) {
+    return json(cached.filter((item): item is string => typeof item === 'string').slice(0, LIMIT));
+  }
 
   try {
-    const upstream = await fetch(`https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`);
-
-    if (!upstream.ok) return json([]);
-
-    const data = await upstream.json();
-
-    let suggestions: string[] = [];
-    if (Array.isArray(data)) {
-      if (data.length >= 2 && typeof data[0] === 'string' && Array.isArray(data[1])) {
-        suggestions = data[1]
-          .filter((item: unknown) => typeof item === 'string')
-          .slice(0, 6) as string[];
-      } else {
-        suggestions = data
-          .map((item: any) => (typeof item?.phrase === 'string' ? item.phrase : null))
-          .filter(Boolean)
-          .slice(0, 6);
-      }
+    let pending = inFlight.get(cacheKey);
+    if (!pending) {
+      pending = loadSuggestions(q).finally(() => {
+        inFlight.delete(cacheKey);
+      });
+      inFlight.set(cacheKey, pending);
     }
 
+    const suggestions = await pending;
+    cacheSet(cacheKey, suggestions, CACHE_TTL);
     return json(suggestions);
   } catch {
     return json([]);

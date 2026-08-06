@@ -17,56 +17,125 @@ import Icons from '../layouts/lucide.astro';
         overflow-y: auto;
         height: auto;
       }
-      html::-webkit-scrollbar { width: 8px; }
-      html::-webkit-scrollbar-track { background: transparent; }
-      html::-webkit-scrollbar-thumb { background: var(--color-bg-hover); border-radius: 4px; }
-      html::-webkit-scrollbar-thumb:hover { background: var(--color-text-subtle); }
-      html { scrollbar-width: thin; scrollbar-color: var(--color-bg-hover) transparent; }
+      html::-webkit-scrollbar {
+        width: 8px;
+      }
+      html::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      html::-webkit-scrollbar-thumb {
+        background: var(--color-bg-hover);
+        border-radius: 4px;
+      }
+      html::-webkit-scrollbar-thumb:hover {
+        background: var(--color-text-subtle);
+      }
+      html {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-bg-hover) transparent;
+      }
       body {
         overflow-y: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--color-bg-hover) transparent;
       }
-      body::-webkit-scrollbar { width: 8px; }
-      body::-webkit-scrollbar-track { background: transparent; }
-      body::-webkit-scrollbar-thumb { background: var(--color-bg-hover); border-radius: 4px; }
-      body::-webkit-scrollbar-thumb:hover { background: var(--color-text-subtle); }
-      * { font-family: system-ui, -apple-system, sans-serif; }
-      .c-back {
-        display: inline-flex; align-items: center; gap: 6px;
-        height: 42px; padding: 0 20px; border-radius: 10px;
-        font-size: 15px; font-weight: 500;
-        cursor: pointer; border: none; background: transparent;
-        color: var(--color-text-muted); transition: color 0.15s; text-decoration: none;
+      body::-webkit-scrollbar {
+        width: 8px;
       }
-      .c-back:hover { color: var(--color-text-default); }
+      body::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      body::-webkit-scrollbar-thumb {
+        background: var(--color-bg-hover);
+        border-radius: 4px;
+      }
+      body::-webkit-scrollbar-thumb:hover {
+        background: var(--color-text-subtle);
+      }
+      * {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      .c-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 42px;
+        padding: 0 20px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        color: var(--color-text-muted);
+        transition: color 0.15s;
+        text-decoration: none;
+      }
+      .c-back:hover {
+        color: var(--color-text-default);
+      }
       .c-icon {
-        width: 52px; height: 52px; border-radius: 12px; object-fit: cover;
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        object-fit: cover;
         border: 1px solid var(--color-bg-hover);
       }
       .c-stat {
-        display: flex; flex-direction: column; gap: 2px; text-align: center;
-        padding: 0 18px; border-left: 1px solid var(--color-bg-hover);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        text-align: center;
+        padding: 0 18px;
+        border-left: 1px solid var(--color-bg-hover);
       }
-      .c-stat-val { font-size: 16px; font-weight: 700; color: var(--color-text-default); }
+      .c-stat-val {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--color-text-default);
+      }
       .c-stat-lbl {
-        font-size: 11px; color: var(--color-text-subtle);
-        letter-spacing: 0.05em; text-transform: uppercase;
+        font-size: 11px;
+        color: var(--color-text-subtle);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
       }
       .c-embed {
-        width: 100%; aspect-ratio: 16/9; border-radius: 12px;
-        border: 1px solid var(--color-bg-hover); background: var(--color-bg-overlay);
+        width: 100%;
+        aspect-ratio: 16/9;
+        border-radius: 12px;
+        border: 1px solid var(--color-bg-hover);
+        background: var(--color-bg-overlay);
       }
       .c-ctrl {
-        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-        height: 36px; padding: 0 16px; border-radius: 8px;
-        border: 1px solid var(--color-bg-hover); background: var(--color-bg-surface);
-        color: var(--color-text-default); cursor: pointer;
-        transition: background 0.15s, color 0.15s;
-        font-size: 13px; font-weight: 500; text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--color-bg-hover);
+        background: var(--color-bg-surface);
+        color: var(--color-text-default);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
       }
-      .c-ctrl:hover { background: var(--color-bg-hover); }
-      .c-ctrl svg { width: 15px; height: 15px; }
+      .c-ctrl:hover {
+        background: var(--color-bg-hover);
+      }
+      .c-ctrl svg {
+        width: 15px;
+        height: 15px;
+      }
     </style>
   </head>
   <body
@@ -74,9 +143,9 @@ import Icons from '../layouts/lucide.astro';
     style="margin:0;min-height:100vh;"
   >
     <div style="width:100%;max-width:1100px;padding:24px 32px;">
-      <div style="display:flex;align-items:center;margin-bottom:20px;">
-        <a href="/gm" class="c-back" style="margin-left:-80px;">
-          <i data-lucide="chevron-left" style="width:18px;height:18px;"></i> Back
+      <div style="display:flex;align-items:center;margin-bottom:14px;">
+        <a href="/gm" class="c-back" style="padding-left:0;">
+          <i data-lucide="chevron-left" style="width:18px;height:18px;"></i> Back to Games
         </a>
       </div>
 
@@ -111,7 +180,8 @@ import Icons from '../layouts/lucide.astro';
 
       <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;">
         <button data-c-copy class="c-ctrl">
-          <i data-lucide="link"></i> Copy Link
+          <i data-lucide="link"></i>
+          <span data-c-copy-label>Copy Link</span>
         </button>
         <button data-c-fullscreen class="c-ctrl">
           <i data-lucide="maximize"></i> Fullscreen

@@ -1,5 +1,5 @@
 import configAPI from './config/config';
-import { dbEntries, dbReplace } from './config/db.js';
+import { dbEntries, dbReplace } from './config/config';
 import { shadow, frames, onUrl, replaceIcons, getShadowRoot } from './tabs/state';
 import { renderSettingsPopup } from '../layouts/settingsPopup';
 

@@ -48,7 +48,8 @@ export const getShadowRoot = () => {
 };
 export const getShadowHost = () => getShadowRoot()?.host as HTMLElement | null;
 export const getViewContainer = () =>
-  currentShadow().querySelector<HTMLElement>('[data-view]') ?? currentShadow().querySelector<HTMLElement>('.container');
+  currentShadow().querySelector<HTMLElement>('[data-view]') ??
+  currentShadow().querySelector<HTMLElement>('.container');
 export const replaceIcons = (scope?: ParentNode) => currentReplaceIcons()?.(scope);
 
 export const iconEndpoint =

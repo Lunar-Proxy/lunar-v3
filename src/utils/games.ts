@@ -1,141 +1,193 @@
-let _lucideIcons: any = null;
-async function getLucide() {
-  if (_lucideIcons) return _lucideIcons;
-  const { createIcons, ChevronLeft, ChevronRight, Search, ArrowUpDown, Link, Check, Clock } = await import('lucide');
-  _lucideIcons = { createIcons, icons: { ChevronLeft, ChevronRight, Search, ArrowUpDown, Link, Check, Clock } };
-  return _lucideIcons;
-}
 import configAPI from './config/config';
 import { wrapper } from './backend';
 
 const store = configAPI.games;
-
-async function getStats(): Promise<Record<string, { visits: number; time: number }>> {
-  try {
-    return (await store.getItem('stats')) || {};
-  } catch {
-    return {};
-  }
-}
-
-async function saveStats(data: Record<string, { visits: number; time: number }>): Promise<void> {
-  await store.setItem('stats', data);
-}
+const PAGE_SIZE = 100;
 
 const search = document.getElementById('search') as HTMLInputElement | null;
 const random = document.getElementById('random');
 const az = document.getElementById('az');
+const azLabel = document.getElementById('az-label');
 const recent = document.getElementById('recent');
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const noResults = document.getElementById('no-results');
+const pgPrev = document.getElementById('pg-prev');
+const pgNext = document.getElementById('pg-next');
+const pgInfo = document.getElementById('pg-info');
+
+const all: any[] = (window as any).__gameData || [];
+const cache = new Map<number, HTMLElement>();
+
+document.querySelectorAll<HTMLElement>('.g-card').forEach(el => {
+  const idx = parseInt(el.dataset.idx || '', 10);
+  if (!Number.isNaN(idx)) cache.set(idx, el);
+});
 
 let azAsc = true;
+let recentOnly = false;
+let page = 0;
+let searchTimer: number | undefined;
 
-function filterCards(predicate: (el: HTMLElement) => boolean) {
-  let visible = 0;
-  document.querySelectorAll<HTMLElement>('.g-card').forEach(c => {
-    const show = predicate(c);
-    c.classList.toggle('hidden', !show);
-    if (show) visible++;
-  });
-  if (empty) empty.style.display = 'none';
-  if (noResults) {
-    const q = search?.value.trim() || '';
-    noResults.style.display = visible === 0 && q.length > 0 ? 'block' : 'none';
-  }
-  return visible;
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+
+const esc = (s: string) =>
+  String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+function createCard(game: any, idx: number): HTMLElement {
+  const div = document.createElement('div');
+  div.className = 'g-card';
+  div.dataset.name = game.name;
+  div.dataset.slug = slug(game.name);
+  div.dataset.idx = String(idx);
+  div.innerHTML =
+    '<div class="g-card-bg"><img src="' +
+    esc(game.icon) +
+    '" alt="" loading="lazy" /></div><div class="g-card-label">' +
+    esc(game.name) +
+    '</div>';
+  return div;
 }
 
-function trackRecent(name: string, slug: string) {
+function getCard(idx: number): HTMLElement {
+  let card = cache.get(idx);
+  if (!card) {
+    card = createCard(all[idx], idx);
+    cache.set(idx, card);
+  }
+  return card;
+}
+
+function query(): string {
+  return search?.value.trim().toLowerCase() || '';
+}
+
+function recentSlugs(): Set<string> {
+  const out = new Set<string>();
   try {
     const data = JSON.parse(localStorage.getItem('rec') || '{}');
-    data[slug] = Date.now();
+    for (const key of Object.keys(data)) out.add(key);
+  } catch {}
+  return out;
+}
+
+function ordered(): number[] {
+  const q = query();
+  const rec = recentOnly ? recentSlugs() : null;
+  const items: number[] = [];
+  for (let i = 0; i < all.length; i++) {
+    const name = all[i].name || '';
+    if (q && !name.toLowerCase().includes(q)) continue;
+    if (rec && !rec.has(slug(name))) continue;
+    items.push(i);
+  }
+  items.sort((a, b) => {
+    const na = all[a].name || '';
+    const nb = all[b].name || '';
+    return azAsc ? na.localeCompare(nb) : nb.localeCompare(na);
+  });
+  return items;
+}
+
+function apply() {
+  if (!grid) return;
+  const items = ordered();
+  const total = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  page = Math.min(total - 1, Math.max(0, page));
+  const start = page * PAGE_SIZE;
+  const slice = items.slice(start, start + PAGE_SIZE);
+
+  grid.innerHTML = '';
+  for (const idx of slice) grid.appendChild(getCard(idx));
+
+  if (empty) empty.style.display = recentOnly && items.length === 0 ? 'block' : 'none';
+  if (noResults) noResults.style.display = query() && items.length === 0 ? 'block' : 'none';
+  if (pgPrev) pgPrev.disabled = page === 0;
+  if (pgNext) pgNext.disabled = page >= total - 1;
+  if (pgInfo) pgInfo.textContent = page + 1 + ' / ' + total;
+}
+
+search?.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    page = 0;
+    apply();
+  }, 120);
+});
+
+az?.addEventListener('click', () => {
+  azAsc = !azAsc;
+  page = 0;
+  apply();
+  if (azLabel) azLabel.textContent = azAsc ? 'A-Z' : 'Z-A';
+});
+
+recent?.addEventListener('click', () => {
+  recentOnly = !recentOnly;
+  recent.classList.toggle('active', recentOnly);
+  page = 0;
+  apply();
+});
+
+function gotoPage(delta: number) {
+  page += delta;
+  apply();
+  grid?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+pgPrev?.addEventListener('click', () => gotoPage(-1));
+pgNext?.addEventListener('click', () => gotoPage(1));
+
+function trackRecent(name: string, s: string) {
+  try {
+    const data = JSON.parse(localStorage.getItem('rec') || '{}');
+    data[s] = Date.now();
     localStorage.setItem('rec', JSON.stringify(data));
   } catch {}
-}
-
-if (search) {
-  search.addEventListener('input', () => {
-    const q = search.value.toLowerCase().trim();
-    filterCards(c => !q || (c.dataset.name || '').toLowerCase().includes(q));
-  });
-}
-
-if (az) {
-  az.addEventListener('click', () => {
-    azAsc = !azAsc;
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('.g-card'));
-    cards.sort((a, b) =>
-      azAsc
-        ? (a.dataset.name || '').localeCompare(b.dataset.name || '')
-        : (b.dataset.name || '').localeCompare(a.dataset.name || ''),
-    );
-    cards.forEach(c => grid?.appendChild(c));
-    az.innerHTML = azAsc
-      ? '<i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i> A-Z'
-      : '<i data-lucide="arrow-up-down" style="width:13px;height:13px;"></i> Z-A';
-    getLucide().then(l => l.createIcons({ icons: l.icons }));
-  });
-}
-
-if (recent) {
-  recent.addEventListener('click', () => {
-    const active = recent.classList.contains('active');
-    if (!active) {
-      recent.classList.add('active');
-      let data: Record<string, number> = {};
-      try { data = JSON.parse(localStorage.getItem('rec') || '{}'); } catch {}
-      const slugs = new Set(Object.keys(data));
-      let found = 0;
-      document.querySelectorAll<HTMLElement>('.g-card').forEach(c => {
-        const match = slugs.has(c.dataset.slug || '');
-        c.classList.toggle('hidden', !match);
-        if (match) found++;
-      });
-      if (empty) empty.style.display = found ? 'none' : 'block';
-      if (noResults) noResults.style.display = 'none';
-    } else {
-      recent.classList.remove('active');
-      const q = search?.value.trim() || '';
-      filterCards(c => !q || (c.dataset.name || '').toLowerCase().includes(q));
-    }
-  });
 }
 
 function navGame(card: HTMLElement) {
   const idx = card.dataset.idx;
   if (idx == null) return;
-  var data = (window as any).__gameData;
-  if (!data) return;
-  var game = data[parseInt(idx)];
+  const game = all[parseInt(idx)];
   if (!game) return;
-  sessionStorage.setItem('calc', JSON.stringify(game));
   const name = card.dataset.name || '';
-  const slug = card.dataset.slug || '';
-  if (name && slug) trackRecent(name, slug);
+  const s = card.dataset.slug || '';
+  if (name && s) trackRecent(name, s);
+  sessionStorage.setItem('calc', JSON.stringify(game));
   window.location.href = '/calculator';
 }
 
-if (random) {
-  random.addEventListener('click', () => {
-    const visible = document.querySelectorAll<HTMLElement>('.g-card:not(.hidden)');
-    if (!visible.length) return;
-    const card = visible[Math.floor(Math.random() * visible.length)];
-    navGame(card);
-  });
-}
+random?.addEventListener('click', () => {
+  const items = ordered();
+  if (!items.length) return;
+  const pick = items[Math.floor(Math.random() * items.length)];
+  page = Math.floor(items.indexOf(pick) / PAGE_SIZE);
+  apply();
+  const card = grid?.querySelector<HTMLElement>('[data-idx="' + pick + '"]');
+  if (card) navGame(card);
+});
 
-document.getElementById('grid')?.addEventListener('click', (e) => {
+grid?.addEventListener('click', e => {
   const card = (e.target as HTMLElement).closest('.g-card') as HTMLElement | null;
   if (card) navGame(card);
 });
+
+apply();
 
 const stored = sessionStorage.getItem('calc');
 if (stored) {
   sessionStorage.removeItem('calc');
   let game: { name: string; url: string; icon: string; desc: string };
-  try { game = JSON.parse(stored); } catch { game = { name: '', url: '', icon: '', desc: '' }; }
+  try {
+    game = JSON.parse(stored);
+  } catch {
+    game = { name: '', url: '', icon: '', desc: '' };
+  }
 
   const embed = document.querySelector('[data-c-embed]') as HTMLIFrameElement | null;
   const btnFullscreen = document.querySelector<HTMLElement>('[data-c-fullscreen]');
@@ -169,57 +221,52 @@ if (stored) {
       }
     }
 
-    const allStats = await getStats();
+    let allStats: Record<string, { visits: number; time: number }> = {};
+    try {
+      allStats = (await store.getItem('stats')) || {};
+    } catch {}
     const cur = allStats[game.name] || { visits: 0, time: 0 };
-    const totalTime = cur.time;
     cur.visits += 1;
     allStats[game.name] = cur;
-    await saveStats(allStats);
-    if (visitEl) visitEl.textContent = String(cur.visits);
-    if (playedEl) playedEl.textContent = Math.floor(totalTime) + 'm';
-
     const start = Date.now();
-    const saveTimer = setInterval(async () => {
-      const mins = (Date.now() - start) / 60000;
-      const all = await getStats();
-      const existing = all[game.name] || { visits: cur.visits, time: 0 };
-      existing.time = Math.round((totalTime + mins) * 10) / 10;
-      existing.visits = cur.visits;
-      all[game.name] = existing;
-      await saveStats(all);
-      if (playedEl) playedEl.textContent = Math.floor(existing.time) + 'm';
-    }, 15000);
+    if (visitEl) visitEl.textContent = String(cur.visits);
 
-    window.addEventListener('beforeunload', () => {
-      clearInterval(saveTimer);
+    const persist = () => {
       const mins = (Date.now() - start) / 60000;
-      getStats().then(all => {
-        const existing = all[game.name] || { visits: cur.visits, time: 0 };
-        existing.time = Math.round((totalTime + mins) * 10) / 10;
-        existing.visits = cur.visits;
-        all[game.name] = existing;
-        saveStats(all);
-      });
+      allStats[game.name] = {
+        visits: cur.visits,
+        time: Math.round((cur.time + mins) * 10) / 10,
+      };
+      store.setItem('stats', allStats).catch(() => {});
+    };
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persist();
     });
+    setInterval(() => {
+      const mins = (Date.now() - start) / 60000;
+      const t = Math.floor(cur.time + mins);
+      if (playedEl && playedEl.textContent !== t + 'm') playedEl.textContent = t + 'm';
+    }, 10000);
   })();
 
   if (btnFullscreen && embed) {
     btnFullscreen.addEventListener('click', () => {
+      const anyEl = embed as any;
       if (embed.requestFullscreen) embed.requestFullscreen();
-      else if ((embed as any).webkitRequestFullscreen) (embed as any).webkitRequestFullscreen();
-      else if ((embed as any).msRequestFullscreen) (embed as any).msRequestFullscreen();
+      else if (anyEl.webkitRequestFullscreen) anyEl.webkitRequestFullscreen();
+      else if (anyEl.msRequestFullscreen) anyEl.msRequestFullscreen();
     });
   }
 
   if (btnCopy) {
+    const copyLabel = btnCopy.querySelector('[data-c-copy-label]');
     btnCopy.addEventListener('click', () => {
-      navigator.clipboard.writeText(game.url);
-      btnCopy.innerHTML = '<i data-lucide="check" style="width:13px;height:13px;"></i> Copied!';
-      getLucide().then(l => l.createIcons({ icons: l.icons }));
+      navigator.clipboard.writeText(game.url).catch(() => {});
+      if (copyLabel) copyLabel.textContent = 'Copied!';
       setTimeout(() => {
-        btnCopy.innerHTML = '<i data-lucide="link" style="width:13px;height:13px;"></i> Copy Link';
-        getLucide().then(l => l.createIcons({ icons: l.icons }));
-      }, 2000);
+        if (copyLabel) copyLabel.textContent = 'Copy Link';
+      }, 1500);
     });
   }
 }
