@@ -265,46 +265,6 @@ function setTransferStatus(text: string, tone: 'default' | 'good' | 'warn' = 'de
   el.dataset.tone = tone;
 }
 
-function palettePreview(): string {
-  return ['bg-default', 'bg-overlay', 'bg-surface', 'bg-hover', 'iris', 'foam', 'pine', 'gold', 'love']
-    .map(key => `<span class="st-palette-swatch" style="background: var(--color-${key});"></span>`)
-    .join('');
-}
-
-function previewHtml() {
-  return `<div class="st-preview">
-    <div class="st-preview-shell">
-      <div class="st-preview-sidebar">
-        <div class="st-preview-logo"><span></span><strong>Lunar</strong></div>
-        <div class="st-preview-nav on"><i></i><span>Home</span></div>
-        <div class="st-preview-nav"><i></i><span>Games</span></div>
-        <div class="st-preview-nav"><i></i><span>Music</span></div>
-      </div>
-      <div class="st-preview-main">
-        <div class="st-preview-topbar">
-          <span class="st-preview-dot"></span>
-          <div class="st-preview-url">Search or type address...</div>
-          <span class="st-preview-badge">Iris</span>
-        </div>
-        <div class="st-preview-grid">
-          <div class="st-preview-card st-preview-card-lg">
-            <div class="st-preview-card-kicker">Palette</div>
-            <div class="st-preview-card-title">Same colors, cleaner settings</div>
-            <div class="st-preview-card-copy">Panels, buttons, and hover states now match the browser and music layouts.</div>
-          </div>
-          <div class="st-preview-stack">
-            <div class="st-preview-card"><div class="st-preview-line st-preview-line-lg"></div><div class="st-preview-line"></div></div>
-            <div class="st-preview-card"><div class="st-preview-chip"></div><div class="st-preview-chip alt"></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="st-palette-row">
-      ${palettePreview()}
-    </div>
-  </div>`;
-}
-
 const CSS = `
 .st-overlay, .st-overlay * {
   box-sizing: border-box;
@@ -318,73 +278,67 @@ const CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(10, 10, 14, 0.62);
-  backdrop-filter: blur(10px);
-  animation: st-fade-in 0.14s ease;
+  padding: 24px;
+  background: rgba(10, 10, 14, 0.6);
+  backdrop-filter: blur(8px);
+  animation: st-fade-in 0.12s ease;
 }
 @keyframes st-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @keyframes st-rise-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
   to { opacity: 1; transform: none; }
 }
 .st-panel {
-  width: min(1040px, 96vw);
-  height: min(760px, 90vh);
-  border-radius: 24px;
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-overlay, #1f1d2e), black 6%) 0%, var(--color-bg-default, #191724) 100%);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+  width: min(980px, 96vw);
+  height: min(720px, 92vh);
+  display: flex;
+  border-radius: 14px;
   overflow: hidden;
+  background: var(--color-bg-surface, #26233a);
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  animation: st-rise-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.st-sidebar {
+  width: 232px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  animation: st-rise-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--color-bg-overlay, #1f1d2e);
+  border-right: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
 }
-.st-hdr {
+.st-sidebar-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px 22px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 100%);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
+  gap: 8px;
+  padding: 22px 16px 12px 24px;
 }
-.st-hdr-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-.st-brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-iris, #c4a7e7);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-surface, #26233a), white 6%), var(--color-bg-overlay, #1f1d2e));
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-}
-.st-brand-copy {
-  min-width: 0;
-}
-.st-brand-copy h2 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.1;
+.st-title {
+  font-size: 21px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--color-text-default, #e0def4);
 }
-.st-brand-copy p {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-muted, #908caa);
+.st-x {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-subtle, #6e6a86);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.st-x:hover {
+  color: var(--color-text-default, #e0def4);
+  background: var(--color-bg-hover, #2a273f);
 }
 .st-ico, .st-ico svg {
   width: 16px;
@@ -392,86 +346,35 @@ const CSS = `
   display: block;
   flex-shrink: 0;
 }
-.st-x {
-  width: 34px;
-  height: 34px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--color-text-subtle, #6e6a86);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-.st-x:hover {
-  color: var(--color-text-default, #e0def4);
-  background: var(--color-bg-hover, #2a273f);
-  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 10%);
-}
-.st-body {
-  min-height: 0;
-  flex: 1;
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  background: var(--color-bg-default, #191724);
-}
-.st-nav-wrap {
-  min-height: 0;
-  padding: 18px;
-  border-right: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-overlay, #1f1d2e), black 3%) 0%, var(--color-bg-default, #191724) 100%);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.st-nav-card {
-  padding: 16px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-surface, #26233a), white 4%) 0%, var(--color-bg-overlay, #1f1d2e) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 7%);
-}
-.st-nav-eyebrow {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-foam, #9ccfd8);
-  margin-bottom: 8px;
-}
-.st-nav-title {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-text-default, #e0def4);
-}
-.st-nav-copy {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-muted, #908caa);
-}
 .st-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
+  padding: 4px 10px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-bg-surface, #26233a) transparent;
 }
+.st-nav::-webkit-scrollbar { width: 8px; }
+.st-nav::-webkit-scrollbar-track { background: transparent; }
+.st-nav::-webkit-scrollbar-thumb { background: var(--color-bg-surface, #26233a); border-radius: 999px; }
 .st-ni {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border: 1px solid transparent;
-  border-radius: 14px;
+  gap: 12px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 9px;
   background: transparent;
   color: var(--color-text-muted, #908caa);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 .st-ni span {
   min-width: 0;
@@ -481,287 +384,84 @@ const CSS = `
 .st-ni:hover {
   color: var(--color-text-default, #e0def4);
   background: var(--color-bg-hover, #2a273f);
-  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  transform: translateY(-1px);
 }
 .st-ni.on {
   color: var(--color-text-default, #e0def4);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-surface, #26233a), white 4%) 0%, var(--color-bg-hover, #2a273f) 100%);
-  border-color: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 72%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  background: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 85%);
 }
 .st-ni.on .st-ico,
 .st-ni.on .st-ico svg {
   color: var(--color-iris, #c4a7e7);
 }
-.st-scroll {
+.st-content {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface, #26233a);
+}
+.st-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 22px;
+  padding: 26px 32px 40px;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-bg-surface, #26233a) transparent;
+  scrollbar-color: var(--color-bg-hover, #2a273f) transparent;
   scroll-behavior: smooth;
 }
 .st-scroll::-webkit-scrollbar { width: 8px; }
 .st-scroll::-webkit-scrollbar-track { background: transparent; }
-.st-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-bg-surface, #26233a);
-  border-radius: 999px;
-}
+.st-scroll::-webkit-scrollbar-thumb { background: var(--color-bg-hover, #2a273f); border-radius: 999px; }
 .st-section {
-  margin-bottom: 18px;
-  padding: 20px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-overlay, #1f1d2e), white 3%) 0%, var(--color-bg-overlay, #1f1d2e) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
-}
-.st-kicker {
-  margin-bottom: 8px;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-text-subtle, #6e6a86);
-}
-.st-section-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  max-width: 720px;
+  margin: 0 auto;
 }
 .st-section-title {
   margin: 0;
   font-size: 20px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--color-text-default, #e0def4);
 }
 .st-section-copy {
-  margin-top: 8px;
+  margin: 8px 0 0;
   max-width: 620px;
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--color-text-muted, #908caa);
-}
-.st-preview {
-  margin-bottom: 18px;
-  padding: 16px;
-  border-radius: 20px;
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-bg-default, #191724), white 2%) 0%, var(--color-bg-default, #191724) 100%);
-}
-.st-preview-shell {
-  min-height: 220px;
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  border-radius: 18px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  background: var(--color-bg-default, #191724);
-}
-.st-preview-sidebar {
-  padding: 14px 10px;
-  background: var(--color-bg-overlay, #1f1d2e);
-  border-right: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
-}
-.st-preview-logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 18px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text-default, #e0def4);
-}
-.st-preview-logo span {
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  background: var(--color-iris, #c4a7e7);
-  box-shadow: 0 0 0 4px rgba(196,167,231,0.16);
-}
-.st-preview-nav {
-  height: 34px;
-  margin-bottom: 6px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  color: var(--color-text-muted, #908caa);
-  font-size: 11px;
-  font-weight: 600;
-}
-.st-preview-nav i {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.55;
-}
-.st-preview-nav.on {
-  color: var(--color-text-default, #e0def4);
-  background: var(--color-bg-hover, #2a273f);
-}
-.st-preview-main {
-  min-width: 0;
-  padding: 14px;
-  background: linear-gradient(180deg, var(--color-bg-surface, #26233a) 0%, var(--color-bg-default, #191724) 65%);
-}
-.st-preview-topbar {
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.st-preview-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--color-foam, #9ccfd8);
-  box-shadow: 18px 0 0 var(--color-gold, #f6c177), 36px 0 0 var(--color-love, #eb6f92);
-}
-.st-preview-url {
-  flex: 1;
-  height: 100%;
-  border-radius: 12px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  background: var(--color-bg-overlay, #1f1d2e);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  color: var(--color-text-subtle, #6e6a86);
-  font-size: 11px;
-}
-.st-preview-badge {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  background: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 84%);
-  color: var(--color-iris, #c4a7e7);
-  font-size: 11px;
-  font-weight: 700;
-}
-.st-preview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(180px, 0.9fr);
-  gap: 12px;
-}
-.st-preview-card,
-.st-preview-stack {
-  min-width: 0;
-}
-.st-preview-card {
-  border-radius: 16px;
-  padding: 14px;
-  background: color-mix(in srgb, var(--color-bg-surface, #26233a), white 2%);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 7%);
-}
-.st-preview-card-lg {
-  min-height: 124px;
-}
-.st-preview-card-kicker {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-foam, #9ccfd8);
-  margin-bottom: 10px;
-}
-.st-preview-card-title {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  color: var(--color-text-default, #e0def4);
-}
-.st-preview-card-copy {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--color-text-muted, #908caa);
-}
-.st-preview-stack {
-  display: grid;
-  gap: 12px;
-}
-.st-preview-line {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--color-bg-hover, #2a273f);
-  margin-bottom: 8px;
-}
-.st-preview-line-lg {
-  width: 74%;
-  height: 12px;
-}
-.st-preview-chip {
-  display: inline-block;
-  width: 92px;
-  height: 28px;
-  border-radius: 999px;
-  margin-right: 8px;
-  background: var(--color-pine, #31748f);
-}
-.st-preview-chip.alt {
-  width: 74px;
-  background: var(--color-bg-hover, #2a273f);
-}
-.st-palette-row {
-  margin-top: 14px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.st-palette-swatch {
-  width: 34px;
-  height: 34px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.08);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
 }
 .st-group {
-  margin-top: 18px;
+  margin-top: 28px;
 }
 .st-group:first-of-type {
-  margin-top: 0;
+  margin-top: 24px;
 }
 .st-group-title {
-  margin-bottom: 10px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle, #6e6a86);
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted, #908caa);
 }
 .st-r {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 14px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
+  gap: 24px;
+  padding: 13px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), transparent 40%);
 }
 .st-r:last-child {
   border-bottom: none;
-  padding-bottom: 0;
-}
-.st-r:first-child {
-  padding-top: 0;
 }
 .st-rl {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.3;
   color: var(--color-text-default, #e0def4);
 }
 .st-rd {
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: 12px;
   line-height: 1.5;
   color: var(--color-text-muted, #908caa);
@@ -774,13 +474,13 @@ const CSS = `
 .st-dd-btn,
 .st-inp {
   width: 100%;
-  height: 38px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 12%);
   background: var(--color-bg-overlay, #1f1d2e);
   color: var(--color-text-default, #e0def4);
   font-size: 13px;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 .st-dd-btn {
   display: flex;
@@ -794,13 +494,13 @@ const CSS = `
 .st-dd-btn:hover,
 .st-inp:hover {
   background: var(--color-bg-surface, #26233a);
-  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 14%);
+  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 20%);
 }
 .st-dd.open .st-dd-btn,
 .st-inp:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 45%);
-  box-shadow: 0 0 0 3px rgba(196,167,231,0.14);
+  border-color: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 40%);
+  box-shadow: 0 0 0 3px rgba(196, 167, 231, 0.14);
 }
 .st-dd-ico,
 .st-dd-ico svg {
@@ -823,17 +523,17 @@ const CSS = `
   max-height: 220px;
   overflow-y: auto;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--color-bg-default, #191724);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.42);
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 10%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
 }
 .st-dd-list.open {
   display: block;
 }
 .st-dd-item {
   padding: 9px 10px;
-  border-radius: 10px;
+  border-radius: 7px;
   color: var(--color-text-muted, #908caa);
   font-size: 13px;
   cursor: pointer;
@@ -869,23 +569,22 @@ const CSS = `
   flex-wrap: wrap;
 }
 .st-btn {
-  height: 38px;
+  height: 34px;
   padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 10%);
-  background: var(--color-bg-surface, #26233a);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 12%);
+  background: var(--color-bg-overlay, #1f1d2e);
   color: var(--color-text-default, #e0def4);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: transform 0.15s, background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 .st-btn:hover {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 16%);
+  border-color: color-mix(in srgb, var(--color-bg-hover, #2a273f), white 20%);
   background: var(--color-bg-hover, #2a273f);
 }
 .st-btn-p {
@@ -907,11 +606,11 @@ const CSS = `
   border-color: var(--color-love, #eb6f92);
 }
 .toggle {
-  width: 46px;
+  width: 48px;
   height: 26px;
   border-radius: 999px;
-  background: var(--color-bg-surface, #26233a);
-  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 10%);
+  background: var(--color-bg-hover, #2a273f);
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 12%);
   position: relative;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
@@ -920,10 +619,10 @@ const CSS = `
 .toggle::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--color-text-muted, #908caa);
   transition: transform 0.2s, background 0.2s;
@@ -933,7 +632,7 @@ const CSS = `
   border-color: var(--color-pine, #31748f);
 }
 .toggle.on::after {
-  transform: translateX(20px);
+  transform: translateX(22px);
   background: var(--color-text-default, #e0def4);
 }
 .st-range {
@@ -948,7 +647,7 @@ const CSS = `
   flex: 1;
   height: 4px;
   border-radius: 999px;
-  background: var(--color-bg-surface, #26233a);
+  background: var(--color-bg-hover, #2a273f);
   outline: none;
   cursor: pointer;
 }
@@ -959,7 +658,7 @@ const CSS = `
   height: 14px;
   border-radius: 50%;
   background: var(--color-iris, #c4a7e7);
-  box-shadow: 0 0 0 4px rgba(196,167,231,0.18);
+  box-shadow: 0 0 0 4px rgba(196, 167, 231, 0.18);
 }
 .st-range input[type="range"]::-moz-range-thumb {
   width: 14px;
@@ -967,25 +666,25 @@ const CSS = `
   border: none;
   border-radius: 50%;
   background: var(--color-iris, #c4a7e7);
-  box-shadow: 0 0 0 4px rgba(196,167,231,0.18);
+  box-shadow: 0 0 0 4px rgba(196, 167, 231, 0.18);
 }
 .st-rv {
   min-width: 42px;
   text-align: right;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-muted, #908caa);
 }
 .st-data-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
   margin: 14px 0 16px;
 }
 .st-data-pill {
   padding: 12px 12px 10px;
-  border-radius: 16px;
-  background: var(--color-bg-default, #191724);
+  border-radius: 10px;
+  background: var(--color-bg-overlay, #1f1d2e);
   border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
 }
 .st-data-pill strong {
@@ -1018,27 +717,39 @@ const CSS = `
 .st-status[data-tone="warn"] {
   color: var(--color-gold, #f6c177);
 }
-@media (max-width: 900px) {
-  .st-body {
-    grid-template-columns: 1fr;
+@media (max-width: 820px) {
+  .st-panel {
+    flex-direction: column;
   }
-  .st-nav-wrap {
+  .st-sidebar {
+    width: 100%;
     border-right: none;
     border-bottom: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 6%);
   }
+  .st-sidebar-head {
+    padding: 16px 16px 8px 20px;
+  }
+  .st-nav {
+    flex-direction: row;
+    padding: 4px 10px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .st-ni {
+    flex-shrink: 0;
+  }
+  .st-scroll {
+    padding: 20px;
+  }
 }
-@media (max-width: 760px) {
-  .st-r,
-  .st-section-head {
+@media (max-width: 700px) {
+  .st-r {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
   }
-  .st-preview-shell,
-  .st-preview-grid {
-    grid-template-columns: 1fr;
-  }
-  .st-input-md,
   .st-dd,
+  .st-input-md,
   .st-range {
     width: 100%;
     min-width: 0;
@@ -1119,14 +830,8 @@ async function build() {
 
   const contentHtml = `
     <section class="st-section" data-section="appearance">
-      <div class="st-kicker">Appearance</div>
-      <div class="st-section-head">
-        <div>
-          <div class="st-section-title">Make settings feel native to Lunar</div>
-          <div class="st-section-copy">The popup now uses the same palette, contrast, and surface hierarchy as the main browser, sidebar, and music views.</div>
-        </div>
-      </div>
-      ${previewHtml()}
+      <div class="st-section-title">Appearance</div>
+      <div class="st-section-copy">Customize how Lunar looks and feels across the browser, new tab, and music views.</div>
       <div class="st-group">
         <div class="st-group-title">Interface</div>
         <div class="st-r">
@@ -1171,13 +876,8 @@ async function build() {
     </section>
 
     <section class="st-section" data-section="privacy">
-      <div class="st-kicker">Privacy</div>
-      <div class="st-section-head">
-        <div>
-          <div class="st-section-title">Control how Lunar looks from the outside</div>
-          <div class="st-section-copy">Quick cloaking controls stay grouped together with panic and close protection settings.</div>
-        </div>
-      </div>
+      <div class="st-section-title">Privacy &amp; Cloaking</div>
+      <div class="st-section-copy">Control how Lunar looks from the outside, with cloaking, tab disguise, and safety settings.</div>
       <div class="st-group">
         <div class="st-group-title">URL cloaking</div>
         <div class="st-r">
@@ -1239,13 +939,8 @@ async function build() {
     </section>
 
     <section class="st-section" data-section="search">
-      <div class="st-kicker">Search</div>
-      <div class="st-section-head">
-        <div>
-          <div class="st-section-title">Tune search and navigation defaults</div>
-          <div class="st-section-copy">Address bar behavior stays simple, with just the search engine and suggestion toggle most people need.</div>
-        </div>
-      </div>
+      <div class="st-section-title">Search &amp; Navigation</div>
+      <div class="st-section-copy">Tune the search engine and address bar behavior used across the browser.</div>
       <div class="st-group">
         <div class="st-group-title">Defaults</div>
         <div class="st-r">
@@ -1266,13 +961,8 @@ async function build() {
     </section>
 
     <section class="st-section" data-section="advanced">
-      <div class="st-kicker">Advanced</div>
-      <div class="st-section-head">
-        <div>
-          <div class="st-section-title">Network controls and full-site backup</div>
-          <div class="st-section-copy">Export and import now cover settings, bookmarks, extensions, games data, music player IndexedDB state, and recent games from localStorage.</div>
-        </div>
-      </div>
+      <div class="st-section-title">Advanced &amp; Backup</div>
+      <div class="st-section-copy">Network controls, full-site backup, and settings reset.</div>
       <div class="st-group">
         <div class="st-group-title">WISP server</div>
         <div class="st-r">

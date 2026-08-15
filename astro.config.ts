@@ -45,6 +45,11 @@ const viteConfig = {
           if (normalizedId.includes('node_modules/@mercuryworkshop/libcurl-transport')) {
             return 'libcurl';
           }
+          // the URL codec is serialized (.toString()) into every proxied page,
+          // so it gets its own chunk with a self-contained obfuscation profile
+          if (normalizedId.includes('src/utils/codec')) {
+            return 'codec';
+          }
           if (normalizedId.includes('node_modules')) {
             return 'vendor';
           }

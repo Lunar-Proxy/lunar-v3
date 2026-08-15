@@ -9,7 +9,9 @@ import {
   onUrl,
   frameTitle,
   tryDecodeURI,
+  decodeUrl,
   emit,
+  replaceIcons,
 } from './state';
 import { INTERNAL_PROTOS, INTERNAL_LABELS, type InternalRoute } from './types';
 import { spinner, fetchIcon } from './favicon';
@@ -111,9 +113,7 @@ function syncNavButtons() {
 
 function syncActiveControls() {
   syncNavButtons();
-  const url = currentUrl();
-  if (url) void updateBookmarkState(url);
-  else applyBookmarkState(false);
+  void updateBookmarkState();
 }
 
 function recordTabHistory(id: number, url: string) {
@@ -213,14 +213,6 @@ reload?.addEventListener('click', () => {
 });
 
 const bookmarkBtn = shadow.querySelector('[data-bookmark]') as HTMLElement | null;
-const extensionsBtn = shadow.querySelector(
-  '[data-action="extensions"]',
-) as HTMLButtonElement | null;
-
-extensionsBtn?.addEventListener('click', (e: Event) => {
-  e.stopPropagation();
-  tabs.newTab('/ext');
-});
 
 initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
 
@@ -256,8 +248,37 @@ function applyBookmarkState(filled: boolean) {
   bookmarkBtn.classList.toggle('bm-filled', filled);
 }
 
-async function updateBookmarkState(url: string) {
+function currentBookmarkUrl(): string | null {
+  const id = currentId();
+  if (id == null) return null;
+  const tracked = id != null ? urls.get(id) : '';
+  const proto = tracked ? INTERNAL_TRACKED_TO_PROTO.get(tracked) : null;
+  if (proto) return proto;
+
+  const frame = frames.get(id);
+  if (frame) {
+    try {
+      const live = frame.contentWindow?.location.href ?? '';
+      if (live && !live.startsWith('about:')) {
+        const decoded = tryDecodeURI(live) ?? decodeUrl(live) ?? live;
+        if (!decoded.startsWith('lunar://')) return decoded;
+      }
+    } catch {}
+  }
+
+  const raw = currentUrl();
+  if (!raw) return null;
+  if (raw.startsWith('lunar://')) return null;
+  return raw;
+}
+
+async function updateBookmarkState() {
   if (!bookmarkBtn) return;
+  const url = currentBookmarkUrl();
+  if (!url) {
+    applyBookmarkState(false);
+    return;
+  }
   const requestVersion = ++bookmarkVersion;
   const list = (await configAPI.bookmarks.getItem<any[]>('list')) || [];
   if (requestVersion !== bookmarkVersion) return;
@@ -271,20 +292,13 @@ bookmarkBtn?.addEventListener('mousedown', (e: Event) => {
 
 bookmarkBtn?.addEventListener('click', async (e: Event) => {
   e.stopPropagation();
-  let url = currentUrl();
+  const url = currentBookmarkUrl();
   if (!url) return;
 
   const id = currentId();
-  const tracked = id != null ? urls.get(id) : '';
-  const proto = tracked ? INTERNAL_TRACKED_TO_PROTO.get(tracked) : null;
-  if (proto) {
-    url = proto;
-  } else if (url.startsWith('lunar://')) {
-    return;
-  }
-
   const list = (await configAPI.bookmarks.getItem<any[]>('list')) || [];
   const idx = list.findIndex(b => urlsMatch(b.url, url));
+
   if (idx >= 0) {
     list.splice(idx, 1);
     await configAPI.bookmarks.setItem('list', list);
@@ -310,7 +324,130 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
     await configAPI.bookmarks.setItem('list', list);
     applyBookmarkState(true);
   }
+  void renderFavorites();
 });
+
+const favoritesBar = shadow.querySelector('#favorites-bar') as HTMLElement | null;
+const favoritesBarRow = shadow.querySelector('#favorites-bar-row') as HTMLElement | null;
+
+const FAVORITE_DEFAULTS: { title: string; url: string; icon: string }[] = [
+  { title: 'Games', url: 'lunar://gm', icon: 'gamepad-2' },
+  { title: 'Music', url: 'lunar://music', icon: 'music' },
+];
+
+function isFavoriteDefault(url: string) {
+  return FAVORITE_DEFAULTS.some(d => d.url === url);
+}
+
+function favoriteLucideName(name: string): string {
+  const lucide = (window as any).lucide as { icons?: Record<string, unknown> } | undefined;
+  if (!lucide?.icons || !name) return 'globe';
+  const key = name.replace(/(^|-)(\w)/g, (_m, _p, c: string) => c.toUpperCase());
+  return key in lucide.icons ? name : 'globe';
+}
+
+function lucideIconHtml(name: string): string {
+  const fallback = `<i data-lucide="${favoriteLucideName(name)}" class="h-4 w-4 flex-shrink-0"></i>`;
+  const lucide = (window as any).lucide as { icons?: Record<string, unknown> } | undefined;
+  if (!lucide?.icons) return fallback;
+  const key = name.replace(/(^|-)(\w)/g, (_m, _p, c: string) => c.toUpperCase());
+  const node = (lucide.icons as Record<string, any>)[key];
+  if (!node) return fallback;
+  const render = (n: any): string => {
+    if (Array.isArray(n)) {
+      if (typeof n[0] === 'string') {
+        const [tag, attrs, children] = n;
+        const a = Object.entries((attrs as any) || {})
+          .map(([k, v]) => ` ${k}="${String(v).replace(/"/g, '&quot;')}"`)
+          .join('');
+        const kids = children
+          ? Array.isArray(children)
+            ? render(children)
+            : String(children)
+          : '';
+        return `<${tag}${a}>${kids}</${tag}>`;
+      }
+      return (n as any[]).map(render).join('');
+    }
+    return '';
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 flex-shrink-0">${render(node)}</svg>`;
+}
+
+function favoriteIconHtml(icon: string): string {
+  if (icon.startsWith('data:') || icon.startsWith('blob:')) {
+    return `<img src="${icon}" alt="" class="h-4 w-4 flex-shrink-0 rounded-sm" />`;
+  }
+  if (icon.startsWith('<svg')) return icon;
+  return lucideIconHtml(icon);
+}
+
+function favoriteGo(url: string) {
+  const input = shadow.querySelector('.url-field') as HTMLInputElement | null;
+  if (!input) return;
+  input.value = url;
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+}
+
+let favoritesVersion = 0;
+
+function makeFavChip(bm: { title: string; url: string; icon: string }) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className =
+    'group relative flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-[12px] font-medium text-text-muted transition-colors duration-150 hover:bg-bg-hover hover:text-text-default';
+  chip.innerHTML = `
+    ${favoriteIconHtml(bm.icon)}
+    <span class="max-w-[120px] truncate select-none">${bm.title}</span>
+    <button
+      data-fav-delete
+      class="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-text-subtle opacity-0 transition-[opacity,background-color,color] duration-150 group-hover:opacity-100 hover:bg-bg-hover hover:text-text-default"
+      aria-label="Delete favorite"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>`;
+  chip.addEventListener('click', e => {
+    if ((e.target as Element).closest('[data-fav-delete]')) return;
+    favoriteGo(bm.url);
+  });
+  const del = chip.querySelector<HTMLButtonElement>('[data-fav-delete]');
+  del?.addEventListener('click', async e => {
+    e.stopPropagation();
+    const stored =
+      (await configAPI.bookmarks.getItem<{ title: string; url: string; icon: string }[]>('list')) ||
+      [];
+    const updated = stored.filter(b => b.url !== bm.url);
+    await configAPI.bookmarks.setItem('list', updated);
+    void renderFavorites();
+    void updateBookmarkState();
+  });
+  return chip;
+}
+
+async function renderFavorites() {
+  if (!favoritesBar) return;
+  const requestVersion = ++favoritesVersion;
+  const list = ((await configAPI.bookmarks.getItem<{ title: string; url: string; icon: string }[]>('list')) || []).filter(
+    bm => !isFavoriteDefault(bm.url),
+  );
+  if (requestVersion !== favoritesVersion) return;
+  const hasFavorites = list.length > 0;
+  if (favoritesBarRow) favoritesBarRow.style.display = hasFavorites ? '' : 'none';
+  favoritesBar.innerHTML = '';
+  for (const bm of list) {
+    favoritesBar.appendChild(makeFavChip(bm));
+  }
+  replaceIcons?.(favoritesBar);
+  favoritesBar.scrollLeft = 0;
+}
+
+favoritesBar?.addEventListener('wheel', (e: WheelEvent) => {
+  if (!e.deltaY) return;
+  e.preventDefault();
+  favoritesBar.scrollLeft += e.deltaY;
+}, { passive: false });
+
+void renderFavorites();
 
 onUrl((id, url) => {
   recordTabHistory(id, url);

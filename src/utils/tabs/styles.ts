@@ -16,6 +16,7 @@ export function inject() {
   100% { transform: rotate(360deg); }
 }
 #tabs button[data-id] { position: relative; z-index: 0; }
+#tabs button[data-id] { width: 160px; min-width: 90px; height: 34px; flex-shrink: 0; }
 #tabs button[data-id][data-active="true"] { z-index: 1; }
 #tabs button[data-id][data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
 [data-tab-favicon] { width:18px; height:18px; object-fit:contain; flex-shrink:0; border-radius:2px; display:block; }
@@ -60,6 +61,28 @@ export function inject() {
 }
 .tab-btn[data-active="false"]:hover {
   background-color: var(--color-bg-surface);
+}
+.tab-btn {
+  line-height: 1;
+}
+.tab-btn:focus {
+  outline: none;
+}
+.tab-btn:focus-visible {
+  outline: 2px solid var(--color-iris);
+  outline-offset: 1px;
+}
+.tab-btn [data-tab-icon] {
+  align-self: center;
+}
+.tab-btn [data-tab-icon] svg {
+  width: 16px;
+  height: 16px;
+}
+.tab-btn [data-title] {
+  align-self: center;
+  line-height: 1;
+  padding-top: 1px;
 }
 `;
   shadow.insertBefore(el, shadow.firstChild);

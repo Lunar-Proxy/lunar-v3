@@ -14,6 +14,18 @@ function makeApi(bar: HTMLElement): Tabs {
   };
 }
 
+function listenKeyboard(bar: HTMLElement): void {
+  bar.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== ' ') return;
+    const b = (e.target as Element | null)?.closest<HTMLButtonElement>('button[data-id]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = Number(b.dataset.id);
+    if (id !== currentId()) focusTab(bar, id);
+  });
+}
+
 function listen(bar: HTMLElement): Tabs {
   bar.addEventListener('click', (e: MouseEvent) => {
     const target = e.target as Element;
@@ -27,6 +39,7 @@ function listen(bar: HTMLElement): Tabs {
     if (b) focusTab(bar, Number(b.dataset.id));
   });
   enableTabDrag(bar);
+  listenKeyboard(bar);
   return makeApi(bar);
 }
 
@@ -35,6 +48,7 @@ function init(): Tabs | null {
   if (!(bar instanceof HTMLElement)) return null;
   if (bar.querySelector('button[data-id]')) {
     enableTabDrag(bar);
+    listenKeyboard(bar);
     return makeApi(bar);
   }
   const inst = listen(bar);

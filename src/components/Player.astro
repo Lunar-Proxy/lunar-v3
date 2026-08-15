@@ -218,15 +218,73 @@ import Icons from '../layouts/lucide.astro';
       height: 14px;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 900px) {
     .m-player {
-      display: none !important;
+      height: 72px;
+    }
+    .m-pb-cover,
+    #m-art-sm,
+    #m-art-sm img {
+      width: 44px;
+      height: 44px;
+    }
+    .m-pb-row {
+      padding: 0 12px;
+      gap: 10px;
     }
     .m-queue-panel {
+      bottom: 72px;
+    }
+  }
+  @media (max-width: 720px) {
+    .m-player {
+      height: 52px;
+    }
+    .m-pb-cover,
+    #m-art-sm,
+    #m-art-sm img {
+      width: 38px;
+      height: 38px;
+    }
+    .m-pb-row {
+      padding: 0 10px;
+      gap: 8px;
+    }
+    .m-pb-left {
+      gap: 8px;
+    }
+    .m-pb-controls {
+      gap: 8px;
+    }
+    .m-pb-play {
+      padding: 5px;
+    }
+    .m-pb-play svg {
+      width: 16px;
+      height: 16px;
+    }
+    .m-pb-icon {
+      width: 16px;
+      height: 16px;
+    }
+    .m-pb-progress {
+      max-width: 320px;
+    }
+    .m-queue-panel {
+      bottom: 52px;
+    }
+  }
+  @media (max-width: 620px) {
+    .m-pb-info,
+    .m-pb-volume,
+    #m-queue-btn,
+    .m-pb-heart {
       display: none !important;
     }
-    .m-fullscreen {
-      display: none !important;
+  }
+  @media (max-width: 480px) {
+    .m-pb-time {
+      display: none;
     }
   }
 </style>

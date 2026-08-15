@@ -132,16 +132,16 @@ export function makeTab(id: number): HTMLButtonElement {
   b.dataset.id = String(id);
   b.dataset.active = 'false';
   b.dataset.loading = 'false';
-  b.style.cssText = `height:34px; padding:0 10px; font-size:13px; min-width:90px; max-width:170px;`;
+  b.style.cssText = `height:34px; padding:0 8px; font-size:13px; min-width:90px; width:160px;`;
   b.setAttribute('aria-label', 'New Tab');
   b.className =
-    'tab-btn group flex items-center gap-2 rounded-md flex-shrink-0 w-40 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
+    'tab-btn group flex items-center gap-1 rounded-md flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
-  <span class="flex-shrink-0 w-[18px] h-[18px] flex items-center justify-center" data-tab-icon>
+  <span class="flex-shrink-0 w-4 h-4 flex items-center justify-center" data-tab-icon>
   <span data-lucide="globe"></span>
   </span>
-  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left mr-1" style="max-width:170px;font-size:13.5px;font-weight:500;">New Tab</span>
-  <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:21px;height:21px;background:transparent;color:var(--color-text-subtle);">
+  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[7.5px] mr-1" style="font-size:13.5px;font-weight:500;line-height:18px;">New Tab</span>
+  <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:18px;height:18px;background:transparent;color:var(--color-text-subtle);">
   <span data-lucide="x" style="width:14px;height:14px;"></span>
   </span>
   `;
@@ -239,7 +239,7 @@ export function addTab(bar: HTMLElement, url = '/new') {
   frame.dataset.id = String(id);
   frame.title = 'Tab content';
   frame.style.cssText =
-    'width: 100%; height: 100%; border: 0; display: none; background: var(--color-bg-default);';
+    'width: 100%; flex: 1 1 auto; min-height: 0; border: 0; display: none; background: var(--color-bg-default);';
 
   const b = makeTab(id);
   b.style.animation = 'tab-pop 160ms ease-out';

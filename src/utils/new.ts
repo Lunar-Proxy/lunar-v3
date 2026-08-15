@@ -1,4 +1,5 @@
 import configAPI from './config/config';
+import { tryServer } from './config/ping';
 
 interface Bookmark {
   title: string;
@@ -7,15 +8,9 @@ interface Bookmark {
 }
 
 const defaults: Bookmark[] = [
-  { title: 'Games', url: 'lunar://gm', icon: 'calculator' },
+  { title: 'Games', url: 'lunar://gm', icon: 'gamepad-2' },
   { title: 'Music', url: 'lunar://music', icon: 'music' },
 ];
-
-function normalizeBookmarks(bookmarks: Bookmark[]) {
-  return bookmarks
-    .filter(bm => bm.url !== 'lunar://i')
-    .map(bm => (bm.url === 'lunar://gm' && bm.title === 'Math' ? { ...bm, title: 'Games' } : bm));
-}
 
 function go(url: string) {
   const parentBody = (window.parent as any).document?.body as HTMLElement | undefined;
@@ -55,25 +50,10 @@ function render(bookmarks: Bookmark[]) {
     a.innerHTML = `
       <div class="relative rounded-xl bg-bg-overlay border border-bg-surface flex items-center justify-center text-text-muted hover:border-text-subtle transition-colors duration-150" style="width:56px;height:56px;">
         ${iconHtml(bm)}
-        <button data-delete class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-bg-hover border border-bg-surface flex items-center justify-center text-text-subtle hover:text-text-default opacity-0 group-hover:opacity-100 transition-opacity duration-150 cursor-pointer" style="z-index:5;">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
       </div>
       <span style="font-family:'Inter',sans-serif" class="text-[15px] text-text-subtle max-w-[80px] truncate">${bm.title}</span>
     `;
-    const del = a.querySelector<HTMLButtonElement>('[data-delete]');
-    if (del) {
-      del.addEventListener('click', async e => {
-        e.preventDefault();
-        e.stopPropagation();
-        const stored = (await configAPI.bookmarks.getItem<Bookmark[]>('list')) || defaults;
-        const updated = stored.filter(b => b.url !== bm.url);
-        await configAPI.bookmarks.setItem('list', updated.length ? updated : defaults);
-        a.remove();
-      });
-    }
     a.addEventListener('click', e => {
-      if ((e.target as Element)?.closest('[data-delete]')) return;
       e.preventDefault();
       go(bm.url);
     });
@@ -82,13 +62,6 @@ function render(bookmarks: Bookmark[]) {
 }
 
 render(defaults);
-configAPI.bookmarks.getItem<Bookmark[]>('list').then(stored => {
-  if (stored && stored.length) {
-    const normalized = normalizeBookmarks(stored);
-    render(normalized);
-    void configAPI.bookmarks.setItem('list', normalized);
-  } else configAPI.bookmarks.setItem('list', defaults);
-});
 
 const input = document.getElementById('input') as HTMLInputElement | null;
 if (input) {
@@ -117,4 +90,14 @@ if (vBtn && vPanel && vArea) {
       vPanel.classList.add('hidden');
     }
   });
+}
+
+const wispEl = document.getElementById('wisp-ms');
+if (wispEl) {
+  const ping = async () => {
+    const url = (await configAPI.get('wisp')) as string | undefined;
+    const ms = await tryServer(url || '');
+    wispEl.textContent = `server · ${typeof ms === 'number' ? `${ms}ms` : 'unreachable'}`;
+  };
+  void ping();
 }

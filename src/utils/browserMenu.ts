@@ -14,7 +14,7 @@ export function initBrowserMenu(options: {
   const browserBookmarkLabel = shadow.querySelector(
     '#browser-bookmark-label',
   ) as HTMLElement | null;
-  let browserZoom = 100;
+  const zoomByTab = new Map<number, number>();
 
   function sizeMenuIcons() {
     browserMenu?.querySelectorAll('svg').forEach(icon => {
@@ -30,11 +30,18 @@ export function initBrowserMenu(options: {
     return id == null ? null : (frames.get(id) ?? null);
   }
 
+  function syncZoomLabel(id: number | null) {
+    if (!browserZoomLabel) return;
+    browserZoomLabel.textContent = `${(id == null ? 100 : zoomByTab.get(id)) ?? 100}%`;
+  }
+
   function applyBrowserZoom() {
     const frame = activeFrame();
-    const target = frame?.contentDocument?.documentElement ?? document.documentElement;
-    target.style.zoom = `${browserZoom}%`;
-    if (browserZoomLabel) browserZoomLabel.textContent = `${browserZoom}%`;
+    const id = currentId();
+    const zoom = zoomByTab.get(id ?? -1) ?? 100;
+    const root = frame?.contentDocument?.documentElement;
+    if (root) root.style.zoom = `${zoom}%`;
+    if (browserZoomLabel) browserZoomLabel.textContent = `${zoom}%`;
   }
 
   function updateBookmarkLabel() {
@@ -71,14 +78,20 @@ export function initBrowserMenu(options: {
     const action = item.dataset.browserMenu;
 
     if (action === 'zoom-out') {
-      browserZoom = Math.max(50, browserZoom - 10);
-      applyBrowserZoom();
+      const id = currentId();
+      if (id != null) {
+        zoomByTab.set(id, Math.max(50, (zoomByTab.get(id) ?? 100) - 10));
+        applyBrowserZoom();
+      }
       return;
     }
 
     if (action === 'zoom-in') {
-      browserZoom = Math.min(200, browserZoom + 10);
-      applyBrowserZoom();
+      const id = currentId();
+      if (id != null) {
+        zoomByTab.set(id, Math.min(200, (zoomByTab.get(id) ?? 100) + 10));
+        applyBrowserZoom();
+      }
       return;
     }
 
@@ -111,8 +124,6 @@ export function initBrowserMenu(options: {
       } else {
         (targetWindow as any).eruda.destroy?.();
       }
-    } else if (action === 'extensions') {
-      tabs.newTab('/ext');
     } else if (action === 'settings') {
       options.openSettings();
     }
@@ -139,6 +150,23 @@ export function initBrowserMenu(options: {
         frame.contentWindow?.addEventListener('pointerdown', hideBrowserMenu);
         frame.contentWindow?.addEventListener('focus', hideBrowserMenu);
       } catch {}
+      const id = Number(frame.dataset.id);
+      const zoom = zoomByTab.get(id);
+      if (zoom != null && zoom !== 100) {
+        try {
+          const root = frame.contentDocument?.documentElement;
+          if (root) root.style.zoom = `${zoom}%`;
+        } catch {}
+      }
     });
+  });
+
+  shadow.addEventListener('click', e => {
+    if ((e.target as Element | null)?.closest('button[data-id]')) {
+      requestAnimationFrame(() => {
+        applyBrowserZoom();
+        syncZoomLabel(currentId());
+      });
+    }
   });
 }

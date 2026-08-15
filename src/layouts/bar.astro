@@ -3,9 +3,9 @@ import BrowserMenu from './BrowserMenu.astro';
 ---
 
 <div
-  class="bg-bg-surface border-bg-overlay relative grid h-10 grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-3 border-b px-[14px]"
+  class="bg-bg-surface border-bg-overlay relative grid h-10 grid-cols-[112px_minmax(0,1fr)_42px] items-center gap-3 border-b pl-2 pr-[10px]"
 >
-  <div class="relative z-10 flex items-center justify-end gap-1">
+  <div class="relative z-10 flex items-center justify-start gap-1">
     <button
       class="text-text-muted hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
       data-nav="back"
@@ -56,23 +56,20 @@ import BrowserMenu from './BrowserMenu.astro';
         />
       </div>
       <button
-        class="text-text-muted hover:bg-bg-hover hover:text-text-default mr-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
+        class="text-text-muted hover:bg-bg-hover hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-150 active:scale-95"
         data-bookmark
         aria-label="Bookmark"
+        title="Bookmark this tab"
       >
         <i data-lucide="bookmark" class="h-[18px] w-[18px]"></i>
       </button>
     </div>
   </div>
 
-  <div class="relative z-10 flex items-center justify-end gap-2 pr-[64px]">
-    <button
-      class="text-text-muted hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
-      data-action="extensions"
-      aria-label="Extensions"
-    >
-      <i data-lucide="box" class="h-[18px] w-[18px]"></i>
-    </button>
+  <div
+    class="absolute top-0 right-0 z-10 flex h-full items-center justify-end gap-1"
+    style="right: 10px"
+  >
     <BrowserMenu />
   </div>
 </div>
