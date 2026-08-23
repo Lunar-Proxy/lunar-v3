@@ -95,7 +95,6 @@ import Layout from '../../layouts/music/Base.astro';
     container.innerHTML = h || '<div class="m-lib-load">Nothing yet.</div>';
     if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons });
 
-    // Mark hearts as liked for songs in likedSongs
     container.querySelectorAll('[data-play]').forEach(function (el) {
       try {
         var s = JSON.parse(el.getAttribute('data-play'));
@@ -106,7 +105,6 @@ import Layout from '../../layouts/music/Base.astro';
       } catch (e) {}
     });
 
-    // Heart button: like/unlike and update the Liked section
     container.querySelectorAll('.m-card-heart').forEach(function (btn) {
       if (btn.dataset.heartBound) return;
       btn.dataset.heartBound = '1';

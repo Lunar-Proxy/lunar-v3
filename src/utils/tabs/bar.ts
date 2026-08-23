@@ -20,9 +20,9 @@ import configAPI from '../config/config';
 import { open as openSettings } from '../settings';
 import { initBrowserMenu } from '../browserMenu';
 
-const back = shadow.querySelector('[data-nav="back"]');
-const forward = shadow.querySelector('[data-nav="forward"]');
-const reload = shadow.querySelector('[data-nav="reload"]');
+const back = shadow().querySelector('[data-nav="back"]');
+const forward = shadow().querySelector('[data-nav="forward"]');
+const reload = shadow().querySelector('[data-nav="reload"]');
 
 const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
 const tabHistory = new Map<number, string[]>();
@@ -64,7 +64,7 @@ function navAction(id: number, fn: () => void) {
       }
       const t = frameTitle(id, iframe);
       if (t) {
-        const el = shadow.querySelector<HTMLElement>('button[data-id="' + id + '"] [data-title]');
+        const el = shadow().querySelector<HTMLElement>('button[data-id="' + id + '"] [data-title]');
         if (el) {
           el.textContent = t;
           titles.set(id, t);
@@ -212,14 +212,14 @@ reload?.addEventListener('click', () => {
   }
 });
 
-const bookmarkBtn = shadow.querySelector('[data-bookmark]') as HTMLElement | null;
+const bookmarkBtn = shadow().querySelector('[data-bookmark]') as HTMLElement | null;
 
 initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
 
 const bmStyle = document.createElement('style');
 bmStyle.textContent =
   '[data-bookmark].bm-filled { color: #c4a7e7 } [data-bookmark].bm-filled svg path { fill: #c4a7e7; stroke: #c4a7e7; }';
-shadow.appendChild(bmStyle);
+shadow().appendChild(bmStyle);
 
 function urlsMatch(a: string, b: string): boolean {
   try {
@@ -327,8 +327,8 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
   void renderFavorites();
 });
 
-const favoritesBar = shadow.querySelector('#favorites-bar') as HTMLElement | null;
-const favoritesBarRow = shadow.querySelector('#favorites-bar-row') as HTMLElement | null;
+const favoritesBar = shadow().querySelector('#favorites-bar') as HTMLElement | null;
+const favoritesBarRow = shadow().querySelector('#favorites-bar-row') as HTMLElement | null;
 
 const FAVORITE_DEFAULTS: { title: string; url: string; icon: string }[] = [
   { title: 'Games', url: 'lunar://gm', icon: 'gamepad-2' },
@@ -383,7 +383,7 @@ function favoriteIconHtml(icon: string): string {
 }
 
 function favoriteGo(url: string) {
-  const input = shadow.querySelector('.url-field') as HTMLInputElement | null;
+  const input = shadow().querySelector('.url-field') as HTMLInputElement | null;
   if (!input) return;
   input.value = url;
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -454,7 +454,7 @@ onUrl((id, url) => {
   if (id === currentId()) syncActiveControls();
 });
 
-shadow.addEventListener('click', e => {
+shadow().addEventListener('click', e => {
   if ((e.target as HTMLElement).closest('button[data-id]')) {
     requestAnimationFrame(syncActiveControls);
   }

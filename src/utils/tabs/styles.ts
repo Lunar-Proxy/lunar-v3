@@ -3,7 +3,7 @@ import { shadow } from './state';
 const STYLE_ID = 'lunar-tab-styles';
 
 export function inject() {
-  if (shadow.getElementById?.(STYLE_ID)) return;
+  if (shadow().getElementById?.(STYLE_ID)) return;
 
   const el = document.createElement('style');
   el.id = STYLE_ID;
@@ -85,5 +85,5 @@ export function inject() {
   padding-top: 1px;
 }
 `;
-  shadow.insertBefore(el, shadow.firstChild);
+  shadow().insertBefore(el, shadow().firstChild);
 }

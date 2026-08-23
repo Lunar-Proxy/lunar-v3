@@ -36,7 +36,7 @@ tooltipEl.style.cssText = [
   'border:1px solid rgba(255,255,255,0.06)',
   'box-shadow:0 10px 30px rgba(0,0,0,0.35)',
 ].join(';');
-shadow.appendChild(tooltipEl);
+shadow().appendChild(tooltipEl);
 
 const s = document.createElement('style');
 s.textContent = `
@@ -54,9 +54,9 @@ s.textContent = `
   filter: brightness(1.15);
 }
 `;
-shadow.appendChild(s);
+shadow().appendChild(s);
 
-const sidebar = shadow.querySelector<HTMLElement>('#sidebar');
+const sidebar = shadow().querySelector<HTMLElement>('#sidebar');
 if (sidebar) {
   const btns = new Map<string, HTMLButtonElement>();
 

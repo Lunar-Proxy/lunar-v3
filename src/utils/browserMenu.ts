@@ -8,10 +8,10 @@ export function initBrowserMenu(options: {
   bookmarkBtn: HTMLElement | null;
   openSettings: () => void;
 }) {
-  const menuBtn = shadow.querySelector('[data-action="menu"]') as HTMLButtonElement | null;
-  const browserMenu = shadow.querySelector('#browser-menu') as HTMLElement | null;
-  const browserZoomLabel = shadow.querySelector('#browser-zoom-label') as HTMLElement | null;
-  const browserBookmarkLabel = shadow.querySelector(
+  const menuBtn = shadow().querySelector('[data-action="menu"]') as HTMLButtonElement | null;
+  const browserMenu = shadow().querySelector('#browser-menu') as HTMLElement | null;
+  const browserZoomLabel = shadow().querySelector('#browser-zoom-label') as HTMLElement | null;
+  const browserBookmarkLabel = shadow().querySelector(
     '#browser-bookmark-label',
   ) as HTMLElement | null;
   const zoomByTab = new Map<number, number>();
@@ -144,7 +144,7 @@ export function initBrowserMenu(options: {
     hideBrowserMenu();
   });
 
-  shadow.querySelectorAll('iframe').forEach(frame => {
+  shadow().querySelectorAll('iframe').forEach(frame => {
     frame.addEventListener('load', () => {
       try {
         frame.contentWindow?.addEventListener('pointerdown', hideBrowserMenu);
@@ -161,7 +161,7 @@ export function initBrowserMenu(options: {
     });
   });
 
-  shadow.addEventListener('click', e => {
+  shadow().addEventListener('click', e => {
     if ((e.target as Element | null)?.closest('button[data-id]')) {
       requestAnimationFrame(() => {
         applyBrowserZoom();

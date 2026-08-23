@@ -5,7 +5,7 @@ import { shadow } from './tabs/state';
 await configAPI.init();
 tabs.init();
 
-shadow.querySelector('.new-tab')?.addEventListener('click', () => {
+shadow().querySelector('.new-tab')?.addEventListener('click', () => {
   tabs.newTab();
 });
 

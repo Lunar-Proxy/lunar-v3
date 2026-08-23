@@ -800,10 +800,10 @@ async function build() {
     const fontLink = document.createElement('link');
     fontLink.rel = 'stylesheet';
     fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
-    shadow.appendChild(fontLink);
+    shadow().appendChild(fontLink);
     styleEl = document.createElement('style');
     styleEl.textContent = CSS;
-    shadow.appendChild(styleEl);
+    shadow().appendChild(styleEl);
   }
 
   ddSeq = 0;
@@ -1157,7 +1157,7 @@ async function build() {
     setTransferStatus('Cleared background image.', 'good');
   });
 
-  shadow.appendChild(overlayEl);
+  shadow().appendChild(overlayEl);
 }
 
 export function open() {

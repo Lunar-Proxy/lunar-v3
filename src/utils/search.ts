@@ -417,7 +417,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
 
   requestAnimationFrame(() => {
     input.blur();
-    (shadow.activeElement as HTMLElement)?.blur?.();
+    (shadow().activeElement as HTMLElement)?.blur?.();
     frame.focus();
   });
 
@@ -490,7 +490,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     show(list, input);
   }
 
-  shadow.addEventListener(
+  shadow().addEventListener(
     'pointerdown',
     e => {
       if (panel?.contains(e.target as Node)) return;
@@ -614,7 +614,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 
   window.addEventListener('focus', onSync);
   document.addEventListener('visibilitychange', onSync);
-  shadow.querySelector('.tabs')?.addEventListener('click', () => setTimeout(onSyncForce, 0));
+  shadow().querySelector('.tabs')?.addEventListener('click', () => setTimeout(onSyncForce, 0));
   onUrl((_id, _url) => {
     if (_id === tabs.getActiveId() && !editing) onSyncForce();
   });
@@ -624,9 +624,9 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 }
 
 function boot(): void {
-  const input = shadow.querySelector('.url-field') as HTMLInputElement | null;
+  const input = shadow().querySelector('.url-field') as HTMLInputElement | null;
   const wrap = input?.parentElement as HTMLElement | null;
-  mask = shadow.getElementById('host');
+  mask = shadow().getElementById('host');
 
   if (!input || !wrap || !mask) return;
   if (wrap.dataset.booted === '1') return;

@@ -13,7 +13,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Games · Math</title>
-    <style>
+    <style is:global>
       html,
       body {
         overflow-y: auto;
@@ -74,13 +74,99 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         white-space: nowrap;
         transition:
           background 0.15s,
-          color 0.15s;
+          color 0.15s,
+          transform 0.12s ease;
         border: 1px solid var(--color-bg-hover);
         background: var(--color-bg-surface);
         color: var(--color-text-default);
       }
       .g-btn:hover {
         background: var(--color-bg-hover);
+      }
+      .g-btn:active {
+        transform: scale(0.94);
+      }
+      .g-btn:disabled {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      @keyframes g-card-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .g-card {
+        animation: g-card-in 0.3s ease-out backwards;
+      }
+      .g-card-bg img {
+        transition: transform 0.25s ease;
+      }
+      .g-card:hover .g-card-bg img {
+        transform: scale(1.07);
+      }
+      .g-fav {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 9999px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        cursor: pointer;
+        opacity: 0;
+        transform: scale(0.8);
+        transition:
+          opacity 0.18s ease,
+          transform 0.18s ease,
+          background 0.18s ease,
+          color 0.18s ease;
+      }
+      .g-card:hover .g-fav {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .g-fav:hover {
+        background: rgba(0, 0, 0, 0.78);
+      }
+      .g-card:hover .g-fav:hover {
+        transform: scale(1.15);
+      }
+      .g-fav.active {
+        opacity: 1;
+        transform: scale(1);
+        color: #f38ba8;
+        background: rgba(0, 0, 0, 0.65);
+      }
+      .g-fav.active svg {
+        fill: #f38ba8;
+      }
+      @keyframes g-heart-pop {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.5);
+        }
+        70% {
+          transform: scale(0.85);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .g-fav.pop svg {
+        animation: g-heart-pop 0.35s ease;
       }
       .g-btn-ghost {
         border: none;
@@ -192,6 +278,9 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         <button id="recent" class="g-btn g-btn-ghost">
           <i data-lucide="clock" style="width:13px;height:13px;"></i> Recent
         </button>
+        <button id="favs" class="g-btn g-btn-ghost">
+          <i data-lucide="heart" style="width:13px;height:13px;"></i> Favorites
+        </button>
       </div>
 
       <div id="grid" class="g-grid">
@@ -204,6 +293,22 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
                   <img src={g.icon} alt="" loading="lazy" />
                 </div>
                 <div class="g-card-label">{g.name}</div>
+                <button class="g-fav" data-fav type="button" aria-label="Favorite">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="13"
+                    height="13"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+                    ></path>
+                  </svg>
+                </button>
               </div>
             );
           })

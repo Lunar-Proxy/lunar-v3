@@ -120,6 +120,14 @@ const yieldToMain = () =>
     ? (globalThis as any).scheduler.yield()
     : new Promise(r => setTimeout(r, 0));
 
+function getOrCreate<T extends HTMLElement>(root: ShadowRoot, tag: string, marker: string): T {
+  const attr = marker.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+  const el = (root.querySelector<T>(`${tag}[data-${attr}]`) ?? document.createElement(tag)) as T;
+  el.dataset[marker] = 'true';
+  if (!el.isConnected) root.appendChild(el);
+  return el;
+}
+
 function initShadow() {
   if (shadow) return;
   const host = document.body;
@@ -127,18 +135,11 @@ function initShadow() {
   (window as any).shadow = shadow;
   (window as any).replaceIcons = replaceIcons;
 
-  style =
-    shadow.querySelector<HTMLStyleElement>('style[data-lunar-browser-style]') ??
-    document.createElement('style');
-  style.dataset.lunarBrowserStyle = 'true';
-  if (!style.isConnected) shadow.appendChild(style);
+  style = getOrCreate<HTMLStyleElement>(shadow, 'style', 'lunarBrowserStyle');
 
-  app =
-    shadow.querySelector<HTMLDivElement>('div[data-lunar-app]') ?? document.createElement('div');
-  app.dataset.lunarApp = 'true';
+  app = getOrCreate<HTMLDivElement>(shadow, 'div', 'lunarApp');
   app.style.cssText =
     'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default, #191724);';
-  if (!app.isConnected) shadow.appendChild(app);
 }
 
 function copyHostStyles(target: ShadowRoot) {
@@ -149,7 +150,6 @@ function copyHostStyles(target: ShadowRoot) {
       copiedHostStyleText.add(text);
       const s = document.createElement('style');
       s.textContent = text;
-      s.dataset.lunarHostStyle = 'true';
       target.appendChild(s);
       continue;
     }
@@ -161,7 +161,6 @@ function copyHostStyles(target: ShadowRoot) {
       const l = document.createElement('link');
       l.rel = 'stylesheet';
       l.href = href;
-      l.dataset.lunarHostStylesheet = 'true';
       target.appendChild(l);
     }
   }
@@ -269,7 +268,6 @@ async function loadBrowser() {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = href;
-    stylesheet.dataset.lunarBrowserStylesheet = 'true';
     shadow.appendChild(stylesheet);
   }
 

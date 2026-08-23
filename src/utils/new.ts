@@ -65,6 +65,7 @@ render(defaults);
 
 const input = document.getElementById('input') as HTMLInputElement | null;
 if (input) {
+  input.focus();
   input.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter') {
       const q = input.value.trim();

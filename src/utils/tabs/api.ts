@@ -44,7 +44,7 @@ function listen(bar: HTMLElement): Tabs {
 }
 
 function init(): Tabs | null {
-  const bar = shadow.querySelector('.tabs');
+  const bar = shadow().querySelector('.tabs');
   if (!(bar instanceof HTMLElement)) return null;
   if (bar.querySelector('button[data-id]')) {
     enableTabDrag(bar);

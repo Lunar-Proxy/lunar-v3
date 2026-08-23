@@ -140,7 +140,7 @@ export function makeTab(id: number): HTMLButtonElement {
   <span class="flex-shrink-0 w-4 h-4 flex items-center justify-center" data-tab-icon>
   <span data-lucide="globe"></span>
   </span>
-  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[7.5px] mr-1" style="font-size:13.5px;font-weight:500;line-height:18px;">New Tab</span>
+  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[3px] mr-1" style="font-size:13.5px;font-weight:500;line-height:18px;">New Tab</span>
   <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:18px;height:18px;background:transparent;color:var(--color-text-subtle);">
   <span data-lucide="x" style="width:14px;height:14px;"></span>
   </span>

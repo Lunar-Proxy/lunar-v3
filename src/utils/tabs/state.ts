@@ -10,47 +10,20 @@ async function getUrlWatcherPlugin() {
 
 import { wrapper } from '../backend';
 
-type ShadowScope = Document | ShadowRoot;
-
 type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
 
-function currentShadow(): ShadowScope {
-  return ((globalThis as any).shadow as ShadowRoot | undefined) ?? document;
-}
+export const shadow = (): ShadowRoot | Document => (globalThis as any).shadow ?? document;
 
-function currentReplaceIcons(): ReplaceIcons | undefined {
-  return (globalThis as any).replaceIcons as ReplaceIcons | undefined;
-}
-
-const shadowHandler: ProxyHandler<object> = {
-  get(_target, prop) {
-    const target = currentShadow() as any;
-    const value = target[prop];
-    return typeof value === 'function' ? value.bind(target) : value;
-  },
-  has(_target, prop) {
-    return prop in (currentShadow() as any);
-  },
-  ownKeys() {
-    return Reflect.ownKeys(currentShadow() as any);
-  },
-  getOwnPropertyDescriptor(_target, prop) {
-    const descriptor = Object.getOwnPropertyDescriptor(currentShadow() as any, prop);
-    return descriptor ? { ...descriptor, configurable: true } : undefined;
-  },
-};
-
-export const shadow = new Proxy({}, shadowHandler) as ShadowRoot & Document & ParentNode;
-export const getShadow = () => currentShadow();
-export const getShadowRoot = () => {
-  const root = currentShadow();
+export const getShadowRoot = (): ShadowRoot | null => {
+  const root = shadow();
   return root instanceof ShadowRoot ? root : null;
 };
 export const getShadowHost = () => getShadowRoot()?.host as HTMLElement | null;
 export const getViewContainer = () =>
-  currentShadow().querySelector<HTMLElement>('[data-view]') ??
-  currentShadow().querySelector<HTMLElement>('.container');
-export const replaceIcons = (scope?: ParentNode) => currentReplaceIcons()?.(scope);
+  shadow().querySelector<HTMLElement>('[data-view]') ??
+  shadow().querySelector<HTMLElement>('.container');
+export const replaceIcons = (scope?: ParentNode) =>
+  ((globalThis as any).replaceIcons as ReplaceIcons | undefined)?.(scope);
 
 export const iconEndpoint =
   'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=';
@@ -128,7 +101,7 @@ export const setTabUrl = (id: number, url: string) => {
 };
 
 export const findTab = (id: number) =>
-  tabButtons.get(id) ?? currentShadow().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+  tabButtons.get(id) ?? shadow().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
 
 export function decodeUrl(raw: string): string | null {
   try {

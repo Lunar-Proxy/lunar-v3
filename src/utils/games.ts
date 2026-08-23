@@ -9,11 +9,12 @@ const random = document.getElementById('random');
 const az = document.getElementById('az');
 const azLabel = document.getElementById('az-label');
 const recent = document.getElementById('recent');
+const favsBtn = document.getElementById('favs');
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const noResults = document.getElementById('no-results');
-const pgPrev = document.getElementById('pg-prev');
-const pgNext = document.getElementById('pg-next');
+const pgPrev = document.getElementById('pg-prev') as HTMLButtonElement | null;
+const pgNext = document.getElementById('pg-next') as HTMLButtonElement | null;
 const pgInfo = document.getElementById('pg-info');
 
 const all: any[] = (window as any).__gameData || [];
@@ -26,8 +27,24 @@ document.querySelectorAll<HTMLElement>('.g-card').forEach(el => {
 
 let azAsc = true;
 let recentOnly = false;
+let favsOnly = false;
 let page = 0;
 let searchTimer: number | undefined;
+
+const FAV_KEY = 'gfavs';
+let favSet: Set<string>;
+
+try {
+  favSet = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
+} catch {
+  favSet = new Set();
+}
+
+function persistFavs() {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify([...favSet]));
+  } catch {}
+}
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
 
@@ -37,6 +54,9 @@ const esc = (s: string) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+
+const HEART_SVG =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>';
 
 function createCard(game: any, idx: number): HTMLElement {
   const div = document.createElement('div');
@@ -49,7 +69,9 @@ function createCard(game: any, idx: number): HTMLElement {
     esc(game.icon) +
     '" alt="" loading="lazy" /></div><div class="g-card-label">' +
     esc(game.name) +
-    '</div>';
+    '</div><button class="g-fav" data-fav type="button" aria-label="Favorite">' +
+    HEART_SVG +
+    '</button>';
   return div;
 }
 
@@ -83,6 +105,7 @@ function ordered(): number[] {
     const name = all[i].name || '';
     if (q && !name.toLowerCase().includes(q)) continue;
     if (rec && !rec.has(slug(name))) continue;
+    if (favsOnly && !favSet.has(slug(name))) continue;
     items.push(i);
   }
   items.sort((a, b) => {
@@ -102,10 +125,25 @@ function apply() {
   const slice = items.slice(start, start + PAGE_SIZE);
 
   grid.innerHTML = '';
-  for (const idx of slice) grid.appendChild(getCard(idx));
+  let pos = 0;
+  for (const idx of slice) {
+    const card = getCard(idx);
+    card.style.animationDelay = Math.min(pos * 14, 320) + 'ms';
+    syncFav(card);
+    grid.appendChild(card);
+    pos++;
+  }
 
   if (empty) empty.style.display = recentOnly && items.length === 0 ? 'block' : 'none';
-  if (noResults) noResults.style.display = query() && items.length === 0 ? 'block' : 'none';
+  if (noResults) {
+    const show = items.length === 0 && !recentOnly && (!!query() || favsOnly);
+    noResults.style.display = show ? 'block' : 'none';
+    noResults.textContent = favsOnly
+      ? 'No favorites yet. Hover a game and tap the heart!'
+      : recentOnly
+        ? 'No recently played games yet.'
+        : 'No games match your search.';
+  }
   if (pgPrev) pgPrev.disabled = page === 0;
   if (pgNext) pgNext.disabled = page >= total - 1;
   if (pgInfo) pgInfo.textContent = page + 1 + ' / ' + total;
@@ -119,6 +157,22 @@ search?.addEventListener('input', () => {
   }, 120);
 });
 
+document.addEventListener('keydown', e => {
+  const active = document.activeElement as HTMLElement | null;
+  const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+  if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    search?.focus();
+  } else if (e.key === 'Escape' && active === search) {
+    search.blur();
+    if (search.value) {
+      search.value = '';
+      page = 0;
+      apply();
+    }
+  }
+});
+
 az?.addEventListener('click', () => {
   azAsc = !azAsc;
   page = 0;
@@ -129,6 +183,38 @@ az?.addEventListener('click', () => {
 recent?.addEventListener('click', () => {
   recentOnly = !recentOnly;
   recent.classList.toggle('active', recentOnly);
+  page = 0;
+  apply();
+});
+
+function syncFav(card: HTMLElement) {
+  const btn = card.querySelector('[data-fav]');
+  if (!btn) return;
+  const s = card.dataset.slug || '';
+  btn.classList.toggle('active', !!s && favSet.has(s));
+}
+
+function toggleFav(card: HTMLElement) {
+  const s = card.dataset.slug;
+  if (!s) return;
+  if (favSet.has(s)) favSet.delete(s);
+  else favSet.add(s);
+  persistFavs();
+  syncFav(card);
+  const btn = card.querySelector<HTMLElement>('[data-fav]');
+  if (btn) {
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+    window.setTimeout(() => btn.classList.remove('pop'), 400);
+  }
+  if (favsOnly) page = 0;
+  if (favsOnly && !favSet.has(s)) apply();
+}
+
+favsBtn?.addEventListener('click', () => {
+  favsOnly = !favsOnly;
+  favsBtn.classList.toggle('active', favsOnly);
   page = 0;
   apply();
 });
@@ -173,6 +259,12 @@ random?.addEventListener('click', () => {
 });
 
 grid?.addEventListener('click', e => {
+  const favBtn = (e.target as HTMLElement).closest('[data-fav]') as HTMLElement | null;
+  if (favBtn) {
+    const card = favBtn.closest<HTMLElement>('.g-card');
+    if (card) toggleFav(card);
+    return;
+  }
   const card = (e.target as HTMLElement).closest('.g-card') as HTMLElement | null;
   if (card) navGame(card);
 });
