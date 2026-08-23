@@ -14,6 +14,12 @@ type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
 
 export const shadow = (): ShadowRoot | Document => (globalThis as any).shadow ?? document;
 
+export function mount<T extends Node>(node: T): T {
+  const root = shadow();
+  if (!(root instanceof Document)) return root.appendChild(node);
+  return (root.body ?? root.head ?? root.documentElement).appendChild(node);
+}
+
 export const getShadowRoot = (): ShadowRoot | null => {
   const root = shadow();
   return root instanceof ShadowRoot ? root : null;

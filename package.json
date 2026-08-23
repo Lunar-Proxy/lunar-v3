@@ -5,7 +5,7 @@
   "description": "",
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --env-file .env",
-    "build": "tsx server/plugins/syncGames.ts && astro telemetry disable && astro build && tsx server/plugins/publicRename.ts && tsx server/plugins/obfuscate.ts",
+    "build": "tsx server/plugins/syncGames.ts && astro telemetry disable && astro build && tsx server/plugins/renameChunks.ts && tsx server/plugins/obfuscate.ts",
     "format": "prettier --write .",
     "start": "tsx --env-file=.env index.ts"
   },
@@ -36,13 +36,15 @@
     "sharp": "^0.35.3"
   },
   "devDependencies": {
+    "@nightnetwork/apocalypse": "git+https://github.com/Night-N3twork/Apocalypse.git",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.1.2",
     "astro": "^7.1.4",
+    "esbuild": "^0.28.1",
     "javascript-obfuscator": "^5.5.0",
-    "playwright": "1.62.1",
     "prettier": "^3.9.6",
     "tailwindcss": "^4.3.3",
+    "ts-morph": "^24.0.0",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2",
     "vite": "^8.1.5",

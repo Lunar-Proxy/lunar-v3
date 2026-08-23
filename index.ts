@@ -162,8 +162,11 @@ await app.register(fastifyMiddie);
 const staticFileOptions: FastifyStaticOptions = {
   decorateReply: true,
   setHeaders(reply: FastifyReply, filePath: string) {
+    const normalized = filePath.replace(/\\/g, '/');
     if (/\.(html?|astro)$/i.test(filePath)) {
       reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else if (/\/(v1\/engine\/|sw\.js$)/.test(normalized)) {
+      reply.header('Cache-Control', 'no-cache');
     } else {
       const hashed = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i.test(
         filePath,
@@ -196,6 +199,7 @@ app.use((req: any, res: any, next: any) => {
   }
 
   const chunks: Buffer[] = [];
+  let headWritten = false;
   let statusCode = 200;
   let responseHeaders: Record<string, string> = {};
   const origWriteHead = res.writeHead.bind(res);
@@ -203,6 +207,7 @@ app.use((req: any, res: any, next: any) => {
   const origEnd = res.end.bind(res);
 
   res.writeHead = (status: number, statusText?: any, hdrs?: any) => {
+    headWritten = true;
     statusCode = status;
     if (typeof statusText === 'object' && statusText !== null) {
       responseHeaders = { ...statusText };
@@ -226,6 +231,14 @@ app.use((req: any, res: any, next: any) => {
     const contentType = (responseHeaders['content-type'] ||
       responseHeaders['Content-Type'] ||
       '') as string;
+
+    if (!headWritten) statusCode = res.statusCode;
+
+    if (statusCode === 204 || statusCode === 304 || req.method === 'HEAD') {
+      origWriteHead(statusCode, responseHeaders);
+      origEnd();
+      return;
+    }
 
     if (!contentType.startsWith('text/html')) {
       origWriteHead(statusCode, responseHeaders);

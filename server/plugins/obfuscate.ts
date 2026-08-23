@@ -5,6 +5,14 @@ import JavaScriptObfuscator from 'javascript-obfuscator';
 
 const distClient = path.resolve('dist/client');
 
+let enginePaths = ['v1/engine'];
+try {
+  const manifest = JSON.parse(
+    fsSync.readFileSync(path.resolve('dist/.paths.json'), 'utf8'),
+  ) as { engine?: string };
+  if (manifest.engine) enginePaths.push(manifest.engine);
+} catch {}
+
 async function listFiles(dir: string): Promise<string[]> {
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -20,31 +28,7 @@ async function listFiles(dir: string): Promise<string[]> {
   }
 }
 
-// files at or under this size get the full app tier; bigger ones get a fast
-// light tier so nothing ships unobfuscated (e.g. the ~2MB scramjet chunk).
 const MAX_APP_SIZE = 400_000;
-const ALIAS = 'veildens';
-
-function stripScramjet(code: string): string {
-  return code
-    .replaceAll('SCRAMJET', ALIAS.toUpperCase())
-    .replaceAll('Scramjet', ALIAS[0].toUpperCase() + ALIAS.slice(1))
-    .replaceAll('scramjet', ALIAS);
-}
-
-function stripScramjetBinary(buf: Buffer): Buffer | null {
-  const src = Buffer.from('scramjet', 'utf8');
-  const dst = Buffer.from(ALIAS, 'utf8');
-  const out = Buffer.from(buf);
-  let idx = 0;
-  let changed = false;
-  while ((idx = out.indexOf(src, idx)) !== -1) {
-    dst.copy(out, idx);
-    idx += dst.length;
-    changed = true;
-  }
-  return changed ? out : null;
-}
 
 function fixRegex(code: string): string {
   return code.replace(
@@ -63,11 +47,8 @@ function isScript(filePath: string): boolean {
   return filePath.endsWith('.js') || filePath.endsWith('.mjs');
 }
 
-const reservedNamesAll = ['^\\$veildens', '^\\$veildens\\$', '^\\$veildensController$'];
-const reservedStringsAll = ['\\$veildens', 'veildensController', 'veildens\\$'];
-
-// Shared base so the output looks like ordinary minified production JS
-// (short identifiers, no debugProtection/selfDefending/unicode escapes).
+const reservedNamesAll = ['^\\$scramjet', '^\\$scramjet\\$', '^\\$scramjetController$'];
+const reservedStringsAll = ['\\$scramjet', 'scramjetController', 'scramjet\\$'];
 const base: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
   reservedNames: reservedNamesAll,
@@ -81,8 +62,6 @@ const base: JavaScriptObfuscator.ObfuscatorOptions = {
   unicodeEscapeSequence: false,
 };
 
-// Engine (scramjet core/controller): moderate control-flow flattening, no
-// string array (keeps the proxy transport fast and compact).
 const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -94,7 +73,6 @@ const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// App chunks + sw: full treatment but tuned to read as normal minified code.
 const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -118,11 +96,6 @@ const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: true,
 };
 
-// Big vendor/proxy chunks (> MAX_APP_SIZE): these are single bundled modules
-// (e.g. libcurl-transport ships one ~2MB file), so Rollup can't split them via
-// manualChunks. Give them a fast-but-real tier: mangled identifiers, number
-// scrambling and light control-flow flattening (cheap here because most of the
-// weight is inert base64 wasm data, not code).
 const bigOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -134,10 +107,6 @@ const bigOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// The app's URL codec is serialized via .toString() and injected into every
-// proxied page, so its chunk must stay self-contained: no string array, no
-// control-flow flattening, no object-key transforms (all of those introduce
-// references to module-scope helpers that don't exist in the page scope).
 const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: false,
@@ -148,8 +117,6 @@ const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// The hex codec's decode is the only code in the bundle that matches
-// 1-or-2-char groups, so this regex literal reliably identifies the chunk.
 function isCodecScript(code: string): boolean {
   return code.includes('/.{1,2}/g');
 }
@@ -158,7 +125,7 @@ function pickOpts(
   filePath: string,
   code: string,
 ): { opts: JavaScriptObfuscator.ObfuscatorOptions; tier: string } {
-  if (filePath.includes('v1/engine')) return { opts: engineOpts, tier: 'engine' };
+  if (enginePaths.some(p => filePath.includes(p))) return { opts: engineOpts, tier: 'engine' };
   if (isCodecScript(code)) return { opts: codecOpts, tier: 'codec' };
   let size = 0;
   try {
@@ -172,29 +139,6 @@ async function main() {
   const allFiles = (await listFiles(distClient)).filter(
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
   );
-
-  const stripTasks = allFiles.map(async filePath => {
-    if (filePath.endsWith('.wasm')) {
-      const buf = await fs.readFile(filePath);
-      const patched = stripScramjetBinary(buf);
-      if (patched) {
-        await fs.writeFile(filePath, patched);
-        return true;
-      }
-      return false;
-    }
-    const code = await fs.readFile(filePath, 'utf8');
-    const patched = stripScramjet(code);
-    if (patched !== code) {
-      await fs.writeFile(filePath, patched, 'utf8');
-      return true;
-    }
-    return false;
-  });
-
-  const stripResults = await Promise.all(stripTasks);
-  const stripped = stripResults.filter(Boolean).length;
-  console.log(`[obfuscate] stripped scramjet from ${stripped} files`);
 
   const files = allFiles.filter(isScript);
 
