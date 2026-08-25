@@ -278,29 +278,24 @@ const CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgba(10, 10, 14, 0.6);
-  backdrop-filter: blur(8px);
+  padding: 16px;
+  background: rgba(10, 10, 14, 0.45);
   animation: st-fade-in 0.12s ease;
 }
 @keyframes st-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes st-rise-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.99); }
-  to { opacity: 1; transform: none; }
-}
 .st-panel {
-  width: min(980px, 96vw);
-  height: min(720px, 92vh);
+  width: min(1140px, 96vw);
+  height: min(820px, 92vh);
   display: flex;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--color-bg-surface, #26233a);
   border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 8%);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
-  animation: st-rise-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  animation: st-fade-in 0.14s ease;
 }
 .st-sidebar {
   width: 232px;
@@ -345,6 +340,46 @@ const CSS = `
   height: 16px;
   display: block;
   flex-shrink: 0;
+}
+.st-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: 0 16px 12px 24px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--color-bg-default, #191724);
+  border: 1px solid color-mix(in srgb, var(--color-bg-hover, #2a273f), white 10%);
+  transition: border-color 0.15s;
+}
+.st-search:focus-within {
+  border-color: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 40%);
+}
+.st-search-ico, .st-search-ico svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-subtle, #6e6a86);
+  flex-shrink: 0;
+}
+.st-search-inp {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-default, #e0def4);
+  font-size: 13px;
+}
+.st-search-inp::placeholder {
+  color: var(--color-text-subtle, #6e6a86);
+}
+.st-no-results {
+  padding: 64px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-muted, #908caa);
 }
 .st-nav {
   flex: 1;
@@ -499,8 +534,7 @@ const CSS = `
 .st-dd.open .st-dd-btn,
 .st-inp:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--color-iris, #c4a7e7), transparent 40%);
-  box-shadow: 0 0 0 3px rgba(196, 167, 231, 0.14);
+  border-color: var(--color-text-muted, #908caa);
 }
 .st-dd-ico,
 .st-dd-ico svg {
@@ -658,7 +692,6 @@ const CSS = `
   height: 14px;
   border-radius: 50%;
   background: var(--color-iris, #c4a7e7);
-  box-shadow: 0 0 0 4px rgba(196, 167, 231, 0.18);
 }
 .st-range input[type="range"]::-moz-range-thumb {
   width: 14px;
@@ -666,7 +699,6 @@ const CSS = `
   border: none;
   border-radius: 50%;
   background: var(--color-iris, #c4a7e7);
-  box-shadow: 0 0 0 4px rgba(196, 167, 231, 0.18);
 }
 .st-rv {
   min-width: 42px;
@@ -963,7 +995,7 @@ async function build() {
     <section class="st-section" data-section="advanced">
       <div class="st-section-title">Advanced &amp; Backup</div>
       <div class="st-section-copy">Network controls, full-site backup, and settings reset.</div>
-      <div class="st-group">
+      <div class="st-group" data-search-terms="proxy websocket network connection">
         <div class="st-group-title">WISP server</div>
         <div class="st-r">
           <div>
@@ -977,7 +1009,7 @@ async function build() {
           </div>
         </div>
       </div>
-      <div class="st-group">
+      <div class="st-group" data-search-terms="export import restore json download upload transfer">
         <div class="st-group-title">Backup contents</div>
         <div class="st-data-grid">
           <div class="st-data-pill"><strong>Settings</strong><span>All values from LunarDB Settings</span></div>
@@ -1039,6 +1071,7 @@ async function build() {
 
   let rafId = 0;
   let scrollLock = 0;
+  let searchActive = false;
   const setActiveNav = (id: string) => {
     navBtns.forEach(btn => btn.classList.toggle('on', btn.dataset.navTo === id));
   };
@@ -1055,7 +1088,7 @@ async function build() {
   const updateScrollSpy = () => {
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(() => {
-      if (performance.now() < scrollLock) return;
+      if (searchActive || performance.now() < scrollLock) return;
       const max = scrollEl.scrollHeight - scrollEl.clientHeight;
       const y = scrollEl.scrollTop;
       const appearanceTop = sectionTop('appearance');
@@ -1076,6 +1109,66 @@ async function build() {
 
   wire(overlayEl);
   replaceIcons?.(overlayEl);
+
+  const searchInput = overlayEl.querySelector<HTMLInputElement>('#st-search-input');
+  const allSections = Array.from(overlayEl.querySelectorAll<HTMLElement>('.st-section'));
+  let noResultsEl: HTMLElement | null = null;
+
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    noResultsEl?.remove();
+    noResultsEl = null;
+
+    if (!q) {
+      searchActive = false;
+      overlayEl!.querySelectorAll<HTMLElement>('.st-section, .st-group, .st-r').forEach(el => {
+        el.style.display = '';
+      });
+      navBtns.forEach(btn => (btn.style.display = ''));
+      updateScrollSpy();
+      return;
+    }
+
+    searchActive = true;
+    let anyMatch = false;
+
+    allSections.forEach(sec => {
+      let sectionHasMatch = false;
+      sec.querySelectorAll<HTMLElement>('.st-group').forEach(group => {
+        const groupTitle = group.querySelector('.st-group-title')?.textContent?.toLowerCase() || '';
+        const groupTerms = (group.dataset.searchTerms || '').toLowerCase();
+        const groupLevelMatch = groupTitle.includes(q) || groupTerms.includes(q);
+        const rows = Array.from(group.querySelectorAll<HTMLElement>('.st-r'));
+        let groupHasMatch = groupLevelMatch;
+
+        rows.forEach(row => {
+          const label = row.querySelector('.st-rl')?.textContent?.toLowerCase() || '';
+          const desc = row.querySelector('.st-rd')?.textContent?.toLowerCase() || '';
+          const rowMatch = groupLevelMatch || label.includes(q) || desc.includes(q);
+          row.style.display = rowMatch ? '' : 'none';
+          if (rowMatch) groupHasMatch = true;
+        });
+
+        group.style.display = groupHasMatch ? '' : 'none';
+        if (groupHasMatch) sectionHasMatch = true;
+      });
+
+      sec.style.display = sectionHasMatch ? '' : 'none';
+      const navBtn = Array.from(navBtns).find(btn => btn.dataset.navTo === sec.dataset.section);
+      if (navBtn) navBtn.style.display = sectionHasMatch ? '' : 'none';
+      if (sectionHasMatch) anyMatch = true;
+    });
+
+    setActiveNav('');
+    scrollEl.scrollTop = 0;
+
+    if (!anyMatch) {
+      noResultsEl = document.createElement('div');
+      noResultsEl.className = 'st-no-results';
+      noResultsEl.textContent = `No settings match "${searchInput.value.trim()}".`;
+      scrollEl.appendChild(noResultsEl);
+    }
+  });
 
   overlayEl.querySelector('#st-wisp-save')?.addEventListener('click', async () => {
     const inp = overlayEl!.querySelector<HTMLInputElement>('#st-wisp');
