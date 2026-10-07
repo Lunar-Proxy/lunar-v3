@@ -1038,13 +1038,6 @@ async function build() {
           </div>
           <button class="st-btn st-btn-d" id="st-reset-all">Reset settings</button>
         </div>
-        <div class="st-r">
-          <div>
-            <div class="st-rl">Wipe all data</div>
-            <div class="st-rd">Erase everything Lunar stored in this browser — settings, bookmarks, extensions, games, music, caches, cookies, and service workers. The page reloads afterwards.</div>
-          </div>
-          <button class="st-btn st-btn-d" id="st-wipe-all">Wipe all data</button>
-        </div>
       </div>
     </section>
   `;
@@ -1228,14 +1221,6 @@ async function build() {
     }
   });
 
-  overlayEl.querySelector('#st-wipe-all')?.addEventListener('click', async () => {
-    if (!confirm('Wipe ALL Lunar data from this browser? This cannot be undone.')) return;
-    const { wipeAllStorage } = await import('./wipe');
-    setTransferStatus('Wiping all local data…', 'warn');
-    await wipeAllStorage();
-    location.href = '/';
-  });
-
   overlayEl.addEventListener('click', e => {
     if (!(e.target as HTMLElement).closest('.st-dd')) closeAllDropdowns(overlayEl!);
   });
@@ -1354,13 +1339,9 @@ function applyPanic(key: string, url: string) {
   }
   if (key) {
     panicHandler = (e: KeyboardEvent) => {
-      if (e.key !== key) return;
-     // before L would not be able to be typed
-      const target = ((e.composedPath?.()[0] as HTMLElement | undefined) ??
-        (e.target as HTMLElement | null)) as HTMLElement | null;
-      if (target?.isContentEditable) return;
-      if (target?.matches?.('input,textarea,[contenteditable]')) return;
-      window.location.replace(url || DEFAULT_PANIC_URL);
+      if (e.key === key && !(e.target as HTMLElement)?.matches?.('input,textarea,[contenteditable]')) {
+        window.location.replace(url || DEFAULT_PANIC_URL);
+      }
     };
     document.addEventListener('keydown', panicHandler);
   }

@@ -14,46 +14,29 @@ const defaults: Record<string, string> = {
   wisp: `wss://${randomNumbers()}.nightwisp.me.cdn.cloudflare.net/wisp/`,
 };
 
-const DB_PREFIX = '_apoc_';
-const DB_ALPHABET = 'kmnprstuvwxyz234';
-function opaqueName(logical: string): string {
-  const bytes = new TextEncoder().encode(logical);
-  let num = 0n;
-  for (const b of bytes) num = (num << 8n) | BigInt(b);
-  const base = BigInt(DB_ALPHABET.length);
-  let encoded = '';
-  while (num > 0n) {
-    encoded = DB_ALPHABET[Number(num % base)] + encoded;
-    num /= base;
-  }
-  return DB_PREFIX + encoded;
-}
-
-const DB = opaqueName('LunarDB');
-
 const store = localForage.createInstance({
-  name: DB,
-  storeName: opaqueName('Settings'),
+  name: 'LunarDB',
+  storeName: 'Settings',
 });
 
 const extensions = localForage.createInstance({
-  name: DB,
-  storeName: opaqueName('Extensions'),
+  name: 'LunarDB',
+  storeName: 'Extensions',
 });
 
 const bookmarks = localForage.createInstance({
-  name: DB,
-  storeName: opaqueName('Bookmarks'),
+  name: 'LunarDB',
+  storeName: 'Bookmarks',
 });
 
 const games = localForage.createInstance({
-  name: DB,
-  storeName: opaqueName('Games'),
+  name: 'LunarDB',
+  storeName: 'Games',
 });
 
 const musicPlayer = localForage.createInstance({
-  name: DB,
-  storeName: opaqueName('MusicPlayer'),
+  name: 'LunarDB',
+  storeName: 'MusicPlayer',
   description: 'Music player state (queue, liked, playback settings)',
 });
 

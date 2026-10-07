@@ -72,8 +72,3 @@ interface Window {
   replaceIcons: ((scope?: ParentNode) => void) | undefined;
   $scramjetController: ScramjetControllerGlobal;
 }
-
-declare module 'virtual:apocalypse-runtime' {
-  export function installAllBypasses(opts?: Record<string, unknown>): () => void;
-  export function installScramjetSurfaceGuards(opts?: Record<string, unknown>): () => void;
-}

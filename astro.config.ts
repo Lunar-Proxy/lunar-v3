@@ -7,10 +7,8 @@ import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import playformCompress from '@playform/compress';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
-import { chunkFileNames, clientChunksDir } from './server/plugins/chunk';
+import { chunkFileNames } from './server/plugins/chunk';
 import { wispServer } from './server/plugins/wisp';
-import { apocalypseProtoObfuscator } from './server/plugins/morph';
-import { apocalypseRemotePlugin, apocalypseRuntimeFallback } from './server/plugins/apocalypse';
 import { normalizePath } from 'vite';
 import { findProvider } from './server/index/cloud';
 
@@ -115,22 +113,6 @@ const viteConfig = {
     }),
     wispServer(),
     chunkFileNames(),
-    ...(process.env.NODE_ENV === 'production'
-      ? [
-          apocalypseRemotePlugin({
-            seed: process.env.BUILD_SEED || commitHash || 'lunar',
-            repository: process.env.APOCALYPSE_REPOSITORY,
-            revision: process.env.APOCALYPSE_REVISION,
-            features: {
-              forbiddenStringReplacement: true,
-              filenameRandomization: true,
-            },
-          }),
-          apocalypseProtoObfuscator(commitHash || 'lunar'),
-        ]
-      : []),
-    apocalypseRuntimeFallback(),
-    clientChunksDir(),
   ],
 };
 

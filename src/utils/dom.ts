@@ -1,9 +1,3 @@
-import { installAllBypasses } from 'virtual:apocalypse-runtime';
-
-try {
-  installAllBypasses();
-} catch {}
-
 let lucideIcons: Record<string, any> | null = null;
 const iconTemplates = new Map<string, SVGSVGElement>();
 const copiedHostStyleText = new Set<string>();
