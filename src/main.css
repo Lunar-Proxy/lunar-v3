@@ -5,10 +5,12 @@
   --color-bg-overlay: #1f1d2e;
   --color-bg-surface: #26233a;
   --color-bg-hover: #2a273f;
+  --color-bg-active: #3b3754;
   --color-text-default: #e0def4;
   --color-text-muted: #908caa;
   --color-text-subtle: #6e6a86;
 
+  --color-blue: #89b4fa;
   --color-iris: #c4a7e7;
   --color-foam: #9ccfd8;
   --color-pine: #31748f;

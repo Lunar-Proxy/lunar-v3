@@ -7,7 +7,7 @@ function ensureSeparators(bar: HTMLElement) {
     const sep = document.createElement('div');
     sep.className = 'separator';
     sep.style.cssText =
-      'width:1px;height:18px;flex-shrink:0;margin:0 8px;background:rgba(166,173,200,0.3);pointer-events:none;transition:opacity 140ms ease;align-self:center;';
+      'width:1px;height:18px;flex-shrink:0;margin:0 4px;background:transparent;pointer-events:none;transition:opacity 140ms ease;align-self:center;';
     bar.insertBefore(sep, buttons[i]);
   }
 }

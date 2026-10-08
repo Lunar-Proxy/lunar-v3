@@ -29,7 +29,7 @@ async function probeExtension(logoUrl: string, buf: Buffer): Promise<string> {
   if (meta.format === 'png') return '.png';
   if (meta.format === 'jpeg') return '.jpg';
   if (meta.format === 'webp') return '.webp';
-  if (meta.format === 'avif' || meta.format === 'heif') return '.avif';
+  if (meta.format === 'heif') return '.avif';
   return path.extname(new URL(logoUrl).pathname) || '.png';
 }
 

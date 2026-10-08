@@ -39,8 +39,6 @@ export const GET: APIRoute = async () => {
           ...MOODS.map(([_, q]) => dc.searchTracksMood(q, 12)),
         ]);
 
-        const genreSections: any[] = [];
-
         const result: any = {
           trending: trending.status === 'fulfilled' ? trending.value : [],
           topTracks: topTracks.status === 'fulfilled' ? topTracks.value : [],

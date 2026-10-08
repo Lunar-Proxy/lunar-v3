@@ -1,7 +1,3 @@
-import configAPI from './config/config';
-import { wrapper } from './backend';
-
-const store = configAPI.games;
 const PAGE_SIZE = 100;
 
 const search = document.getElementById('search') as HTMLInputElement | null;
@@ -13,12 +9,16 @@ const favsBtn = document.getElementById('favs');
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const noResults = document.getElementById('no-results');
+const pager = document.getElementById('pager');
 const pgPrev = document.getElementById('pg-prev') as HTMLButtonElement | null;
 const pgNext = document.getElementById('pg-next') as HTMLButtonElement | null;
 const pgInfo = document.getElementById('pg-info');
 
 const all: any[] = (window as any).__gameData || [];
 const cache = new Map<number, HTMLElement>();
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+const lower: string[] = all.map(g => (g.name || '').toLowerCase());
+const slugs: string[] = all.map(g => slug(g.name || ''));
 
 document.querySelectorAll<HTMLElement>('.g-card').forEach(el => {
   const idx = parseInt(el.dataset.idx || '', 10);
@@ -45,8 +45,6 @@ function persistFavs() {
     localStorage.setItem(FAV_KEY, JSON.stringify([...favSet]));
   } catch {}
 }
-
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
 
 const esc = (s: string) =>
   String(s)
@@ -97,26 +95,21 @@ function recentSlugs(): Set<string> {
   return out;
 }
 
+// `all` arrives sorted A-Z, so index order is already ascending.
 function ordered(): number[] {
   const q = query();
   const rec = recentOnly ? recentSlugs() : null;
   const items: number[] = [];
   for (let i = 0; i < all.length; i++) {
-    const name = all[i].name || '';
-    if (q && !name.toLowerCase().includes(q)) continue;
-    if (rec && !rec.has(slug(name))) continue;
-    if (favsOnly && !favSet.has(slug(name))) continue;
+    if (q && !lower[i].includes(q)) continue;
+    if (rec && !rec.has(slugs[i])) continue;
+    if (favsOnly && !favSet.has(slugs[i])) continue;
     items.push(i);
   }
-  items.sort((a, b) => {
-    const na = all[a].name || '';
-    const nb = all[b].name || '';
-    return azAsc ? na.localeCompare(nb) : nb.localeCompare(na);
-  });
-  return items;
+  return azAsc ? items : items.reverse();
 }
 
-function apply() {
+function apply(initial = false, animate = true) {
   if (!grid) return;
   const items = ordered();
   const total = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
@@ -124,14 +117,18 @@ function apply() {
   const start = page * PAGE_SIZE;
   const slice = items.slice(start, start + PAGE_SIZE);
 
-  grid.innerHTML = '';
-  let pos = 0;
-  for (const idx of slice) {
-    const card = getCard(idx);
-    card.style.animationDelay = Math.min(pos * 14, 320) + 'ms';
-    syncFav(card);
-    grid.appendChild(card);
-    pos++;
+  if (initial) {
+    grid.querySelectorAll<HTMLElement>('.g-card').forEach(syncFav);
+  } else {
+    const frag = document.createDocumentFragment();
+    slice.forEach((idx, pos) => {
+      const card = getCard(idx);
+      card.style.animation = animate ? '' : 'none';
+      card.style.animationDelay = Math.min(pos * 14, 320) + 'ms';
+      syncFav(card);
+      frag.appendChild(card);
+    });
+    grid.replaceChildren(frag);
   }
 
   if (empty) empty.style.display = recentOnly && items.length === 0 ? 'block' : 'none';
@@ -144,6 +141,7 @@ function apply() {
         ? 'No recently played games yet.'
         : 'No games match your search.';
   }
+  if (pager) pager.style.display = total > 1 ? 'flex' : 'none';
   if (pgPrev) pgPrev.disabled = page === 0;
   if (pgNext) pgNext.disabled = page >= total - 1;
   if (pgInfo) pgInfo.textContent = page + 1 + ' / ' + total;
@@ -163,7 +161,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
     e.preventDefault();
     search?.focus();
-  } else if (e.key === 'Escape' && active === search) {
+  } else if (e.key === 'Escape' && search && active === search) {
     search.blur();
     if (search.value) {
       search.value = '';
@@ -208,8 +206,8 @@ function toggleFav(card: HTMLElement) {
     btn.classList.add('pop');
     window.setTimeout(() => btn.classList.remove('pop'), 400);
   }
-  if (favsOnly) page = 0;
-  if (favsOnly && !favSet.has(s)) apply();
+  // Only the favorites view changes when you unfavorite; keep the current page.
+  if (favsOnly && !favSet.has(s)) apply(false, false);
 }
 
 favsBtn?.addEventListener('click', () => {
@@ -228,24 +226,10 @@ function gotoPage(delta: number) {
 pgPrev?.addEventListener('click', () => gotoPage(-1));
 pgNext?.addEventListener('click', () => gotoPage(1));
 
-function trackRecent(name: string, s: string) {
-  try {
-    const data = JSON.parse(localStorage.getItem('rec') || '{}');
-    data[s] = Date.now();
-    localStorage.setItem('rec', JSON.stringify(data));
-  } catch {}
-}
-
 function navGame(card: HTMLElement) {
-  const idx = card.dataset.idx;
-  if (idx == null) return;
-  const game = all[parseInt(idx)];
-  if (!game) return;
-  const name = card.dataset.name || '';
   const s = card.dataset.slug || '';
-  if (name && s) trackRecent(name, s);
-  sessionStorage.setItem('calc', JSON.stringify(game));
-  window.location.href = '/calculator';
+  if (!s) return;
+  window.location.href = '/calculator?g=' + encodeURIComponent(s);
 }
 
 random?.addEventListener('click', () => {
@@ -269,96 +253,4 @@ grid?.addEventListener('click', e => {
   if (card) navGame(card);
 });
 
-apply();
-
-const stored = sessionStorage.getItem('calc');
-if (stored) {
-  sessionStorage.removeItem('calc');
-  let game: { name: string; url: string; icon: string; desc: string };
-  try {
-    game = JSON.parse(stored);
-  } catch {
-    game = { name: '', url: '', icon: '', desc: '' };
-  }
-
-  const embed = document.querySelector('[data-c-embed]') as HTMLIFrameElement | null;
-  const btnFullscreen = document.querySelector<HTMLElement>('[data-c-fullscreen]');
-  const btnCopy = document.querySelector<HTMLElement>('[data-c-copy]');
-  const playedEl = document.querySelector<HTMLElement>('[data-c-time]');
-  const visitEl = document.querySelector<HTMLElement>('[data-c-visits]');
-  const nameEl = document.querySelector<HTMLElement>('[data-c-name]');
-  const descEl = document.querySelector<HTMLElement>('[data-c-desc]');
-  const iconEl = document.querySelector('[data-c-icon]') as HTMLImageElement | null;
-
-  if (nameEl) nameEl.textContent = game.name;
-  if (descEl) {
-    descEl.textContent = game.desc;
-    descEl.style.display = game.desc ? '' : 'none';
-  }
-  if (iconEl) iconEl.src = game.icon;
-
-  (async () => {
-    if (embed && game.url) {
-      try {
-        await wrapper.init();
-        const controller = wrapper.instance;
-        if (controller) {
-          const frame = controller.createFrame(embed);
-          frame.go(game.url);
-        } else {
-          embed.src = game.url;
-        }
-      } catch {
-        embed.src = game.url;
-      }
-    }
-
-    let allStats: Record<string, { visits: number; time: number }> = {};
-    try {
-      allStats = (await store.getItem('stats')) || {};
-    } catch {}
-    const cur = allStats[game.name] || { visits: 0, time: 0 };
-    cur.visits += 1;
-    allStats[game.name] = cur;
-    const start = Date.now();
-    if (visitEl) visitEl.textContent = String(cur.visits);
-
-    const persist = () => {
-      const mins = (Date.now() - start) / 60000;
-      allStats[game.name] = {
-        visits: cur.visits,
-        time: Math.round((cur.time + mins) * 10) / 10,
-      };
-      store.setItem('stats', allStats).catch(() => {});
-    };
-    window.addEventListener('pagehide', persist);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') persist();
-    });
-    setInterval(() => {
-      const mins = (Date.now() - start) / 60000;
-      const t = Math.floor(cur.time + mins);
-      if (playedEl && playedEl.textContent !== t + 'm') playedEl.textContent = t + 'm';
-    }, 10000);
-  })();
-
-  if (btnFullscreen && embed) {
-    btnFullscreen.addEventListener('click', () => {
-      const anyEl = embed as any;
-      if (embed.requestFullscreen) embed.requestFullscreen();
-      else if (anyEl.webkitRequestFullscreen) anyEl.webkitRequestFullscreen();
-      else if (anyEl.msRequestFullscreen) anyEl.msRequestFullscreen();
-    });
-  }
-
-  if (btnCopy) {
-    const copyLabel = btnCopy.querySelector('[data-c-copy-label]');
-    btnCopy.addEventListener('click', () => {
-      navigator.clipboard.writeText(game.url).catch(() => {});
-      if (copyLabel) copyLabel.textContent = 'Copied!';
-      setTimeout(() => {
-        if (copyLabel) copyLabel.textContent = 'Copy Link';
-      }, 1500);
-    });
-  }
-}
+apply(true);

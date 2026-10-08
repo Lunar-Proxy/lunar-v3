@@ -9,31 +9,24 @@ const items: Record<string, { url: string; match: (u: string) => boolean }> = {
   settings: { url: '/st', match: u => u === '/st' },
 };
 
-const tooltips: Record<string, string> = {
-  home: 'Home',
-  games: 'Games',
-  music: 'Music',
-  settings: 'Settings',
-};
-
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
 const tooltipEl = document.createElement('span');
 tooltipEl.style.cssText = [
   'position:fixed',
   'padding:6px 10px',
-  'border-radius:8px',
-  'background:#26233a',
-  'color:#e0def4',
+  'border-radius:6px',
+  'background:var(--color-bg-surface)',
+  'color:var(--color-text-default)',
   'font-size:12px',
-  'font-weight:600',
+  'font-weight:500',
   'white-space:nowrap',
   'pointer-events:none',
   'opacity:0',
-  'transform:translateY(-2px)',
-  'transition:opacity 0.15s ease,transform 0.18s ease',
+  'transform:translateY(-50%)',
+  'transition:opacity 0.12s ease',
   'z-index:99999',
-  'border:1px solid rgba(255,255,255,0.06)',
+  'border:1px solid var(--color-bg-hover)',
   'box-shadow:0 10px 30px rgba(0,0,0,0.35)',
 ].join(';');
 shadow().appendChild(tooltipEl);
@@ -41,20 +34,44 @@ shadow().appendChild(tooltipEl);
 const s = document.createElement('style');
 s.textContent = `
 [data-sidebar] {
-  transition: color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+  transition: color 0.12s, background-color 0.12s;
 }
 [data-sidebar]:hover {
-  color: #fff !important;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-default) !important;
+  background: var(--color-bg-hover);
 }
-[data-sidebar]:active {
-  transform: scale(0.94);
+[data-sidebar][data-active="true"] {
+  color: var(--color-text-default) !important;
+  background: var(--color-bg-active);
 }
-[data-sidebar][data-active="true"]:hover {
-  filter: brightness(1.15);
+#sidebar [data-sidebar="home"] {
+  color: var(--color-blue) !important;
 }
 `;
 shadow().appendChild(s);
+
+const root = shadow();
+root.addEventListener('mouseover', e => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
+  if (tooltipTimer) clearTimeout(tooltipTimer);
+  if (!el) {
+    tooltipEl.style.opacity = '0';
+    return;
+  }
+  tooltipTimer = setTimeout(() => {
+    const r = el.getBoundingClientRect();
+    const below = el.dataset.tipPos === 'bottom';
+    tooltipEl.textContent = el.dataset.tip!;
+    tooltipEl.style.left = below ? `${r.left + r.width / 2}px` : `${r.right + 10}px`;
+    tooltipEl.style.top = below ? `${r.bottom + 16}px` : `${r.top + r.height / 2}px`;
+    tooltipEl.style.transform = below ? 'translateX(-50%)' : 'translateY(-50%)';
+    tooltipEl.style.opacity = '1';
+  }, 140);
+});
+root.addEventListener('mouseleave', () => {
+  if (tooltipTimer) clearTimeout(tooltipTimer);
+  tooltipEl.style.opacity = '0';
+});
 
 const sidebar = shadow().querySelector<HTMLElement>('#sidebar');
 if (sidebar) {
@@ -63,31 +80,6 @@ if (sidebar) {
   sidebar.querySelectorAll<HTMLButtonElement>('[data-sidebar]').forEach(btn => {
     const key = btn.dataset.sidebar!;
     btns.set(key, btn);
-
-    btn.addEventListener('mouseenter', () => {
-      if (tooltipTimer) clearTimeout(tooltipTimer);
-      tooltipTimer = setTimeout(() => {
-        const rect = btn.getBoundingClientRect();
-        tooltipEl.textContent = tooltips[key] ?? key;
-        tooltipEl.style.left = `${rect.right + 10}px`;
-        tooltipEl.style.top = `${rect.top + rect.height / 2}px`;
-        tooltipEl.style.transform = 'translateY(-50%) translateX(-4px)';
-        tooltipEl.style.opacity = '0';
-        requestAnimationFrame(() => {
-          tooltipEl.style.opacity = '1';
-          tooltipEl.style.transform = 'translateY(-50%) translateX(0)';
-        });
-      }, 140);
-    });
-
-    btn.addEventListener('mouseleave', () => {
-      if (tooltipTimer) {
-        clearTimeout(tooltipTimer);
-        tooltipTimer = null;
-      }
-      tooltipEl.style.opacity = '0';
-      tooltipEl.style.transform = 'translateY(-50%) translateX(-4px)';
-    });
 
     btn.addEventListener('click', () => {
       if (key === 'settings') {
@@ -109,24 +101,6 @@ if (sidebar) {
       if (!item) return;
       const active = url ? item.match(url) : false;
       btn.dataset.active = String(active);
-      btn.classList.toggle('text-text-default', active);
-      btn.style.color = active ? '#c4a7e7' : '';
-      let bar = btn.querySelector<HTMLElement>('.sb-bar');
-      if (active && !bar) {
-        bar = document.createElement('span');
-        bar.className = 'sb-bar';
-        bar.style.cssText =
-          'position:absolute;left:-5px;top:50%;width:2px;height:18px;border-radius:0 999px 999px 0;background:#c4a7e7;pointer-events:none;opacity:0;transform:translateY(-50%) scaleY(0.4);transition:opacity 0.15s,transform 0.2s ease;';
-        btn.appendChild(bar);
-        requestAnimationFrame(() => {
-          bar!.style.opacity = '1';
-          bar!.style.transform = 'translateY(-50%) scaleY(1)';
-        });
-      } else if (!active && bar) {
-        bar.style.opacity = '0';
-        bar.style.transform = 'translateY(-50%) scaleY(0.4)';
-        setTimeout(() => bar?.remove(), 180);
-      }
     });
   }
 

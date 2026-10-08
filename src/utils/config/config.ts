@@ -156,7 +156,7 @@ export async function migrateLegacyMusicDb(): Promise<void> {
       }
     }
 
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>(resolve => {
       const del = indexedDB.deleteDatabase(LEGACY_MUSIC_DB);
       del.onsuccess = () => resolve();
       del.onerror = () => resolve();
@@ -222,6 +222,7 @@ const configAPI: ConfigAPI = {
     await setup();
   },
 
+  store,
   extensions,
   bookmarks,
   games,

@@ -1,6 +1,8 @@
 import { transport, iconEndpoint, icons, store, jobs, findTab, replaceIcons } from './state';
 
 const reqs = new Map<number, number>();
+const origins = new Map<number, string>();
+const spinTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
 function isCurrent(id: number, req: number): boolean {
   return reqs.get(id) === req;
@@ -15,33 +17,56 @@ function applyIcon(id: number, html: string) {
 export function spinner(id: number, on: boolean) {
   const b = findTab(id);
   if (!b) return;
+  if (on && b.dataset.loading === 'true') return;
   b.dataset.loading = String(on);
   const html = on
-    ? `<svg data-lucide="loader-2" style="animation:tab-spin 700ms linear infinite"></svg>`
+    ? `<svg data-lucide="loader-2"></svg>`
     : icons.get(id)
-      ? `<img data-tab-favicon src="${icons.get(id)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
       : `<svg data-lucide="globe"></svg>`;
   applyIcon(id, html);
+  const img = b.querySelector<HTMLImageElement>('[data-tab-favicon]');
+  if (img) {
+    img.addEventListener(
+      'error',
+      () => {
+        icons.delete(id);
+        spinner(id, false);
+      },
+      { once: true },
+    );
+  }
   replaceIcons?.(b);
 }
 
 export function spinnerTimeout(id: number) {
   spinner(id, true);
-  setTimeout(() => {
-    if (findTab(id)?.dataset.loading === 'true') spinner(id, false);
-  }, 5000);
+  clearTimeout(spinTimers.get(id));
+  spinTimers.set(
+    id,
+    setTimeout(() => {
+      spinTimers.delete(id);
+      if (findTab(id)?.dataset.loading === 'true') spinner(id, false);
+    }, 5000),
+  );
 }
 
 export async function fetchIcon(id: number, pageUrl: string) {
   const req = (reqs.get(id) ?? 0) + 1;
   reqs.set(id, req);
 
+  // Icon fetches never end the loading spinner; the page load does.
+  // While loading, spinner(id, false) will pick up the icon once it arrives.
   const done = () => {
-    if (isCurrent(id, req)) spinner(id, false);
+    if (isCurrent(id, req) && findTab(id)?.dataset.loading !== 'true') spinner(id, false);
   };
 
   try {
     const origin = new URL(pageUrl).origin;
+    if (origins.get(id) !== origin) {
+      origins.set(id, origin);
+      icons.delete(id);
+    }
     const hit = store.get(origin);
 
     if (hit) {

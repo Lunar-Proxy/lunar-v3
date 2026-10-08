@@ -66,11 +66,58 @@ export const emit = (id: number, url: string) => {
   refreshCbs.forEach(cb => cb(id, url));
 };
 
+// Some sites call history.pushState/replaceState(…, undefined) or similar. The proxy then
+// reports the literal string "undefined" resolved against the page (e.g. duckduckgo.com/undefined).
+// That isn't a real navigation, so keep the URL we already have.
+function isBogusNavigation(url: unknown): boolean {
+  if (typeof url !== 'string' || !url) return true;
+  try {
+    const last = new URL(url).pathname.split('/').filter(Boolean).at(-1);
+    return last === 'undefined' || last === 'null';
+  } catch {
+    return false;
+  }
+}
+
 export function createWatcher(id: number): any {
   let plugin: any = null;
 
-  getUrlWatcherPlugin().then(Cls => {
-    plugin = new Cls((url: string) => {
+  getUrlWatcherPlugin().then(Base => {
+    // Scramjet turns history.pushState/replaceState(state, title, undefined) into the URL
+    // "undefined" (e.g. duckduckgo.com/undefined). Pass the page's current URL instead so the
+    // call keeps the history entry where it is.
+    class Watcher extends Base {
+      constructor(onUrl: (url: string) => void) {
+        super(onUrl);
+      }
+
+      install(ctx: any) {
+        super.install(ctx);
+        this.tap(ctx.hooks.init.post, (page: any) => {
+          const proto = page.window.History?.prototype;
+          if (!proto) return;
+          for (const method of ['pushState', 'replaceState'] as const) {
+            const native = proto[method];
+            proto[method] = function (
+              this: History,
+              state: unknown,
+              title: string,
+              url?: string | URL | null,
+            ) {
+              return native.call(
+                this,
+                state,
+                title,
+                url === undefined ? page.client.url.href : url,
+              );
+            };
+          }
+        });
+      }
+    }
+
+    plugin = new Watcher((url: string) => {
+      if (isBogusNavigation(url)) return;
       urls.set(id, url);
       const display = tryDecodeURI(url) ?? url;
       if (display && !display.startsWith('about:')) {

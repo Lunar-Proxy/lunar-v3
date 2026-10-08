@@ -46,8 +46,6 @@ export function resetSuggestionsCache() {
   suggestionsEnabled = null;
 }
 let clicking = false;
-let muted = false;
-let editing = false;
 let suppress = false;
 let debounce: ReturnType<typeof setTimeout>;
 let abort: AbortController | null = null;
@@ -108,7 +106,7 @@ function items(): HTMLElement[] {
 function paint(input: HTMLInputElement): void {
   const idx = Number(input.dataset.idx ?? '-1');
   items().forEach((el, i) => {
-    el.style.background = i === idx ? '#2a273f' : 'transparent';
+    el.style.background = i === idx ? 'var(--color-bg-hover)' : 'transparent';
   });
 }
 
@@ -128,25 +126,24 @@ function hide(input: HTMLInputElement): void {
   input.dataset.idx = '-1';
 }
 
-function row(r: Row, i: number, navigate: boolean): string {
-  const radius = navigate ? 'border-radius:7px 7px 0 0;' : 'border-radius:4px;';
+function row(r: Row, i: number): string {
   return `
   <div
   class="row"
   data-i="${i}"
   data-url="${esc(r.url)}"
   data-value="${encodeURIComponent(r.value)}"
-  style="display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background 0.15s ease;margin:0 4px;${radius}"
+  style="display:flex;align-items:center;gap:10px;padding:7px 10px;margin:0 4px;border-radius:6px;cursor:pointer;"
   >
-  <i data-lucide="${esc(r.icon)}" style="width:18px;height:18px;color:#6e6a86;flex-shrink:0;"></i>
-  <span style="font-size:15px;color:#e0def4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;padding-right:8px;">
+  <i data-lucide="${esc(r.icon)}" style="width:16px;height:16px;color:var(--color-text-subtle);flex-shrink:0;"></i>
+  <span style="font-size:14px;color:var(--color-text-default);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">
   ${esc(r.text)}
   </span>
   </div>`;
 }
 
 function divider(): string {
-  return `  <div style="height:1px;background:#2a273f;margin:4px 0;"></div>`;
+  return `  <div style="height:1px;background:var(--color-bg-hover);margin:4px 8px;"></div>`;
 }
 
 function show(rows: Row[], input: HTMLInputElement): void {
@@ -159,18 +156,18 @@ function show(rows: Row[], input: HTMLInputElement): void {
   input.dataset.idx = '-1';
 
   const [nav, ...rest] = rows;
-  const parts: string[] = [row(nav, 0, true)];
+  const parts: string[] = [row(nav, 0)];
   let ri = 1;
 
   for (const r of rest) {
     if (r.section) {
       parts.push(divider());
       parts.push(
-        `<div style="font-size:11px;color:#6e6a86;padding:6px 14px 2px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">${esc(r.section)}</div>`,
+        `<div style="font-size:11px;color:var(--color-text-subtle);padding:4px 14px 2px;font-weight:500;">${esc(r.section)}</div>`,
       );
       continue;
     }
-    parts.push(row(r, ri++, false));
+    parts.push(row(r, ri++));
   }
 
   panel.innerHTML = parts.join('');
@@ -322,16 +319,15 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
 function updateMask(input: HTMLInputElement, wrap: HTMLElement): void {
   if (!mask) return;
 
-  const visible = input.dataset.host === '1' && !editing;
+  const visible = input.dataset.host === '1' && shadow().activeElement !== input;
   mask.style.display = visible ? 'flex' : 'none';
-  mask.style.opacity = visible ? '1' : '0';
   mask.style.paddingLeft = `${input.offsetLeft}px`;
   mask.style.paddingRight = `${Math.max(0, wrap.clientWidth - input.offsetLeft - input.clientWidth)}px`;
 
-  const color = visible ? 'transparent' : '#e0def4';
+  const color = visible ? 'transparent' : 'var(--color-text-default)';
   input.style.color = color;
   input.style.setProperty('-webkit-text-fill-color', color);
-  input.style.caretColor = '#e0def4';
+  input.style.caretColor = 'var(--color-text-default)';
 }
 
 function renderMask(input: HTMLInputElement, wrap: HTMLElement): void {
@@ -347,9 +343,9 @@ function renderMask(input: HTMLInputElement, wrap: HTMLElement): void {
 
   input.dataset.host = '1';
   mask.innerHTML =
-    `<span style="color:#6e6a86;">${esc(parts.a)}</span>` +
-    `<span style="color:#e0def4;">${esc(parts.h)}</span>` +
-    `<span style="color:#6e6a86;">${esc(parts.b)}</span>`;
+    `<span style="color:var(--color-text-subtle);">${esc(parts.a)}</span>` +
+    `<span style="color:var(--color-text-default);">${esc(parts.h)}</span>` +
+    `<span style="color:var(--color-text-subtle);">${esc(parts.b)}</span>`;
   updateMask(input, wrap);
 }
 
@@ -369,8 +365,6 @@ function resolveProto(input: string): string | null {
 
 async function go(url: string, input: HTMLInputElement): Promise<void> {
   suppress = true;
-  editing = false;
-  muted = true;
 
   abort?.abort();
   abort = null;
@@ -390,10 +384,10 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     display = tryDecodeURI(url) ?? url;
   }
   input.value = display;
+  hide(input);
+  input.blur();
   const wrap = input.parentElement as HTMLElement | null;
   if (wrap) renderMask(input, wrap);
-
-  hide(input);
 
   const id = tabs.getActiveId();
   if (id == null) return;
@@ -415,11 +409,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   }
   displayUrls.set(id, display);
 
-  requestAnimationFrame(() => {
-    input.blur();
-    (shadow().activeElement as HTMLElement)?.blur?.();
-    frame.focus();
-  });
+  frame.focus();
 
   setTimeout(() => {
     suppress = false;
@@ -464,7 +454,6 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
 
   if (id != null) displayUrls.set(id, currentUrl);
   input.value = display;
-  muted = false;
   renderMask(input, wrap);
 }
 
@@ -518,8 +507,6 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       if (clicking) return;
       if (suppress) return;
       if (!wrap.contains(document.activeElement)) {
-        editing = false;
-        muted = true;
         suppress = true;
         hide(input);
         sync(input, wrap, false);
@@ -537,15 +524,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       input.blur();
       return;
     }
-    muted = false;
-    editing = true;
-
-    input.style.color = '#e0def4';
-    input.style.setProperty('-webkit-text-fill-color', '#e0def4');
-    if (mask) {
-      mask.style.display = 'none';
-      mask.style.opacity = '0';
-    }
+    updateMask(input, wrap);
 
     const q = input.value.trim();
     if (q) void search(q);
@@ -560,7 +539,6 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
   input.addEventListener('keydown', async e => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      editing = false;
       suppress = true;
       hide(input);
       input.blur();
@@ -592,15 +570,18 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
         }
       }
 
-      const protoResolved = resolveProto(input.value);
-      void go(protoResolved ?? (await resolve(input.value)), input);
+      void navigate(input.value);
     }
   });
+
+  async function navigate(raw: string) {
+    await go(resolveProto(raw) ?? (await resolve(raw)), input);
+  }
+  (window as any).lunarGo = navigate;
 
   input.addEventListener('click', () => updateMask(input, wrap));
 
   wrap.addEventListener('mousedown', e => {
-    muted = false;
     const t = e.target as HTMLElement;
     if (t.closest('[data-bookmark]') || t === input) return;
     e.preventDefault();
@@ -614,9 +595,11 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 
   window.addEventListener('focus', onSync);
   document.addEventListener('visibilitychange', onSync);
-  shadow().querySelector('.tabs')?.addEventListener('click', () => setTimeout(onSyncForce, 0));
+  shadow()
+    .querySelector('.tabs')
+    ?.addEventListener('click', () => setTimeout(onSyncForce, 0));
   onUrl((_id, _url) => {
-    if (_id === tabs.getActiveId() && !editing) onSyncForce();
+    if (_id === tabs.getActiveId() && shadow().activeElement !== input) onSyncForce();
   });
 
   renderMask(input, wrap);
@@ -646,15 +629,14 @@ function boot(): void {
     'left:0',
     'right:0',
     'top:100%',
-    'margin-top:2px',
-    'background:#1f1d2e',
-    'border:1px solid #2a273f',
-    'border-radius:10px',
-    'box-shadow:0 8px 24px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.03)',
+    'margin-top:6px',
+    'background:var(--color-bg-overlay)',
+    'border:1px solid var(--color-bg-hover)',
+    'border-radius:12px',
+    'box-shadow:0 12px 32px rgba(0,0,0,0.45)',
     'z-index:100',
     'max-height:none',
-    'backdrop-filter:blur(8px)',
-    'padding:4px 0 6px',
+    'padding:4px 0',
   ].join(';');
 
   wrap.appendChild(panel);

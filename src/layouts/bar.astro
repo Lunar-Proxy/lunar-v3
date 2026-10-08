@@ -3,44 +3,37 @@ import BrowserMenu from './BrowserMenu.astro';
 ---
 
 <div
-  class="bg-bg-surface border-bg-overlay relative grid h-10 grid-cols-[112px_minmax(0,1fr)_42px] items-center gap-3 border-b pl-2 pr-[10px]"
+  class="bg-bg-surface border-bg-overlay relative grid h-10 grid-cols-[112px_minmax(0,1fr)_42px] items-center gap-3 border-b pr-[10px] pl-2"
 >
-  <div class="relative z-10 flex items-center justify-start gap-0.5">
+  <div class="relative z-10 flex items-center justify-start gap-1">
     <button
-      class="text-text-muted group hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-90"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100 active:scale-95"
       data-nav="back"
       aria-label="Back"
     >
-      <i
-        data-lucide="chevron-left"
-        class="h-5 w-5 transition-transform duration-200 ease-out group-hover:-translate-x-0.5 group-hover:scale-110"
-      ></i>
+      <i data-lucide="chevron-left" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-90"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100 active:scale-95"
       data-nav="forward"
       aria-label="Forward"
     >
-      <i
-        data-lucide="chevron-right"
-        class="h-5 w-5 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:scale-110"
-      ></i>
+      <i data-lucide="chevron-right" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group ml-1.5 hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-out active:scale-90"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100 active:scale-95"
       data-nav="reload"
       aria-label="Reload"
     >
       <i
         data-lucide="refresh-cw"
-        class="h-[18px] w-[18px] transition-transform duration-300 ease-out group-hover:rotate-180"
-      ></i>
+        class="h-[18px] w-[18px] transition-transform duration-300 ease-out group-hover:rotate-180"></i>
     </button>
   </div>
 
   <div class="flex min-w-0 justify-center">
     <div
-      class="url-bar bg-bg-overlay border-bg-hover focus-within:border-text-muted relative isolate z-20 flex h-9 w-full max-w-[900px] items-center rounded-xl border transition-colors duration-150"
+      class="url-bar bg-bg-overlay border-bg-hover hover:border-text-subtle relative isolate z-20 flex h-9 w-full max-w-[900px] items-center rounded-xl border"
     >
       <span
         class="text-text-muted pointer-events-none flex h-full w-8 items-center justify-center"
@@ -52,7 +45,7 @@ import BrowserMenu from './BrowserMenu.astro';
         <div
           id="host"
           class="text-text-default pointer-events-none absolute inset-0 hidden items-center text-[16px] select-none"
-          style="z-index: 0; opacity: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+          style="z-index: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
         >
         </div>
         <input
@@ -65,7 +58,7 @@ import BrowserMenu from './BrowserMenu.astro';
         />
       </div>
       <button
-        class="text-text-muted hover:bg-bg-hover hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-150 active:scale-95"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
         data-bookmark
         aria-label="Bookmark"
         title="Bookmark this tab"
@@ -75,10 +68,7 @@ import BrowserMenu from './BrowserMenu.astro';
     </div>
   </div>
 
-  <div
-    class="absolute top-0 right-0 z-10 flex h-full items-center justify-end gap-1"
-    style="right: 10px"
-  >
+  <div class="absolute top-0 right-0 z-10 flex h-full items-center justify-end gap-1" style="right: 10px">
     <BrowserMenu />
   </div>
 </div>

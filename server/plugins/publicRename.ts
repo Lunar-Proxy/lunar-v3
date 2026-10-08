@@ -110,8 +110,6 @@ async function renameFiles(renameMap: Map<string, string>) {
   await Promise.all(tasks);
 }
 
-const entry2Path = path.join(distServer, 'entry2.mjs');
-
 async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
   const files = (await listFiles(rootDir)).filter(filePath => {
     const ext = path.extname(filePath);

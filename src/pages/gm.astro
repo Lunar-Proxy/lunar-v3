@@ -4,7 +4,20 @@ import Icons from '../layouts/lucide.astro';
 import { readFileSync } from 'node:fs';
 
 const games = JSON.parse(readFileSync('public/a/list.json', 'utf-8'));
-const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
+const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+
+// The list has the same game from several sources. The launcher resolves by slug and always
+// picks the first match, so extra copies can't be opened anyway; they only show up as dupes
+// and make a favorite light up on every copy. Keep one entry per slug.
+const seen = new Set<string>();
+const sorted = [...games.gms]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .filter(g => {
+    const s = slugOf(g.name);
+    if (seen.has(s)) return false;
+    seen.add(s);
+    return true;
+  });
 ---
 
 <!doctype html>
@@ -12,7 +25,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Games · Math</title>
+    <title>Games</title>
     <style is:global>
       html,
       body {
@@ -122,7 +135,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         border: none;
         border-radius: 9999px;
         background: rgba(0, 0, 0, 0.55);
-        color: #fff;
+        color: var(--color-text-default);
         cursor: pointer;
         opacity: 0;
         transform: scale(0.8);
@@ -145,11 +158,11 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
       .g-fav.active {
         opacity: 1;
         transform: scale(1);
-        color: #f38ba8;
+        color: var(--color-iris);
         background: rgba(0, 0, 0, 0.65);
       }
       .g-fav.active svg {
-        fill: #f38ba8;
+        fill: var(--color-iris);
       }
       @keyframes g-heart-pop {
         0% {
@@ -229,7 +242,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
         padding: 6px 8px;
         font-size: 12px;
         font-weight: 500;
-        color: #fff;
+        color: var(--color-text-default);
         opacity: 0;
         transition: opacity 0.18s;
         overflow: hidden;
@@ -286,7 +299,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
       <div id="grid" class="g-grid">
         {
           sorted.slice(0, 100).map((g, idx) => {
-            const slug = g.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const slug = slugOf(g.name);
             return (
               <div class="g-card" data-name={g.name} data-slug={slug} data-idx={idx}>
                 <div class="g-card-bg">
@@ -304,9 +317,7 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   >
-                    <path
-                      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
-                    ></path>
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                   </svg>
                 </button>
               </div>
@@ -314,12 +325,17 @@ const sorted = [...games.gms].sort((a, b) => a.name.localeCompare(b.name));
           })
         }
       </div>
-      <div id="pager" style="display:flex;align-items:center;justify-content:space-between;margin-top:18px;">
-        <button id="pg-prev" class="g-btn">
+      <div
+        id="pager"
+        style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--color-bg-hover);"
+      >
+        <button id="pg-prev" class="g-btn g-btn-ghost" style="width:84px;justify-content:center;">
           <i data-lucide="chevron-left" style="width:13px;height:13px;"></i> Prev
         </button>
-        <span id="pg-info" style="font-size:12px;color:var(--color-text-subtle);">1 / 1</span>
-        <button id="pg-next" class="g-btn">
+        <span id="pg-info" style="font-size:12px;color:var(--color-text-subtle);min-width:50px;text-align:center;"
+          >1 / 1</span
+        >
+        <button id="pg-next" class="g-btn g-btn-ghost" style="width:84px;justify-content:center;">
           Next <i data-lucide="chevron-right" style="width:13px;height:13px;"></i>
         </button>
       </div>

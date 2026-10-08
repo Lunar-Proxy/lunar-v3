@@ -71,29 +71,16 @@ export function initBrowserMenu(options: {
     else hideBrowserMenu();
   });
 
-  browserMenu?.addEventListener('click', (e: Event) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-browser-menu]');
-    if (!item) return;
-    e.stopPropagation();
-    const action = item.dataset.browserMenu;
+  function zoomBy(delta: number) {
+    const id = currentId();
+    if (id == null) return;
+    zoomByTab.set(id, Math.min(200, Math.max(50, (zoomByTab.get(id) ?? 100) + delta)));
+    applyBrowserZoom();
+  }
 
-    if (action === 'zoom-out') {
-      const id = currentId();
-      if (id != null) {
-        zoomByTab.set(id, Math.max(50, (zoomByTab.get(id) ?? 100) - 10));
-        applyBrowserZoom();
-      }
-      return;
-    }
-
-    if (action === 'zoom-in') {
-      const id = currentId();
-      if (id != null) {
-        zoomByTab.set(id, Math.min(200, (zoomByTab.get(id) ?? 100) + 10));
-        applyBrowserZoom();
-      }
-      return;
-    }
+  function run(action: string) {
+    if (action === 'zoom-out') return zoomBy(-10);
+    if (action === 'zoom-in') return zoomBy(10);
 
     hideBrowserMenu();
 
@@ -106,16 +93,14 @@ export function initBrowserMenu(options: {
     } else if (action === 'refresh') {
       options.reload?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     } else if (action === 'fullscreen') {
-      const frame = activeFrame();
-      const target = frame ?? document.documentElement;
+      const target = activeFrame() ?? document.documentElement;
       if (document.fullscreenElement) void document.exitFullscreen();
       else void target.requestFullscreen();
     } else if (action === 'bookmark') {
       options.bookmarkBtn?.click();
       setTimeout(updateBookmarkLabel, 0);
     } else if (action === 'devtools') {
-      const frame = activeFrame();
-      const targetWindow = frame?.contentWindow ?? window;
+      const targetWindow = activeFrame()?.contentWindow ?? window;
       if (!(targetWindow as any).eruda) {
         const script = targetWindow.document.createElement('script');
         script.src = 'https://eruda.liriliri.io/eruda.js';
@@ -127,7 +112,36 @@ export function initBrowserMenu(options: {
     } else if (action === 'settings') {
       options.openSettings();
     }
+  }
+
+  browserMenu?.addEventListener('click', (e: Event) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-browser-menu]');
+    if (!item) return;
+    e.stopPropagation();
+    run(item.dataset.browserMenu!);
   });
+
+  const SHORTCUTS: Record<string, string> = {
+    t: 'new-tab',
+    ArrowLeft: 'back',
+    ArrowRight: 'forward',
+    r: 'refresh',
+    f: 'fullscreen',
+    d: 'bookmark',
+    i: 'devtools',
+    ',': 'settings',
+    '=': 'zoom-in',
+    '-': 'zoom-out',
+  };
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') return hideBrowserMenu();
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    const action = SHORTCUTS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!action) return;
+    e.preventDefault();
+    run(action);
+  }
 
   document.addEventListener('click', (e: Event) => {
     if (!browserMenu || browserMenu.classList.contains('hidden')) return;
@@ -135,31 +149,32 @@ export function initBrowserMenu(options: {
     hideBrowserMenu();
   });
 
-  document.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape') hideBrowserMenu();
-  });
+  document.addEventListener('keydown', onKeydown);
 
   window.addEventListener('blur', () => {
     if (!browserMenu || browserMenu.classList.contains('hidden')) return;
     hideBrowserMenu();
   });
 
-  shadow().querySelectorAll('iframe').forEach(frame => {
-    frame.addEventListener('load', () => {
-      try {
-        frame.contentWindow?.addEventListener('pointerdown', hideBrowserMenu);
-        frame.contentWindow?.addEventListener('focus', hideBrowserMenu);
-      } catch {}
-      const id = Number(frame.dataset.id);
-      const zoom = zoomByTab.get(id);
-      if (zoom != null && zoom !== 100) {
+  shadow()
+    .querySelectorAll('iframe')
+    .forEach(frame => {
+      frame.addEventListener('load', () => {
         try {
-          const root = frame.contentDocument?.documentElement;
-          if (root) root.style.zoom = `${zoom}%`;
+          frame.contentWindow?.addEventListener('pointerdown', hideBrowserMenu);
+          frame.contentWindow?.addEventListener('focus', hideBrowserMenu);
+          frame.contentWindow?.addEventListener('keydown', onKeydown);
         } catch {}
-      }
+        const id = Number(frame.dataset.id);
+        const zoom = zoomByTab.get(id);
+        if (zoom != null && zoom !== 100) {
+          try {
+            const root = frame.contentDocument?.documentElement;
+            if (root) root.style.zoom = `${zoom}%`;
+          } catch {}
+        }
+      });
     });
-  });
 
   shadow().addEventListener('click', e => {
     if ((e.target as Element | null)?.closest('button[data-id]')) {

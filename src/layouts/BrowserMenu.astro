@@ -1,6 +1,6 @@
 <div class="relative">
   <button
-    class="text-text-muted hover:bg-bg-hover hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
+    class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
     data-action="menu"
     aria-label="Menu"
   >
@@ -41,9 +41,11 @@
       <div class="browser-menu-zoom">
         <i data-lucide="zoom-in"></i>
         <span>Zoom</span>
-        <button type="button" data-browser-menu="zoom-out">−</button>
-        <strong id="browser-zoom-label">100%</strong>
-        <button type="button" data-browser-menu="zoom-in">+</button>
+        <div class="browser-menu-zoom-ctl">
+          <button type="button" data-browser-menu="zoom-out" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+          <strong id="browser-zoom-label">100%</strong>
+          <button type="button" data-browser-menu="zoom-in" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+        </div>
       </div>
       <button class="browser-menu-item" data-browser-menu="fullscreen"
         ><i data-lucide="maximize"></i><span>Full screen</span></button
@@ -75,20 +77,21 @@
   .browser-menu-separator {
     height: 1px;
     margin: 4px 8px;
-    background: rgba(166, 173, 200, 0.18);
+    background: var(--color-bg-hover);
   }
 
   .browser-menu-item,
   .browser-menu-zoom {
     display: grid;
-    grid-template-columns: 18px 1fr;
+    grid-template-columns: 18px 1fr auto;
+    column-gap: 9px;
     align-items: center;
     justify-items: start;
     width: 100%;
     min-height: 32px;
     padding: 0 9px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 6px;
     background: transparent;
     color: var(--color-text-muted);
     font-size: 13px;
@@ -101,7 +104,7 @@
   }
 
   .browser-menu-item:hover {
-    background: var(--color-bg-hover);
+    background: var(--color-bg-active);
     color: var(--color-text-default);
   }
 
@@ -117,19 +120,14 @@
     stroke-width: 2;
   }
 
-  .browser-menu-item span,
-  .browser-menu-zoom span {
-    padding-left: 9px;
+  .browser-menu-zoom {
+    padding-right: 2px;
   }
 
-  .browser-menu-zoom {
+  .browser-menu-zoom-ctl {
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-
-  .browser-menu-zoom span {
-    flex: 1;
+    gap: 2px;
   }
 
   .browser-menu-zoom button {
@@ -139,21 +137,25 @@
     width: 24px;
     height: 24px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 999px;
     background: transparent;
     color: var(--color-text-default);
-    font-size: 14px;
     transition:
       background-color 150ms,
       transform 120ms;
   }
 
   .browser-menu-zoom button:hover {
-    background: var(--color-bg-hover);
+    background: var(--color-bg-active);
   }
 
   .browser-menu-zoom button:active {
     transform: scale(0.96);
+  }
+
+  .browser-menu-zoom button :global(svg) {
+    width: 14px;
+    height: 14px;
   }
 
   .browser-menu-zoom strong {

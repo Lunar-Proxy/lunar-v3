@@ -2,38 +2,44 @@
   id="sidebar"
   role="navigation"
   aria-label="Sidebar"
-  class="bg-bg-overlay border-bg-hover relative w-[44px] shrink-0 border-r"
+  class="bg-bg-overlay border-bg-hover flex w-[44px] shrink-0 flex-col items-center border-r py-2"
 >
   <button
     data-sidebar="home"
+    data-tip="Home"
     aria-label="Home"
-    class="text-text-muted absolute top-1.5 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
+    class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md"
   >
     <span data-lucide="moon" class="h-5 w-5"></span>
   </button>
 
-  <div class="absolute top-[51%] left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
+  <div class="bg-bg-hover my-2 h-px w-5"></div>
+
+  <div class="flex flex-col items-center gap-1">
     <button
       data-sidebar="games"
+      data-tip="Games"
       aria-label="Games"
-      class="text-text-muted relative flex h-8 w-8 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
+      class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md"
     >
-      <span data-lucide="gamepad-2" class="h-5 w-5"></span>
+      <span data-lucide="gamepad-2" class="h-[18px] w-[18px]"></span>
     </button>
     <button
       data-sidebar="music"
+      data-tip="Music"
       aria-label="Music"
-      class="text-text-muted relative flex h-8 w-8 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
+      class="text-text-muted flex h-8 w-8 items-center justify-center rounded-md"
     >
-      <span data-lucide="music" class="h-5 w-5"></span>
+      <span data-lucide="music" class="h-[18px] w-[18px]"></span>
     </button>
   </div>
 
   <button
     data-sidebar="settings"
+    data-tip="Settings"
     aria-label="Settings"
-    class="text-text-muted absolute bottom-3 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-md transition-[opacity,background-color] duration-150"
+    class="text-text-muted mt-auto flex h-8 w-8 items-center justify-center rounded-md"
   >
-    <span data-lucide="settings-2" class="h-5 w-5"></span>
+    <span data-lucide="settings-2" class="h-[18px] w-[18px]"></span>
   </button>
 </div>

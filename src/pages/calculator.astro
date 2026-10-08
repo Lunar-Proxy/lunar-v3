@@ -1,6 +1,13 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
+import { readFileSync } from 'node:fs';
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+
+const games = JSON.parse(readFileSync('public/a/list.json', 'utf-8'));
+const wanted = Astro.url.searchParams.get('g') || '';
+const game = games.gms.find((g: { name: string }) => slug(g.name) === wanted) ?? null;
 ---
 
 <!doctype html>
@@ -149,47 +156,66 @@ import Icons from '../layouts/lucide.astro';
         </a>
       </div>
 
-      <div class="c-header" style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
-        <img data-c-icon src="" alt="" class="c-icon" />
-        <div style="min-width:0;flex:1;">
-          <h1
-            data-c-name
-            style="font-size:24px;font-weight:700;color:var(--color-text-default);margin:0;line-height:1.2;"
-          >
-            Loading...
-          </h1>
-          <p
-            data-c-desc
-            style="font-size:14px;color:var(--color-text-subtle);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
-          >
-          </p>
-        </div>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <div class="c-stat">
-            <span data-c-time class="c-stat-val">0m</span>
-            <span class="c-stat-lbl">Time</span>
-          </div>
-          <div class="c-stat">
-            <span data-c-visits class="c-stat-val">0</span>
-            <span class="c-stat-lbl">Visits</span>
-          </div>
-        </div>
-      </div>
+      {
+        game ? (
+          <Fragment>
+            <div class="c-header" style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+              <img data-c-icon src={game.icon} alt="" class="c-icon" />
+              <div style="min-width:0;flex:1;">
+                <h1
+                  data-c-name
+                  style="font-size:24px;font-weight:700;color:var(--color-text-default);margin:0;line-height:1.2;"
+                >
+                  {game.name}
+                </h1>
+                <p
+                  data-c-desc
+                  style={`font-size:14px;color:var(--color-text-subtle);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:${game.desc ? '' : 'none'};`}
+                >
+                  {game.desc}
+                </p>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <div class="c-stat">
+                  <span data-c-time class="c-stat-val">0m</span>
+                  <span class="c-stat-lbl">Time</span>
+                </div>
+                <div class="c-stat">
+                  <span data-c-visits class="c-stat-val">0</span>
+                  <span class="c-stat-lbl">Visits</span>
+                </div>
+              </div>
+            </div>
 
-      <iframe data-c-embed class="c-embed" allowfullscreen></iframe>
+            <iframe data-c-embed class="c-embed" allowfullscreen></iframe>
 
-      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;">
-        <button data-c-copy class="c-ctrl">
-          <i data-lucide="link"></i>
-          <span data-c-copy-label>Copy Link</span>
-        </button>
-        <button data-c-fullscreen class="c-ctrl">
-          <i data-lucide="maximize"></i> Fullscreen
-        </button>
-      </div>
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;">
+              <button data-c-copy class="c-ctrl">
+                <i data-lucide="link"></i>
+                <span data-c-copy-label>Copy Link</span>
+              </button>
+              <button data-c-fullscreen class="c-ctrl">
+                <i data-lucide="maximize"></i> Fullscreen
+              </button>
+            </div>
+            <script set:html={`window.__gameData = ${JSON.stringify(game)}`} />
+          </Fragment>
+        ) : (
+          <div style="text-align:center;padding:64px 0;color:var(--color-text-subtle);">
+            <i
+              data-lucide="gamepad-2"
+              style="width:32px;height:32px;margin:0 auto 10px;display:block;"
+            ></i>
+            <p style="font-size:14px;margin-bottom:14px;">Game not found.</p>
+            <a href="/gm" class="c-ctrl" style="display:inline-flex;">
+              <i data-lucide="chevron-left"></i> Back to Games
+            </a>
+          </div>
+        )
+      }
     </div>
 
     <Icons />
-    <script src="../utils/games"></script>
+    {game && <script src="../utils/launcher"></script>}
   </body>
 </html>

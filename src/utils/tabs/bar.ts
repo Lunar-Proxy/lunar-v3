@@ -13,7 +13,7 @@ import {
   emit,
   replaceIcons,
 } from './state';
-import { INTERNAL_PROTOS, INTERNAL_LABELS, type InternalRoute } from './types';
+import { INTERNAL_PROTOS } from './types';
 import { spinner, fetchIcon } from './favicon';
 import { currentUrl, visit } from './navigation';
 import configAPI from '../config/config';
@@ -167,6 +167,13 @@ function moveHistory(direction: -1 | 1) {
       return;
     }
 
+    const frameObj = scramFrames.get(id);
+    if (frameObj) {
+      if (direction === -1) frameObj.back();
+      else frameObj.forward();
+      return;
+    }
+
     void visit(id, iframe, targetUrl).catch(() => {
       pendingHistoryMove.delete(id);
       syncNavButtons();
@@ -218,7 +225,7 @@ initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
 
 const bmStyle = document.createElement('style');
 bmStyle.textContent =
-  '[data-bookmark].bm-filled { color: #c4a7e7 } [data-bookmark].bm-filled svg path { fill: #c4a7e7; stroke: #c4a7e7; }';
+  '[data-bookmark].bm-filled { color: var(--color-iris) } [data-bookmark].bm-filled svg path { fill: var(--color-iris); stroke: var(--color-iris); }';
 shadow().appendChild(bmStyle);
 
 function urlsMatch(a: string, b: string): boolean {
@@ -328,96 +335,64 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
 });
 
 const favoritesBar = shadow().querySelector('#favorites-bar') as HTMLElement | null;
-const favoritesBarRow = shadow().querySelector('#favorites-bar-row') as HTMLElement | null;
 
-const FAVORITE_DEFAULTS: { title: string; url: string; icon: string }[] = [
-  { title: 'Games', url: 'lunar://gm', icon: 'gamepad-2' },
-  { title: 'Music', url: 'lunar://music', icon: 'music' },
-];
+type Favorite = { title: string; url: string; icon: string };
 
-function isFavoriteDefault(url: string) {
-  return FAVORITE_DEFAULTS.some(d => d.url === url);
-}
+// Built-in shortcuts live in the sidebar, so they never show as favorites.
+const HIDDEN_FAVORITES = new Set(['lunar://gm', 'lunar://music']);
 
-function favoriteLucideName(name: string): string {
-  const lucide = (window as any).lucide as { icons?: Record<string, unknown> } | undefined;
-  if (!lucide?.icons || !name) return 'globe';
-  const key = name.replace(/(^|-)(\w)/g, (_m, _p, c: string) => c.toUpperCase());
-  return key in lucide.icons ? name : 'globe';
-}
+const readFavorites = async () => (await configAPI.bookmarks.getItem<Favorite[]>('list')) || [];
 
-function lucideIconHtml(name: string): string {
-  const fallback = `<i data-lucide="${favoriteLucideName(name)}" class="h-4 w-4 flex-shrink-0"></i>`;
-  const lucide = (window as any).lucide as { icons?: Record<string, unknown> } | undefined;
-  if (!lucide?.icons) return fallback;
-  const key = name.replace(/(^|-)(\w)/g, (_m, _p, c: string) => c.toUpperCase());
-  const node = (lucide.icons as Record<string, any>)[key];
-  if (!node) return fallback;
-  const render = (n: any): string => {
-    if (Array.isArray(n)) {
-      if (typeof n[0] === 'string') {
-        const [tag, attrs, children] = n;
-        const a = Object.entries((attrs as any) || {})
-          .map(([k, v]) => ` ${k}="${String(v).replace(/"/g, '&quot;')}"`)
-          .join('');
-        const kids = children
-          ? Array.isArray(children)
-            ? render(children)
-            : String(children)
-          : '';
-        return `<${tag}${a}>${kids}</${tag}>`;
-      }
-      return (n as any[]).map(render).join('');
-    }
-    return '';
-  };
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 flex-shrink-0">${render(node)}</svg>`;
-}
-
-function favoriteIconHtml(icon: string): string {
+function favoriteIcon(icon: string): HTMLElement {
   if (icon.startsWith('data:') || icon.startsWith('blob:')) {
-    return `<img src="${icon}" alt="" class="h-4 w-4 flex-shrink-0 rounded-sm" />`;
+    const img = document.createElement('img');
+    img.src = icon;
+    img.alt = '';
+    img.className = 'h-4 w-4 flex-shrink-0 rounded-sm';
+    return img;
   }
-  if (icon.startsWith('<svg')) return icon;
-  return lucideIconHtml(icon);
+  const i = document.createElement('i');
+  i.dataset.lucide = icon || 'globe';
+  i.className = 'h-4 w-4 flex-shrink-0';
+  return i;
 }
 
 function favoriteGo(url: string) {
-  const input = shadow().querySelector('.url-field') as HTMLInputElement | null;
-  if (!input) return;
-  input.value = url;
-  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  (window as any).lunarGo?.(url);
 }
 
 let favoritesVersion = 0;
 
-function makeFavChip(bm: { title: string; url: string; icon: string }) {
+function makeFavChip(bm: Favorite) {
   const chip = document.createElement('button');
   chip.type = 'button';
+  chip.title = bm.title;
   chip.className =
-    'group relative flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-[12px] font-medium text-text-muted transition-colors duration-150 hover:bg-bg-hover hover:text-text-default';
-  chip.innerHTML = `
-    ${favoriteIconHtml(bm.icon)}
-    <span class="max-w-[120px] truncate select-none">${bm.title}</span>
-    <button
-      data-fav-delete
-      class="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-text-subtle opacity-0 transition-[opacity,background-color,color] duration-150 group-hover:opacity-100 hover:bg-bg-hover hover:text-text-default"
-      aria-label="Delete favorite"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-    </button>`;
-  chip.addEventListener('click', e => {
-    if ((e.target as Element).closest('[data-fav-delete]')) return;
-    favoriteGo(bm.url);
-  });
-  const del = chip.querySelector<HTMLButtonElement>('[data-fav-delete]');
-  del?.addEventListener('click', async e => {
-    e.stopPropagation();
-    const stored =
-      (await configAPI.bookmarks.getItem<{ title: string; url: string; icon: string }[]>('list')) ||
-      [];
-    const updated = stored.filter(b => b.url !== bm.url);
-    await configAPI.bookmarks.setItem('list', updated);
+    'group text-text-muted hover:bg-bg-hover hover:text-text-default flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md pr-1.5 pl-2.5 text-[12px] font-medium transition-colors duration-100';
+
+  const label = document.createElement('span');
+  label.className = 'max-w-[140px] truncate select-none';
+  label.textContent = bm.title;
+
+  const del = document.createElement('span');
+  del.setAttribute('role', 'button');
+  del.setAttribute('aria-label', 'Remove favorite');
+  del.className =
+    'text-text-subtle hover:bg-bg-active hover:text-text-default flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full opacity-0 transition-[opacity,background-color,color] duration-100 group-hover:opacity-100';
+  del.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+  chip.append(favoriteIcon(bm.icon), label, del);
+
+  chip.addEventListener('click', async e => {
+    if (!(e.target as Element).closest('[aria-label="Remove favorite"]')) {
+      favoriteGo(bm.url);
+      return;
+    }
+    await configAPI.bookmarks.setItem(
+      'list',
+      (await readFavorites()).filter(b => b.url !== bm.url),
+    );
     void renderFavorites();
     void updateBookmarkState();
   });
@@ -426,26 +401,23 @@ function makeFavChip(bm: { title: string; url: string; icon: string }) {
 
 async function renderFavorites() {
   if (!favoritesBar) return;
-  const requestVersion = ++favoritesVersion;
-  const list = ((await configAPI.bookmarks.getItem<{ title: string; url: string; icon: string }[]>('list')) || []).filter(
-    bm => !isFavoriteDefault(bm.url),
-  );
-  if (requestVersion !== favoritesVersion) return;
-  const hasFavorites = list.length > 0;
-  if (favoritesBarRow) favoritesBarRow.style.display = hasFavorites ? '' : 'none';
-  favoritesBar.innerHTML = '';
-  for (const bm of list) {
-    favoritesBar.appendChild(makeFavChip(bm));
-  }
+  const version = ++favoritesVersion;
+  const list = (await readFavorites()).filter(bm => !HIDDEN_FAVORITES.has(bm.url));
+  if (version !== favoritesVersion) return;
+  favoritesBar.replaceChildren(...list.map(makeFavChip));
   replaceIcons?.(favoritesBar);
   favoritesBar.scrollLeft = 0;
 }
 
-favoritesBar?.addEventListener('wheel', (e: WheelEvent) => {
-  if (!e.deltaY) return;
-  e.preventDefault();
-  favoritesBar.scrollLeft += e.deltaY;
-}, { passive: false });
+favoritesBar?.addEventListener(
+  'wheel',
+  (e: WheelEvent) => {
+    if (!e.deltaY) return;
+    e.preventDefault();
+    favoritesBar.scrollLeft += e.deltaY;
+  },
+  { passive: false },
+);
 
 void renderFavorites();
 

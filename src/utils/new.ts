@@ -8,22 +8,27 @@ interface Bookmark {
 }
 
 const defaults: Bookmark[] = [
-  { title: 'Games', url: 'lunar://gm', icon: 'gamepad-2' },
-  { title: 'Music', url: 'lunar://music', icon: 'music' },
+  { title: 'YouTube', url: 'https://www.youtube.com', icon: 'circle-play' },
+  { title: 'Reddit', url: 'https://www.reddit.com', icon: 'message-circle' },
+  { title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: 'book-open' },
+  { title: 'Google', url: 'https://www.google.com', icon: 'search' },
+  { title: 'GitHub', url: 'https://github.com', icon: 'code' },
 ];
 
 function go(url: string) {
-  const parentBody = (window.parent as any).document?.body as HTMLElement | undefined;
-  const shadowRoot = parentBody?.shadowRoot;
-  const barInput = shadowRoot?.querySelector('.url-field') as HTMLInputElement | null;
-  if (barInput) {
-    barInput.value = url;
-    barInput.focus();
-    barInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  }
+  (window.parent as any).lunarGo?.(url);
 }
 
 const iconMap: Record<string, string> = {
+  search:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  code: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>',
+  'circle-play':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></svg>',
+  'book-open':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>',
+  'message-circle':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>',
   'gamepad-2':
     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>',
   sparkles:
@@ -65,7 +70,6 @@ render(defaults);
 
 const input = document.getElementById('input') as HTMLInputElement | null;
 if (input) {
-  input.focus();
   input.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter') {
       const q = input.value.trim();

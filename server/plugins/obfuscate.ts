@@ -20,8 +20,6 @@ async function listFiles(dir: string): Promise<string[]> {
   }
 }
 
-// files at or under this size get the full app tier; bigger ones get a fast
-// light tier so nothing ships unobfuscated (e.g. the ~2MB scramjet chunk).
 const MAX_APP_SIZE = 400_000;
 const ALIAS = 'veildens';
 
@@ -66,8 +64,6 @@ function isScript(filePath: string): boolean {
 const reservedNamesAll = ['^\\$veildens', '^\\$veildens\\$', '^\\$veildensController$'];
 const reservedStringsAll = ['\\$veildens', 'veildensController', 'veildens\\$'];
 
-// Shared base so the output looks like ordinary minified production JS
-// (short identifiers, no debugProtection/selfDefending/unicode escapes).
 const base: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
   reservedNames: reservedNamesAll,
@@ -81,8 +77,6 @@ const base: JavaScriptObfuscator.ObfuscatorOptions = {
   unicodeEscapeSequence: false,
 };
 
-// Engine (scramjet core/controller): moderate control-flow flattening, no
-// string array (keeps the proxy transport fast and compact).
 const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -94,7 +88,6 @@ const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// App chunks + sw: full treatment but tuned to read as normal minified code.
 const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -118,11 +111,6 @@ const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: true,
 };
 
-// Big vendor/proxy chunks (> MAX_APP_SIZE): these are single bundled modules
-// (e.g. libcurl-transport ships one ~2MB file), so Rollup can't split them via
-// manualChunks. Give them a fast-but-real tier: mangled identifiers, number
-// scrambling and light control-flow flattening (cheap here because most of the
-// weight is inert base64 wasm data, not code).
 const bigOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
@@ -134,10 +122,6 @@ const bigOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// The app's URL codec is serialized via .toString() and injected into every
-// proxied page, so its chunk must stay self-contained: no string array, no
-// control-flow flattening, no object-key transforms (all of those introduce
-// references to module-scope helpers that don't exist in the page scope).
 const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: false,
@@ -148,8 +132,6 @@ const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   transformObjectKeys: false,
 };
 
-// The hex codec's decode is the only code in the bundle that matches
-// 1-or-2-char groups, so this regex literal reliably identifies the chunk.
 function isCodecScript(code: string): boolean {
   return code.includes('/.{1,2}/g');
 }

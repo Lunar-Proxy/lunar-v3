@@ -16,10 +16,10 @@ export function inject() {
   100% { transform: rotate(360deg); }
 }
 #tabs button[data-id] { position: relative; z-index: 0; }
-#tabs button[data-id] { width: 160px; min-width: 90px; height: 34px; flex-shrink: 0; }
+#tabs button[data-id] { width: 156px; min-width: 90px; height: 36px; flex-shrink: 0; }
 #tabs button[data-id][data-active="true"] { z-index: 1; }
-#tabs button[data-id][data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
-[data-tab-favicon] { width:18px; height:18px; object-fit:contain; flex-shrink:0; border-radius:2px; display:block; }
+.tab-btn[data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
+[data-tab-favicon] { width:16px; height:16px; object-fit:contain; flex-shrink:0; border-radius:2px; display:block; }
 
 .url-bar {
   position: relative;
@@ -37,12 +37,13 @@ export function inject() {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .tab-btn [data-close] {
+  border-radius: 9999px;
   background: transparent;
   color: var(--color-text-subtle);
   transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 .tab-btn [data-close]:hover {
-  background-color: rgba(108,112,134,0.35);
+  background-color: var(--color-bg-active);
   color: var(--color-text-default);
 }
 
@@ -50,17 +51,19 @@ export function inject() {
   opacity: 0 !important;
 }
 .tab-btn[data-active="true"] {
-  background-color: var(--color-bg-overlay) !important;
-  border-color: rgba(166, 173, 200, 0.75) !important;
+  background-color: var(--color-bg-surface) !important;
+  border-color: var(--color-bg-active) !important;
 }
 .tab-btn[data-active="true"]:hover {
-  background-color: var(--color-bg-overlay) !important;
+  background-color: var(--color-bg-surface) !important;
 }
 .tab-btn[data-active="false"] {
-  background-color: var(--color-bg-hover);
+  background-color: color-mix(in srgb, var(--color-bg-surface) 50%, var(--color-bg-overlay));
+  border-color: var(--color-bg-hover);
 }
 .tab-btn[data-active="false"]:hover {
-  background-color: var(--color-bg-surface);
+  background-color: var(--color-bg-hover);
+  border-color: var(--color-bg-active);
 }
 .tab-btn {
   line-height: 1;

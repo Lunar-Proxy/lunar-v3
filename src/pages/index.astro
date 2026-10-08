@@ -18,32 +18,32 @@ import Player from '../components/Player.astro';
 
     <style>
       :root {
-        --crust: #181926;
-        --mantle: #1e2030;
-        --base: #24273a;
-        --surface0: #363a4f;
-        --surface1: #494d64;
-        --surface2: #5b6078;
-        --overlay0: #6e738d;
-        --overlay1: #8087a2;
-        --overlay2: #939ab7;
-        --subtext0: #a5adcb;
-        --subtext1: #b8c0e0;
-        --text: #cad3f5;
-        --lavender: #b7bdf8;
-        --blue: #8aadf4;
-        --sapphire: #7dc4e4;
-        --sky: #91d7e3;
-        --teal: #8bd5ca;
-        --green: #a6da95;
-        --yellow: #eed49f;
-        --peach: #f5a97f;
-        --maroon: #ee99a0;
-        --red: #ed8796;
-        --mauve: #c6a0f6;
-        --pink: #f5bde6;
-        --flamingo: #f0c6c6;
-        --rosewater: #f4dbd6;
+        --crust: #191724;
+        --mantle: #191724;
+        --base: #1f1d2e;
+        --surface0: #26233a;
+        --surface1: #2a273f;
+        --surface2: #3b3754;
+        --overlay0: #6e6a86;
+        --overlay1: #6e6a86;
+        --overlay2: #908caa;
+        --subtext0: #908caa;
+        --subtext1: #cbc7e3;
+        --text: #e0def4;
+        --lavender: #c4a7e7;
+        --blue: #9ccfd8;
+        --sapphire: #31748f;
+        --sky: #9ccfd8;
+        --teal: #9ccfd8;
+        --green: #9ccfd8;
+        --yellow: #f6c177;
+        --peach: #f6c177;
+        --maroon: #eb6f92;
+        --red: #eb6f92;
+        --mauve: #c4a7e7;
+        --pink: #ebbcba;
+        --flamingo: #ebbcba;
+        --rosewater: #ebbcba;
       }
 
       *,
@@ -87,7 +87,7 @@ import Player from '../components/Player.astro';
         position: sticky;
         top: 0;
         z-index: 200;
-        background: rgba(30, 32, 48, 0.82);
+        background: rgba(31,29,46,0.82);
         backdrop-filter: blur(20px) saturate(1.4);
         border-bottom: 1px solid var(--surface0);
         padding: 0 clamp(1.25rem, 5vw, 4rem);
@@ -237,7 +237,7 @@ import Player from '../components/Player.astro';
       .btn-fill:hover {
         background: var(--lavender);
         transform: translateY(-2px);
-        box-shadow: 0 10px 28px rgba(198, 160, 246, 0.22);
+        box-shadow: 0 10px 28px rgba(196,167,231,0.22);
       }
 
       .btn-outline {
@@ -624,8 +624,8 @@ import Player from '../components/Player.astro';
       .ew-result {
         margin-top: 1.1rem;
         padding: 0.7rem 1rem;
-        background: rgba(166, 218, 149, 0.09);
-        border: 1px solid rgba(166, 218, 149, 0.22);
+        background: rgba(156,207,216,0.09);
+        border: 1px solid rgba(156,207,216,0.22);
         border-radius: 8px;
         font-size: 0.87rem;
         color: var(--green);
@@ -675,7 +675,7 @@ import Player from '../components/Player.astro';
       }
 
       .ftable tr:hover td {
-        background: rgba(54, 58, 79, 0.5);
+        background: rgba(38,35,58,0.5);
       }
 
       .ft-name {
@@ -736,19 +736,19 @@ import Player from '../components/Player.astro';
       }
 
       .d-easy {
-        background: rgba(166, 218, 149, 0.12);
+        background: rgba(156,207,216,0.12);
         color: var(--green);
       }
       .d-med {
-        background: rgba(238, 212, 159, 0.12);
+        background: rgba(246,193,119,0.12);
         color: var(--yellow);
       }
       .d-hard {
-        background: rgba(237, 135, 150, 0.12);
+        background: rgba(235,111,146,0.12);
         color: var(--red);
       }
       .d-ext {
-        background: rgba(198, 160, 246, 0.12);
+        background: rgba(196,167,231,0.12);
         color: var(--mauve);
       }
 
@@ -1275,38 +1275,38 @@ import Player from '../components/Player.astro';
                 <td class="ft-name">Quadratic Formula</td>
                 <td class="ft-expr">x = (−b ± √(b²−4ac)) / 2a</td>
                 <td class="ft-note">Discriminant Δ = b²−4ac determines number of roots</td>
-                <td><span class="ft-badge" style="background:rgba(198,160,246,.13);color:var(--mauve)">roots</span></td>
+                <td><span class="ft-badge" style="background:rgba(196,167,231,.13);color:var(--mauve)">roots</span></td>
               </tr>
               <tr>
                 <td class="ft-name">Difference of Squares</td>
                 <td class="ft-expr">a² − b² = (a+b)(a−b)</td>
                 <td class="ft-note">Recognise when both terms are perfect squares</td>
-                <td><span class="ft-badge" style="background:rgba(138,173,244,.13);color:var(--blue)">factor</span></td>
+                <td><span class="ft-badge" style="background:rgba(156,207,216,.13);color:var(--blue)">factor</span></td>
               </tr>
               <tr>
                 <td class="ft-name">Perfect Square Trinomial</td>
                 <td class="ft-expr">(a ± b)² = a² ± 2ab + b²</td>
                 <td class="ft-note">Used in completing the square</td>
-                <td><span class="ft-badge" style="background:rgba(138,173,244,.13);color:var(--blue)">expand</span></td>
+                <td><span class="ft-badge" style="background:rgba(156,207,216,.13);color:var(--blue)">expand</span></td>
               </tr>
               <tr>
                 <td class="ft-name">Slope-Intercept Form</td>
                 <td class="ft-expr">y = mx + b</td>
                 <td class="ft-note">m = slope, b = y-intercept</td>
-                <td><span class="ft-badge" style="background:rgba(139,213,202,.13);color:var(--teal)">linear</span></td>
+                <td><span class="ft-badge" style="background:rgba(156,207,216,.13);color:var(--teal)">linear</span></td>
               </tr>
               <tr>
                 <td class="ft-name">Point-Slope Form</td>
                 <td class="ft-expr">y − y₁ = m(x − x₁)</td>
                 <td class="ft-note">Given a point (x₁, y₁) and gradient m</td>
-                <td><span class="ft-badge" style="background:rgba(139,213,202,.13);color:var(--teal)">linear</span></td>
+                <td><span class="ft-badge" style="background:rgba(156,207,216,.13);color:var(--teal)">linear</span></td>
               </tr>
               <tr>
                 <td class="ft-name">Product of Exponents</td>
                 <td class="ft-expr">aᵐ · aⁿ = aᵐ⁺ⁿ</td>
                 <td class="ft-note">Base must be the same</td>
                 <td
-                  ><span class="ft-badge" style="background:rgba(238,212,159,.12);color:var(--yellow)">simplify</span
+                  ><span class="ft-badge" style="background:rgba(246,193,119,.12);color:var(--yellow)">simplify</span
                   ></td
                 >
               </tr>
@@ -1314,7 +1314,7 @@ import Player from '../components/Player.astro';
                 <td class="ft-name">Change of Base (log)</td>
                 <td class="ft-expr">log_b(x) = ln(x) / ln(b)</td>
                 <td class="ft-note">Convert any log to natural log</td>
-                <td><span class="ft-badge" style="background:rgba(245,169,127,.12);color:var(--peach)">log</span></td>
+                <td><span class="ft-badge" style="background:rgba(246,193,119,.12);color:var(--peach)">log</span></td>
               </tr>
             </tbody>
           </table>

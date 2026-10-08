@@ -86,7 +86,7 @@ class ScramjetWrapper {
             captureErrors: false,
             cleanErrors: true,
             scramitize: false,
-            sourcemaps: true,
+            sourcemaps: false,
             destructureRewrites: false,
             allowInvalidJs: false,
             debugTrampolines: false,

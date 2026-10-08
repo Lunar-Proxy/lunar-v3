@@ -118,39 +118,40 @@ if (!(window as any).__musicPlayer) {
     errorTimer = setTimeout(() => e.classList.remove('show'), 4000);
   }
 
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const ui = {
-    artSm: elSafe('m-art-sm'),
-    nameSm: elSafe('m-name-sm'),
-    artistSm: elSafe('m-artist-sm'),
-    likeBtn: elSafe('m-like-btn'),
-    timeElapsed: elSafe('m-time-elapsed'),
-    timeTotal: elSafe('m-time-total'),
-    progressFill: elSafe('m-progress-fill'),
-    progressDot: elSafe('m-progress-dot'),
-    progressBar: elSafe('m-progress-bar'),
-    volFill: elSafe('m-volume-fill'),
-    volDot: elSafe('m-volume-dot'),
-    volBar: elSafe('m-volume-bar'),
-    fsVolFill: elSafe('m-fs-volume-fill'),
-    fsVolDot: elSafe('m-fs-volume-dot'),
-    fsVolBar: elSafe('m-fs-volume-bar'),
-    fsVolWrap: elSafe('m-fs-volume-wrap'),
-    searchInput: elSafe('m-search') as HTMLInputElement | null,
-    searchResults: elSafe('m-search-results'),
-    fsArtImg: elSafe('m-fs-art-img') as HTMLImageElement | null,
-    fsArtInner: elSafe('m-fs-art-inner'),
-    fsArtBg: elSafe('m-fs-art-bg'),
-    fsLyricsPanel: elSafe('m-fs-lyrics-panel') as HTMLElement | null,
-    fsLyricsTrack: elSafe('m-fs-lyrics-track'),
-    fsName: elSafe('m-fs-name'),
-    fsArtist: elSafe('m-fs-artist'),
-    fsTimeElapsed: elSafe('m-fs-time-elapsed'),
-    fsTimeTotal: elSafe('m-fs-time-total'),
-    fsProgressFill: elSafe('m-fs-progress-fill'),
-    fsProgressDot: elSafe('m-fs-progress-dot'),
-    fsProgressBar: elSafe('m-fs-progress-bar'),
-    sourceSelect: elSafe('m-source') as HTMLSelectElement | null,
-    error: elSafe('m-player-error'),
+    artSm: byId('m-art-sm'),
+    nameSm: byId('m-name-sm'),
+    artistSm: byId('m-artist-sm'),
+    likeBtn: byId('m-like-btn'),
+    timeElapsed: byId('m-time-elapsed'),
+    timeTotal: byId('m-time-total'),
+    progressFill: byId('m-progress-fill'),
+    progressDot: byId('m-progress-dot'),
+    progressBar: byId('m-progress-bar'),
+    volFill: byId('m-volume-fill'),
+    volDot: byId('m-volume-dot'),
+    volBar: byId('m-volume-bar'),
+    fsVolFill: byId('m-fs-volume-fill'),
+    fsVolDot: byId('m-fs-volume-dot'),
+    fsVolBar: byId('m-fs-volume-bar'),
+    fsVolWrap: byId('m-fs-volume-wrap'),
+    searchInput: byId<HTMLInputElement>('m-search'),
+    searchResults: byId('m-search-results'),
+    fsArtImg: byId<HTMLImageElement>('m-fs-art-img'),
+    fsArtInner: byId('m-fs-art-inner'),
+    fsArtBg: byId('m-fs-art-bg'),
+    fsLyricsPanel: byId('m-fs-lyrics-panel'),
+    fsLyricsTrack: byId('m-fs-lyrics-track'),
+    fsName: byId('m-fs-name'),
+    fsArtist: byId('m-fs-artist'),
+    fsTimeElapsed: byId('m-fs-time-elapsed'),
+    fsTimeTotal: byId('m-fs-time-total'),
+    fsProgressFill: byId('m-fs-progress-fill'),
+    fsProgressDot: byId('m-fs-progress-dot'),
+    fsProgressBar: byId('m-fs-progress-bar'),
+    sourceSelect: byId<HTMLSelectElement>('m-source'),
+    error: byId('m-player-error'),
   };
 
   function addArtistClickListener(el: HTMLElement): void {
@@ -254,8 +255,8 @@ if (!(window as any).__musicPlayer) {
       if (url.startsWith('data:') || url.startsWith('blob:')) return url;
       const res = await fetchWithTimeout(`/cover?url=${encodeURIComponent(url)}`);
       return res.ok ? url : '';
-    } catch (e) {
-      console.error('loadFullCover error:', e?.name === 'AbortError' ? 'Timed out' : e);
+    } catch (e: any) {
+      console.error('loadFullCover error:', (e as any)?.name === 'AbortError' ? 'Timed out' : e);
       return '';
     }
   }
@@ -318,11 +319,14 @@ if (!(window as any).__musicPlayer) {
     return queue.findIndex(q => String(q.id) === String(song.id));
   }
 
+  // Some sources return the artist as an object ({ name }) instead of a string.
+  function artistName(artist: unknown): string {
+    if (artist && typeof artist === 'object') return (artist as { name?: string }).name || '';
+    return String(artist || '');
+  }
+
   function enqueueSong(song: Song, options: { play?: boolean; auto?: boolean } = {}): number {
-    song.artist =
-      typeof song.artist === 'object' && song.artist
-        ? song.artist.name || ''
-        : String(song.artist || '');
+    song.artist = artistName(song.artist);
     const existingIdx = findQueueIndex(song);
     if (existingIdx !== -1) {
       queue[existingIdx] = { ...queue[existingIdx], ...song, _auto: !!options.auto } as Song;
@@ -383,10 +387,7 @@ if (!(window as any).__musicPlayer) {
   }
 
   async function playSong(song: Song) {
-    song.artist =
-      typeof song.artist === 'object' && song.artist
-        ? song.artist.name || ''
-        : String(song.artist || '');
+    song.artist = artistName(song.artist);
     liked = isLiked(song.id);
     ui.likeBtn.classList.toggle('liked', liked);
     const playUrl = `/api/${currentSource}/play?id=${encodeURIComponent(String(song.id))}`;
@@ -794,7 +795,7 @@ if (!(window as any).__musicPlayer) {
   }
 
   function attachHomeCardListeners(): void {
-    document.querySelectorAll('[data-play]').forEach(card => {
+    document.querySelectorAll<HTMLElement>('[data-play]').forEach(card => {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
       card.addEventListener('click', async e => {
@@ -809,7 +810,7 @@ if (!(window as any).__musicPlayer) {
         }
       });
     });
-    document.querySelectorAll('.m-card-desc[data-artist-id]').forEach(el => {
+    document.querySelectorAll<HTMLElement>('.m-card-desc[data-artist-id]').forEach(el => {
       if (el.dataset.bound) return;
       el.dataset.bound = '1';
       el.addEventListener('click', e => {
@@ -818,7 +819,7 @@ if (!(window as any).__musicPlayer) {
         if (aid) window.__go(`/music/artist/${aid}`);
       });
     });
-    document.querySelectorAll('[data-artist-id]').forEach(card => {
+    document.querySelectorAll<HTMLElement>('[data-artist-id]').forEach(card => {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
       card.addEventListener('click', e => {
@@ -827,7 +828,7 @@ if (!(window as any).__musicPlayer) {
         if (aid) window.__go(`/music/artist/${aid}`);
       });
     });
-    document.querySelectorAll('[data-playlist-id]').forEach(card => {
+    document.querySelectorAll<HTMLElement>('[data-playlist-id]').forEach(card => {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
       card.addEventListener('click', () => {
@@ -835,7 +836,7 @@ if (!(window as any).__musicPlayer) {
         if (pid) window.__go(`/music/playlist/${pid}`);
       });
     });
-    document.querySelectorAll('[data-album-id]').forEach(card => {
+    document.querySelectorAll<HTMLElement>('[data-album-id]').forEach(card => {
       if (card.dataset.bound) return;
       card.dataset.bound = '1';
       card.addEventListener('click', () => {
@@ -843,7 +844,7 @@ if (!(window as any).__musicPlayer) {
         if (aid) window.__go(`/music/album/${aid}`);
       });
     });
-    document.querySelectorAll('.m-card-heart').forEach(btn => {
+    document.querySelectorAll<HTMLElement>('.m-card-heart').forEach(btn => {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
       btn.addEventListener('click', e => {
@@ -863,7 +864,7 @@ if (!(window as any).__musicPlayer) {
         }
       });
     });
-    document.querySelectorAll('.m-card-menu').forEach(btn => {
+    document.querySelectorAll<HTMLElement>('.m-card-menu').forEach(btn => {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
       btn.addEventListener('click', e => {
@@ -889,7 +890,7 @@ if (!(window as any).__musicPlayer) {
         );
       });
     });
-    document.querySelectorAll('.m-section-link').forEach(link => {
+    document.querySelectorAll<HTMLElement>('.m-section-link').forEach(link => {
       if (link.dataset.bound) return;
       link.dataset.bound = '1';
       link.addEventListener('click', e => {
@@ -902,11 +903,11 @@ if (!(window as any).__musicPlayer) {
         openShowAll(titleEl?.textContent || '', raw || null, embedded || null);
       });
     });
-    document.querySelectorAll('.m-section-title').forEach(title => {
+    document.querySelectorAll<HTMLElement>('.m-section-title').forEach(title => {
       if (title.dataset.bound) return;
       title.dataset.bound = '1';
       title.addEventListener('click', () => {
-        const section = (title as HTMLElement).closest('.m-section');
+        const section = title.closest<HTMLElement>('.m-section');
         if (!section) return;
         openShowAll(
           title.textContent || '',
@@ -942,7 +943,7 @@ if (!(window as any).__musicPlayer) {
         return;
       }
       grid.innerHTML = items.map(cardForItem).join('');
-      grid.querySelectorAll('[data-play]').forEach(card => {
+      grid.querySelectorAll<HTMLElement>('[data-play]').forEach(card => {
         if (card.dataset.bound) return;
         card.dataset.bound = '1';
         card.addEventListener('click', e => {
@@ -957,7 +958,7 @@ if (!(window as any).__musicPlayer) {
           }
         });
       });
-      grid.querySelectorAll('.m-card-desc[data-artist-id]').forEach(el => {
+      grid.querySelectorAll<HTMLElement>('.m-card-desc[data-artist-id]').forEach(el => {
         if (el.dataset.bound) return;
         el.dataset.bound = '1';
         el.addEventListener('click', e => {
@@ -966,7 +967,7 @@ if (!(window as any).__musicPlayer) {
           if (aid) window.__go('/music/artist/' + aid);
         });
       });
-      grid.querySelectorAll('[data-artist-id]').forEach(card => {
+      grid.querySelectorAll<HTMLElement>('[data-artist-id]').forEach(card => {
         if (card.dataset.bound) return;
         card.dataset.bound = '1';
         card.addEventListener('click', e => {
@@ -975,7 +976,7 @@ if (!(window as any).__musicPlayer) {
           if (aid) window.__go('/music/artist/' + aid);
         });
       });
-      grid.querySelectorAll('[data-playlist-id]').forEach(card => {
+      grid.querySelectorAll<HTMLElement>('[data-playlist-id]').forEach(card => {
         if (card.dataset.bound) return;
         card.dataset.bound = '1';
         card.addEventListener('click', () => {
@@ -983,7 +984,7 @@ if (!(window as any).__musicPlayer) {
           if (pid) window.__go('/music/playlist/' + pid);
         });
       });
-      grid.querySelectorAll('[data-album-id]').forEach(card => {
+      grid.querySelectorAll<HTMLElement>('[data-album-id]').forEach(card => {
         if (card.dataset.bound) return;
         card.dataset.bound = '1';
         card.addEventListener('click', () => {
@@ -991,7 +992,7 @@ if (!(window as any).__musicPlayer) {
           if (aid) window.__go('/music/album/' + aid);
         });
       });
-      grid.querySelectorAll('.m-card-heart').forEach(btn => {
+      grid.querySelectorAll<HTMLElement>('.m-card-heart').forEach(btn => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
         btn.addEventListener('click', e => {
@@ -1011,7 +1012,7 @@ if (!(window as any).__musicPlayer) {
           }
         });
       });
-      grid.querySelectorAll('.m-card-menu').forEach(btn => {
+      grid.querySelectorAll<HTMLElement>('.m-card-menu').forEach(btn => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = '1';
         btn.addEventListener('click', e => {
@@ -1089,7 +1090,7 @@ if (!(window as any).__musicPlayer) {
     const menu = document.getElementById('m-context-menu')!;
     let items = '';
     if (card.hasAttribute('data-play')) {
-      var s = null;
+      let s: any = null;
       try {
         s = JSON.parse(card.getAttribute('data-play')!);
       } catch (e) {}
@@ -1226,8 +1227,8 @@ if (!(window as any).__musicPlayer) {
     likedSongs = (await dbGet<Song[]>('likedSongs')) || [];
     const saved = await dbGet<any>('player');
     if (saved) {
-      queue = (saved.queue || []).filter(Boolean).map(function (q) {
-        if (typeof q.artist === 'object') q.artist = q.artist.name || '';
+      queue = (saved.queue || []).filter(Boolean).map(function (q: any) {
+        q.artist = artistName(q.artist);
         return q;
       });
       queueIdx = saved.queueIdx ?? -1;
@@ -1322,7 +1323,7 @@ if (!(window as any).__musicPlayer) {
   document.addEventListener(
     'click',
     function (e) {
-      var btn = e.target.closest('.m-play-btn');
+      var btn = (e.target as HTMLElement).closest('.m-play-btn');
       if (!btn) return;
       var card = btn.closest('[data-play]');
       if (!card) return;
@@ -1643,7 +1644,7 @@ if (!(window as any).__musicPlayer) {
     }
     list.innerHTML = html;
 
-    list.querySelectorAll('.m-queue-item:not(.m-queue-suggestion-item)').forEach(item => {
+    list.querySelectorAll<HTMLElement>('.m-queue-item:not(.m-queue-suggestion-item)').forEach(item => {
       if (item.dataset.bound) return;
       item.dataset.bound = '1';
       item.addEventListener('click', function (e) {
@@ -1661,7 +1662,7 @@ if (!(window as any).__musicPlayer) {
       });
     });
 
-    list.querySelectorAll('.m-queue-remove').forEach(btn => {
+    list.querySelectorAll<HTMLElement>('.m-queue-remove').forEach(btn => {
       if (btn.dataset.bound) return;
       btn.dataset.bound = '1';
       btn.addEventListener('click', function (e) {
@@ -1695,7 +1696,7 @@ if (!(window as any).__musicPlayer) {
   let dragSrc: HTMLElement | null = null;
 
   function setupDragReorder(container: HTMLElement): void {
-    container.querySelectorAll('[draggable="true"]').forEach(el => {
+    container.querySelectorAll<HTMLElement>('[draggable="true"]').forEach(el => {
       if (el.dataset.drag) return;
       el.dataset.drag = '1';
       el.addEventListener('dragstart', function (e) {
@@ -1705,7 +1706,7 @@ if (!(window as any).__musicPlayer) {
       });
       el.addEventListener('dragend', function () {
         (this as HTMLElement).classList.remove('dragging');
-        container.querySelectorAll('.drag-over').forEach(d => d.classList.remove('drag-over'));
+        container.querySelectorAll<HTMLElement>('.drag-over').forEach(d => d.classList.remove('drag-over'));
       });
       el.addEventListener('dragover', function (e) {
         e.preventDefault();
@@ -2140,7 +2141,7 @@ if (!(window as any).__musicPlayer) {
   const vizCanvas = document.getElementById('m-fs-viz') as HTMLCanvasElement | null;
   let vizCtx: AudioContext | null = null;
   let vizAnalyser: AnalyserNode | null = null;
-  let vizData: Uint8Array | null = null;
+  let vizData: Uint8Array<ArrayBuffer> | null = null;
   let vizRafId = 0;
   let vizFallback = false;
 
@@ -2201,7 +2202,7 @@ if (!(window as any).__musicPlayer) {
       grad.addColorStop(1, 'rgba(255,255,255,0.95)');
       ctx2.fillStyle = grad;
       ctx2.beginPath();
-      if ('roundRect' in ctx2) (ctx2 as any).roundRect(x, h - bh, bw * 0.64, bh, 3);
+      if (typeof (ctx2 as any).roundRect === 'function') (ctx2 as any).roundRect(x, h - bh, bw * 0.64, bh, 3);
       else ctx2.rect(x, h - bh, bw * 0.64, bh);
       ctx2.fill();
     }

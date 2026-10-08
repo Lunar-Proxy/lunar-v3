@@ -282,7 +282,7 @@ app.setNotFoundHandler((req, reply) => {
 
 app.setErrorHandler((err, req, reply) => {
   console.error('[err]', req.url, err);
-  reply.status(500).send({ statusCode: 500, error: 'Internal Server Error', message: err.message });
+  reply.status(500).send({ statusCode: 500, error: 'Internal Server Error', message: err instanceof Error ? err.message : String(err) });
 });
 
 app.listen({ host: '0.0.0.0', port }, err => {
