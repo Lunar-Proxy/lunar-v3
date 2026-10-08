@@ -10,6 +10,64 @@ async function getUrlWatcherPlugin() {
 
 import { wrapper } from '../backend';
 
+let newTabHandler: ((url: string) => void) | null = null;
+export const setNewTabHandler = (fn: (url: string) => void) => {
+  newTabHandler = fn;
+};
+
+export async function framePlugins(id: number): Promise<any[]> {
+  const { EventHandlerPlugin, LinkHandlerPlugin } = await import('@mercuryworkshop/scramjet-utils');
+
+  class PageLinkHandler extends LinkHandlerPlugin {
+    private opener: (url: string) => void;
+
+    constructor(onNewTab: (url: string) => void) {
+      super(onNewTab);
+      this.opener = onNewTab;
+    }
+
+    install(frame: any) {
+      this.tap(
+        frame.hooks.init.post,
+        (page: any) => {
+          const events = frame.plugins.find((p: any) => p.name === 'event-handler');
+          const root = page.window?.document?.documentElement;
+          if (!events || !root) return;
+
+          const handle = (e: MouseEvent, middle: boolean) => {
+            const a = (e.target as Element | null)?.closest?.(
+              'a[href]',
+            ) as HTMLAnchorElement | null;
+            if (!a || !/^https?:/i.test(a.href)) return;
+            if (!(middle || a.target === '_blank' || e.ctrlKey || e.metaKey)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            this.opener(a.href);
+          };
+          events.addEventListener(
+            root,
+            'click',
+            (e: MouseEvent) => e.button === 0 && handle(e, false),
+          );
+          events.addEventListener(
+            root,
+            'auxclick',
+            (e: MouseEvent) => e.button === 1 && handle(e, true),
+          );
+        },
+        { after: ['event-handler'] },
+      );
+    }
+  }
+
+  const plugins: any[] = [];
+  const watcher = watchers.get(id);
+  if (watcher) plugins.push(watcher);
+  plugins.push(new EventHandlerPlugin(), new PageLinkHandler(url => newTabHandler?.(url)));
+  return plugins;
+}
+
 type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
 
 export const shadow = (): ShadowRoot | Document => (globalThis as any).shadow ?? document;

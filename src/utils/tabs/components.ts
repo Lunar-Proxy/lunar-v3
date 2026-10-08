@@ -12,6 +12,9 @@ import {
   createWatcher,
   urls,
   watchers,
+  framePlugins,
+  setNewTabHandler,
+  shadow,
   scramFrames,
   emit,
   replaceIcons,
@@ -21,6 +24,7 @@ import {
 } from './state';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
 import { wrapper } from '../backend';
+import { visit } from './navigation';
 import { spinner, spinnerTimeout, fetchIcon } from './favicon';
 
 function isInternal(url: string | undefined): url is InternalRoute {
@@ -227,6 +231,18 @@ export function removeTab(bar: HTMLElement, id: number) {
   }
 }
 
+setNewTabHandler(url => {
+  const bar = shadow().querySelector<HTMLElement>('.tabs');
+  if (!bar) return;
+  addTab(bar);
+  const id = currentId();
+  const frame = id != null ? frames.get(id) : null;
+  if (id == null || !frame) return;
+  urls.set(id, url);
+  emit(id, url);
+  void visit(id, frame, url);
+});
+
 export function addTab(bar: HTMLElement, url = '/new') {
   const id = nextId();
 
@@ -280,9 +296,10 @@ export function addTab(bar: HTMLElement, url = '/new') {
   focusTab(bar, id);
   replaceIcons?.(b);
 
-  void wrapper.init().then(ctrl => {
-    if (!ctrl) return;
-    const frameObj = ctrl.createFrame(frame, { plugins: [watcher] });
-    scramFrames.set(id, frameObj);
+  void wrapper.init().then(async ctrl => {
+    if (!ctrl || scramFrames.has(id)) return;
+    const plugins = await framePlugins(id);
+    if (scramFrames.has(id)) return;
+    scramFrames.set(id, ctrl.createFrame(frame, { plugins }));
   });
 }

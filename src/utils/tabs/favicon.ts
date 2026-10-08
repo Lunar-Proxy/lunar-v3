@@ -93,7 +93,7 @@ export async function fetchIcon(id: number, pageUrl: string) {
     const task = (async (): Promise<string | null> => {
       const res = await Promise.race([
         client.request(new URL(`${iconEndpoint}${origin}`), 'GET', null, [], undefined),
-        new Promise<null>(r => setTimeout(() => r(null), 1500)),
+        new Promise<null>(r => setTimeout(() => r(null), 4000)),
       ]);
 
       if (!res || res.status >= 400) return null;

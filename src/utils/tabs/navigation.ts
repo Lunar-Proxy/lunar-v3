@@ -1,6 +1,14 @@
 import { wrapper } from '../backend';
-import { spinnerTimeout } from './favicon';
-import { currentId, tryDecodeURI, decodeUrl, urls, watchers, scramFrames, frames } from './state';
+import { spinnerTimeout, fetchIcon } from './favicon';
+import {
+  currentId,
+  tryDecodeURI,
+  decodeUrl,
+  urls,
+  framePlugins,
+  scramFrames,
+  frames,
+} from './state';
 
 const WAIT_MS = 12_000;
 const inflight = new Map<number, { url: string; loaded: boolean }>();
@@ -66,6 +74,8 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
   mark(id, url, frameEl);
   spinnerTimeout(id);
+  const early = tryDecodeURI(url) ?? decodeUrl(url) ?? url;
+  if (early.startsWith('http')) void fetchIcon(id, early);
 
   await wrapper.init();
   const controller = wrapper.instance;
@@ -73,8 +83,8 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
 
   let frameObj = scramFrames.get(id);
   if (!frameObj) {
-    const watcher = watchers.get(id);
-    frameObj = controller.createFrame(frameEl, watcher ? { plugins: [watcher] } : undefined);
+    const plugins = await framePlugins(id);
+    frameObj = scramFrames.get(id) ?? controller.createFrame(frameEl, { plugins });
     scramFrames.set(id, frameObj);
   }
   frameObj.go(url);
