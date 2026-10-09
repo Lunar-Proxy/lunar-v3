@@ -10,7 +10,6 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
@@ -28,27 +27,21 @@ const wisp = new Mrrowisp({
   allowLoopbackIPs: false,
   enableV2: true,
   enableTwisp: false,
-
   tcpNoDelay: true,
   tcpBufferSize: 65535,
   bufferRemainingLength: 1 << 20,
   websocketPermessageDeflate: false,
-
   dnsServers: ['1.1.1.3', '1.0.0.3'],
   dnsMethod: 'resolve',
   dnsResultOrder: 'ipv4first',
-
   parseRealIP: true,
   trustedProxies: ['127.0.0.1', '::1'],
   trustedHeaders: ['CF-Connecting-IP', 'X-Forwarded-For', 'X-Real-IP'],
-
   maxMessageSize: 4 * 1024 * 1024,
   logLevel: 'info',
-
   bandwidthLimitKbps: 200 * 1024,
   connectionsLimitPerIP: 600,
   connectionWindowSeconds: 10,
-
   floodProtection: {
     enabled: true,
     maxConnectsPerSourceIPPerSecond: 200,
@@ -121,6 +114,8 @@ async function ensureBuild() {
 await ensureBuild();
 
 const app = Fastify({
+  ignoreDuplicateSlashes: true,
+  ignoreTrailingSlash: true,
   serverFactory: handler => {
     const server = createServer();
     const requestHandler = (req: any, res: any) => handler(req, res);
@@ -140,21 +135,14 @@ const app = Fastify({
 });
 
 await app.register(fastifyCompress, {
-  global: true,
-  threshold: 1024,
   encodings: ['br', 'gzip', 'deflate'],
 });
 
 await app.register(fastifyHelmet, {
-  crossOriginEmbedderPolicy: { policy: 'require-corp' },
-  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  crossOriginEmbedderPolicy: true,
+  crossOriginOpenerPolicy: true,
   contentSecurityPolicy: false,
   xPoweredBy: false,
-});
-
-app.addHook('onRequest', (_req, reply, done) => {
-  (_req.raw as any)._reply = reply;
-  done();
 });
 
 await app.register(fastifyMiddie);
@@ -188,97 +176,7 @@ const entryPath = path.join(serverDir, 'entry.mjs');
 const entryUrl = pathToFileURL(entryPath).href;
 const { handler } = await import(entryUrl);
 
-app.use((req: any, res: any, next: any) => {
-  const reply = req._reply;
-  if (!reply) {
-    next();
-    return;
-  }
-
-  const chunks: Buffer[] = [];
-  let statusCode = 200;
-  let responseHeaders: Record<string, string> = {};
-  const origWriteHead = res.writeHead.bind(res);
-  const origWrite = res.write.bind(res);
-  const origEnd = res.end.bind(res);
-
-  res.writeHead = (status: number, statusText?: any, hdrs?: any) => {
-    statusCode = status;
-    if (typeof statusText === 'object' && statusText !== null) {
-      responseHeaders = { ...statusText };
-    } else if (hdrs) {
-      responseHeaders = { ...hdrs };
-    }
-    return res;
-  };
-
-  res.write = (chunk: any) => {
-    if (chunk) chunks.push(Buffer.from(chunk));
-    return true;
-  };
-
-  res.end = (chunk?: any) => {
-    if (chunk) chunks.push(Buffer.from(chunk));
-    res.writeHead = origWriteHead;
-    res.write = origWrite;
-    res.end = origEnd;
-    const body = Buffer.concat(chunks);
-    const contentType = (responseHeaders['content-type'] ||
-      responseHeaders['Content-Type'] ||
-      '') as string;
-
-    if (!contentType.startsWith('text/html')) {
-      origWriteHead(statusCode, responseHeaders);
-      origWrite(body);
-      origEnd();
-      return;
-    }
-
-    const acceptEncoding = (req.headers['accept-encoding'] || '') as string;
-
-    if (body.length > 1024 && /\bgzip\b/.test(acceptEncoding)) {
-      zlib.gzip(body, (_err, compressed) => {
-        if (_err) {
-          reply.status(statusCode).headers(responseHeaders).send(body);
-        } else {
-          reply
-            .header('Content-Encoding', 'gzip')
-            .header('Content-Length', compressed.length.toString())
-            .header('Vary', 'Accept-Encoding')
-            .status(statusCode)
-            .headers(responseHeaders)
-            .send(compressed);
-        }
-      });
-    } else if (body.length > 1024 && /\bdeflate\b/.test(acceptEncoding)) {
-      zlib.deflate(body, (_err, compressed) => {
-        if (_err) {
-          reply.status(statusCode).headers(responseHeaders).send(body);
-        } else {
-          reply
-            .header('Content-Encoding', 'deflate')
-            .header('Content-Length', compressed.length.toString())
-            .header('Vary', 'Accept-Encoding')
-            .status(statusCode)
-            .headers(responseHeaders)
-            .send(compressed);
-        }
-      });
-    } else {
-      reply.status(statusCode).headers(responseHeaders).send(body);
-    }
-  };
-
-  next();
-});
-
 app.use(handler);
-
-app.setNotFoundHandler((req, reply) => {
-  console.error('[404]', req.url);
-  const notFoundText = fs.existsSync('404') ? fs.readFileSync('404', 'utf8') : '404 Not Found';
-  reply.type('text/plain').send(notFoundText);
-});
 
 app.setErrorHandler((err, req, reply) => {
   console.error('[err]', req.url, err);

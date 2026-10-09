@@ -30,6 +30,32 @@ const viteConfig = {
   build: {
     minify: 'terser',
     sourcemap: false,
+    terserOptions: {
+      compress: {
+        drop_debugger: true,
+        passes: 2,
+        // strip noisy consoles but keep warn/error so prod errors still surface
+        pure_funcs: [
+          'console.log',
+          'console.info',
+          'console.debug',
+          'console.trace',
+          'console.dir',
+          'console.table',
+          'console.group',
+          'console.groupEnd',
+          'console.groupCollapsed',
+          'console.time',
+          'console.timeEnd',
+        ],
+      },
+      mangle: {
+        toplevel: true,
+      },
+      format: {
+        comments: false,
+      },
+    },
     rollupOptions: {
       preserveEntrySignatures: 'strict',
       output: {
@@ -65,20 +91,6 @@ const viteConfig = {
     VERSION: JSON.stringify(version),
     HASH: JSON.stringify(commitHash),
     DEPLOYMENT: JSON.stringify(deployment),
-  },
-  terserOptions: {
-    compress: {
-      drop_console: true,
-      drop_debugger: true,
-      pure_funcs: [],
-      passes: 2,
-    },
-    mangle: {
-      toplevel: true,
-    },
-    format: {
-      comments: false,
-    },
   },
   plugins: [
     tailwindcss(),
