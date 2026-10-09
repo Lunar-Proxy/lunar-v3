@@ -64,7 +64,7 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   if (!isInternal(tracked)) {
     spinnerTimeout(id);
     try {
-      const displayUrl = tryDecodeURI(tracked) ?? decodeUrl(tracked) ?? tracked;
+      const displayUrl = decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked;
       setLabel(id, displayUrl);
       void fetchIcon(id, displayUrl);
     } catch {}
@@ -281,7 +281,9 @@ export function addTab(bar: HTMLElement, url = '/new') {
     if (t) setLabel(id, t);
     const frameUrl = frame.contentWindow?.location.href;
     const effectiveUrl = frameUrl && !frameUrl.startsWith('about:') ? frameUrl : tracked;
-    const display = effectiveUrl ? (tryDecodeURI(effectiveUrl) ?? effectiveUrl) : null;
+    const display = effectiveUrl
+      ? (decodeUrl(effectiveUrl) ?? tryDecodeURI(effectiveUrl) ?? effectiveUrl)
+      : null;
     // The page finished loading, so stop the spinner now; the favicon fills in when it arrives.
     spinner(id, false);
     if (display) {

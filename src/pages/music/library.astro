@@ -68,7 +68,7 @@ import Layout from '../../layouts/music/Base.astro';
       });
     }
 
-    h += '<div class="m-lib-sec">liked</div>';
+    h += '<div class="m-lib-sec">Liked</div>';
     if (liked.length) {
       h += '<div class="m-lib-grid" id="m-lib-liked-grid">';
       liked.slice(0, 48).forEach(function (t) {
@@ -80,7 +80,7 @@ import Layout from '../../layouts/music/Base.astro';
         '<div id="m-lib-liked-empty" style="color:var(--color-text-muted);font-size:13px;padding:12px 0 24px;">Like a song and it\'ll show up here</div>';
     }
 
-    h += '<div class="m-lib-sec" style="margin-top:28px;">history</div>';
+    h += '<div class="m-lib-sec" style="margin-top:28px;">History</div>';
     if (history.length) {
       h += '<div class="m-lib-grid">';
       history.slice(0, 48).forEach(function (t) {

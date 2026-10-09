@@ -15,7 +15,12 @@ const defaults: Bookmark[] = [
   { title: 'GitHub', url: 'https://github.com', icon: 'code' },
 ];
 
+let navigating = false;
+
 function go(url: string) {
+  if (navigating) return;
+  navigating = true;
+  setTimeout(() => (navigating = false), 1500);
   (window.parent as any).lunarGo?.(url);
 }
 

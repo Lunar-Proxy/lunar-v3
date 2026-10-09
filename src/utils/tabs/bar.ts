@@ -7,14 +7,13 @@ import {
   icons,
   titles,
   onUrl,
-  frameTitle,
   tryDecodeURI,
   decodeUrl,
   emit,
   replaceIcons,
 } from './state';
 import { INTERNAL_PROTOS } from './types';
-import { spinner, fetchIcon } from './favicon';
+import { spinner } from './favicon';
 import { currentUrl, visit } from './navigation';
 import configAPI from '../config/config';
 import { open as openSettings } from '../settings';
@@ -41,45 +40,8 @@ function normalizeHistoryUrl(url: string) {
 
 function navAction(id: number, fn: () => void) {
   spinner(id, true);
-  const iframe = frames.get(id);
-  const onNav = () => {
-    spinner(id, false);
-    iframe?.removeEventListener('load', onNav);
-    iframe?.removeEventListener('pageshow', onNav);
-
-    const tracked = urls.get(id);
-    if (tracked && (INTERNAL_PROTOS as any)[tracked]) {
-      return;
-    }
-    if (iframe) {
-      let frameUrl = '';
-      try {
-        frameUrl = iframe.contentWindow?.location.href || '';
-      } catch {}
-      const effectiveUrl = frameUrl && !frameUrl.startsWith('about:') ? frameUrl : tracked;
-      const display = effectiveUrl ? (tryDecodeURI(effectiveUrl) ?? effectiveUrl) : null;
-      if (display) {
-        void fetchIcon(id, display);
-        emit(id, display);
-      }
-      const t = frameTitle(id, iframe);
-      if (t) {
-        const el = shadow().querySelector<HTMLElement>('button[data-id="' + id + '"] [data-title]');
-        if (el) {
-          el.textContent = t;
-          titles.set(id, t);
-        }
-      }
-    }
-  };
-  iframe?.addEventListener('load', onNav);
-  iframe?.addEventListener('pageshow', onNav);
   fn();
-  setTimeout(() => {
-    spinner(id, false);
-    iframe?.removeEventListener('load', onNav);
-    iframe?.removeEventListener('pageshow', onNav);
-  }, 8000);
+  setTimeout(() => spinner(id, false), 8000);
 }
 
 function canGoBack(id: number) {
@@ -267,7 +229,7 @@ function currentBookmarkUrl(): string | null {
     try {
       const live = frame.contentWindow?.location.href ?? '';
       if (live && !live.startsWith('about:')) {
-        const decoded = tryDecodeURI(live) ?? decodeUrl(live) ?? live;
+        const decoded = decodeUrl(live) ?? tryDecodeURI(live) ?? live;
         if (!decoded.startsWith('lunar://')) return decoded;
       }
     } catch {}

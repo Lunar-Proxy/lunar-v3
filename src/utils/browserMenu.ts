@@ -15,6 +15,7 @@ export function initBrowserMenu(options: {
     '#browser-bookmark-label',
   ) as HTMLElement | null;
   const zoomByTab = new Map<number, number>();
+  const devtoolsOpen = new WeakMap<Window, boolean>();
 
   function sizeMenuIcons() {
     browserMenu?.querySelectorAll('svg').forEach(icon => {
@@ -101,13 +102,21 @@ export function initBrowserMenu(options: {
       setTimeout(updateBookmarkLabel, 0);
     } else if (action === 'devtools') {
       const targetWindow = activeFrame()?.contentWindow ?? window;
-      if (!(targetWindow as any).eruda) {
+      const w = targetWindow as any;
+      if (!w.eruda) {
         const script = targetWindow.document.createElement('script');
         script.src = 'https://eruda.liriliri.io/eruda.js';
-        script.onload = () => (targetWindow as any).eruda?.init();
+        script.onload = () => {
+          w.eruda?.init();
+          devtoolsOpen.set(targetWindow, true);
+        };
         targetWindow.document.head.appendChild(script);
+      } else if (devtoolsOpen.get(targetWindow)) {
+        w.eruda.hide();
+        devtoolsOpen.set(targetWindow, false);
       } else {
-        (targetWindow as any).eruda.destroy?.();
+        w.eruda.show();
+        devtoolsOpen.set(targetWindow, true);
       }
     } else if (action === 'settings') {
       options.openSettings();

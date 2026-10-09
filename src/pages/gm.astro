@@ -130,56 +130,28 @@ const sorted = [...games.gms]
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
+        padding: 0;
         border: none;
-        border-radius: 9999px;
-        background: rgba(0, 0, 0, 0.55);
-        color: var(--color-text-default);
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.6);
+        color: var(--color-text-muted);
         cursor: pointer;
         opacity: 0;
-        transform: scale(0.8);
-        transition:
-          opacity 0.18s ease,
-          transform 0.18s ease,
-          background 0.18s ease,
-          color 0.18s ease;
       }
-      .g-card:hover .g-fav {
-        opacity: 1;
-        transform: scale(1);
-      }
-      .g-fav:hover {
-        background: rgba(0, 0, 0, 0.78);
-      }
-      .g-card:hover .g-fav:hover {
-        transform: scale(1.15);
-      }
+      .g-card:hover .g-fav,
       .g-fav.active {
         opacity: 1;
-        transform: scale(1);
+      }
+      .g-fav:hover {
+        color: var(--color-text-default);
+      }
+      .g-fav.active {
         color: var(--color-iris);
-        background: rgba(0, 0, 0, 0.65);
       }
       .g-fav.active svg {
         fill: var(--color-iris);
-      }
-      @keyframes g-heart-pop {
-        0% {
-          transform: scale(1);
-        }
-        40% {
-          transform: scale(1.5);
-        }
-        70% {
-          transform: scale(0.85);
-        }
-        100% {
-          transform: scale(1);
-        }
-      }
-      .g-fav.pop svg {
-        animation: g-heart-pop 0.35s ease;
       }
       .g-btn-ghost {
         border: none;

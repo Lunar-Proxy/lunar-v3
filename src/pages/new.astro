@@ -2,7 +2,7 @@
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
 
-const rare = ['You had a 1 in 1000 chance to see this quote, congrats!'];
+const rare = ['You had a 1 in 1000 chance to see this quote'];
 const list = [
   'Bunny bunny bunnies, I love bunnies.',
   'abc123',
@@ -29,6 +29,7 @@ const list = [
   'purr prrr',
   'sleeping on that token',
   'tokenmaxxing aint for the weak',
+  'is he simplify retarded',
 ];
 let Quotes =
   Math.random() < 0.001 ? rare[Math.floor(Math.random() * rare.length)] : list[Math.floor(Math.random() * list.length)];

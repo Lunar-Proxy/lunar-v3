@@ -199,13 +199,6 @@ function toggleFav(card: HTMLElement) {
   else favSet.add(s);
   persistFavs();
   syncFav(card);
-  const btn = card.querySelector<HTMLElement>('[data-fav]');
-  if (btn) {
-    btn.classList.remove('pop');
-    void btn.offsetWidth;
-    btn.classList.add('pop');
-    window.setTimeout(() => btn.classList.remove('pop'), 400);
-  }
   // Only the favorites view changes when you unfavorite; keep the current page.
   if (favsOnly && !favSet.has(s)) apply(false, false);
 }

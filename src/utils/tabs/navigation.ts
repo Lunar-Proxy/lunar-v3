@@ -54,7 +54,7 @@ export function currentUrl(): string | null {
   const raw = urls.get(id) ?? '';
   if (!raw || raw === 'about:blank') return null;
 
-  const decoded = tryDecodeURI(raw) ?? decodeUrl(raw) ?? raw;
+  const decoded = decodeUrl(raw) ?? tryDecodeURI(raw) ?? raw;
   if (decoded === 'about:blank') return null;
   if (decoded.startsWith('/')) return decoded;
 
@@ -72,9 +72,11 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 }
 
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
+  const pending = inflight.get(id);
+  if (pending && !pending.loaded && pending.url === url) return;
   mark(id, url, frameEl);
   spinnerTimeout(id);
-  const early = tryDecodeURI(url) ?? decodeUrl(url) ?? url;
+  const early = decodeUrl(url) ?? tryDecodeURI(url) ?? url;
   if (early.startsWith('http')) void fetchIcon(id, early);
 
   await wrapper.init();

@@ -1,0 +1,83 @@
+---
+import '@/main.css';
+import Icons from '../layouts/lucide.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 Page Not Found</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      /></noscript
+    >
+  </head>
+  <body class="bg-bg-default text-text-default h-full" style="font-family:'Inter',sans-serif;">
+    <div class="relative flex h-full flex-col items-center justify-center px-8">
+      <a
+        href="/"
+        class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none"
+      >
+        Lunar
+      </a>
+
+      <div class="flex w-full max-w-[460px] flex-col items-center gap-6 text-center">
+        <div
+          class="bg-bg-overlay border-bg-hover text-text-subtle flex h-16 w-16 items-center justify-center rounded-2xl border"
+        >
+          <i data-lucide="moon" class="h-7 w-7"></i>
+        </div>
+
+        <div class="flex flex-col items-center gap-2">
+          <h1 class="text-text-default text-[64px] leading-none font-semibold tracking-tight">404</h1>
+          <p class="text-[17px] font-medium">Page not found</p>
+          <p class="text-text-subtle text-[14px] leading-relaxed">
+            The page you're looking for doesn't exist or may have moved.
+          </p>
+        </div>
+
+        <div class="mt-2 flex items-center gap-2">
+          <button
+            id="back"
+            class="bg-bg-overlay border-bg-hover hover:border-text-subtle text-text-default flex h-10 items-center gap-2 rounded-xl border px-4 text-[14px] font-medium transition-colors duration-150"
+          >
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            Go back
+          </button>
+          <a
+            href="/"
+            class="bg-iris flex h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-medium text-[#191724] transition-opacity duration-150 hover:opacity-90"
+          >
+            <i data-lucide="home" class="h-4 w-4"></i>
+            Go home
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <Icons />
+    <script>
+      document.getElementById('back')?.addEventListener('click', () => {
+        if (history.length > 1) history.back();
+        else window.location.href = '/';
+      });
+    </script>
+  </body>
+</html>
