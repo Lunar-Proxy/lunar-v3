@@ -12,9 +12,9 @@ export {
   emit,
   getTabUrl,
   setTabUrl,
-  shadow,
   replaceIcons,
   icons,
 } from './state';
+export { host } from '../shadow.js';
 export { getTabFrame, currentUrl, visit } from './navigation';
 export { spinner } from './favicon';

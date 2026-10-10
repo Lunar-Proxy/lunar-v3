@@ -1,5 +1,6 @@
 import type { Tabs } from './types';
-import { currentId, shadow } from './state';
+import { currentId } from './state';
+import { host } from '../shadow.js';
 import { focusTab, addTab, removeTab } from './components';
 import { enableTabDrag } from './drag';
 
@@ -44,7 +45,7 @@ function listen(bar: HTMLElement): Tabs {
 }
 
 function init(): Tabs | null {
-  const bar = shadow().querySelector('.tabs');
+  const bar = host().querySelector('.tabs');
   if (!(bar instanceof HTMLElement)) return null;
   if (bar.querySelector('button[data-id]')) {
     enableTabDrag(bar);

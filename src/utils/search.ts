@@ -9,12 +9,13 @@ import {
   emit,
   getTabUrl,
   setTabUrl,
-  shadow,
   replaceIcons,
   tryDecodeURI,
   icons,
   spinner,
 } from './tabs';
+import { host } from './shadow.js';
+import { ROUTE_ALIAS, lunarForPath } from './tabs/types';
 
 const protoMap: Record<string, string> = {
   new: 'lunar://new',
@@ -232,7 +233,7 @@ async function suggest(q: string, signal?: AbortSignal): Promise<string[]> {
   pruneCache(now);
 
   try {
-    const res = await fetch('/api/suggest', {
+    const res = await fetch('/api/media/suggest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ q }),
@@ -319,7 +320,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
 function updateMask(input: HTMLInputElement, wrap: HTMLElement): void {
   if (!mask) return;
 
-  const visible = input.dataset.host === '1' && shadow().activeElement !== input;
+  const visible = input.dataset.host === '1' && host().activeElement !== input;
   mask.style.display = visible ? 'flex' : 'none';
   mask.style.paddingLeft = `${input.offsetLeft}px`;
   mask.style.paddingRight = `${Math.max(0, wrap.clientWidth - input.offsetLeft - input.clientWidth)}px`;
@@ -353,12 +354,12 @@ function resolveProto(input: string): string | null {
   const trimmed = input.trim();
   if (trimmed.startsWith('lunar://')) {
     const key = trimmed.slice(8).replace(/\/+$/, '');
-    if (key in protoMap) return `/${protoPaths[key] || key}`;
-    if (!key) return '/new';
+    if (key in protoMap) return ROUTE_ALIAS[key] ?? `/${key}`;
+    if (!key) return ROUTE_ALIAS.new;
     return null;
   }
   for (const [key, proto] of Object.entries(protoMap)) {
-    if (trimmed === proto || trimmed === `/${key}`) return `/${protoPaths[key] || key}`;
+    if (trimmed === proto || trimmed === `/${key}`) return ROUTE_ALIAS[key] ?? trimmed;
   }
   return null;
 }
@@ -377,11 +378,12 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   if (protoResolved) {
     const dk = protoResolved.slice(1);
     display =
+      lunarForPath(`/${dk}`) ??
       protoMap[dk] ??
       protoMap[Object.keys(protoPaths).find(k => protoPaths[k] === dk) as string] ??
       dk;
   } else {
-    display = tryDecodeURI(url) ?? url;
+    display = lunarForPath(url) ?? tryDecodeURI(url) ?? url;
   }
   input.value = display;
   hide(input);
@@ -437,7 +439,7 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   const pathname = currentUrl ? new URL(currentUrl, window.location.origin).pathname : '';
   const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
 
-  const protoKey = firstSegment && protoMap[firstSegment];
+  const protoKey = firstSegment && (lunarForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
   let display: string;
   if (protoKey) {
     display = protoKey;
@@ -479,7 +481,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     show(list, input);
   }
 
-  shadow().addEventListener(
+  host().addEventListener(
     'pointerdown',
     e => {
       if (panel?.contains(e.target as Node)) return;
@@ -595,11 +597,11 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 
   window.addEventListener('focus', onSync);
   document.addEventListener('visibilitychange', onSync);
-  shadow()
+  host()
     .querySelector('.tabs')
     ?.addEventListener('click', () => setTimeout(onSyncForce, 0));
   onUrl((_id, _url) => {
-    if (_id === tabs.getActiveId() && shadow().activeElement !== input) onSyncForce();
+    if (_id === tabs.getActiveId() && host().activeElement !== input) onSyncForce();
   });
 
   renderMask(input, wrap);
@@ -607,9 +609,9 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 }
 
 function boot(): void {
-  const input = shadow().querySelector('.url-field') as HTMLInputElement | null;
+  const input = host().querySelector('.url-field') as HTMLInputElement | null;
   const wrap = input?.parentElement as HTMLElement | null;
-  mask = shadow().getElementById('host');
+  mask = host().getElementById('host');
 
   if (!input || !wrap || !mask) return;
   if (wrap.dataset.booted === '1') return;

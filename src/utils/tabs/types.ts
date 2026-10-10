@@ -28,3 +28,23 @@ export const INTERNAL_PROTOS: Record<InternalRoute, string> = {
 };
 
 export const INTERNAL_ROUTES: readonly string[] = Object.keys(INTERNAL_LABELS);
+
+// Real segment → aliased path. Keys stay bare (never match the slash-literal
+// rewrite); values are rewritten at build time, so lookups work identically
+// in dev (identity) and prod (aliases).
+export const ROUTE_ALIAS: Record<string, string> = {
+  new: '/new',
+  ext: '/ext',
+  gm: '/gm',
+  music: '/music',
+  i: '/i',
+  st: '/st',
+  browser: '/browser',
+  calculator: '/calculator',
+};
+
+export function lunarForPath(path: string): string | null {
+  const seg = path.replace(/^\//, '').split('/')[0].split('?')[0];
+  if (!seg) return null;
+  return (INTERNAL_PROTOS as Record<string, string>)[`/${seg}`] ?? null;
+}

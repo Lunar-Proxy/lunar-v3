@@ -1,6 +1,7 @@
 import configAPI from './config/config';
 import { dbEntries, dbReplace } from './config/config';
-import { shadow, frames, onUrl, replaceIcons, getShadowRoot } from './tabs/state';
+import { frames, onUrl, replaceIcons, getShadowRoot } from './tabs/state';
+import { appendHost, host } from './shadow.js';
 import { renderSettingsPopup } from '../layouts/settingsPopup';
 
 const DEFAULT_TITLE = 'SuperMath';
@@ -832,10 +833,10 @@ async function build() {
     const fontLink = document.createElement('link');
     fontLink.rel = 'stylesheet';
     fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
-    shadow().appendChild(fontLink);
+    appendHost(fontLink);
     styleEl = document.createElement('style');
     styleEl.textContent = CSS;
-    shadow().appendChild(styleEl);
+    appendHost(styleEl);
   }
 
   ddSeq = 0;
@@ -1012,7 +1013,7 @@ async function build() {
       <div class="st-group" data-search-terms="export import restore json download upload transfer">
         <div class="st-group-title">Backup contents</div>
         <div class="st-data-grid">
-          <div class="st-data-pill"><strong>Settings</strong><span>All values from LunarDB Settings</span></div>
+          <div class="st-data-pill"><strong>Settings</strong><span>All values from local settings storage</span></div>
           <div class="st-data-pill"><strong>Bookmarks</strong><span>Saved bookmarks and new tab favorites</span></div>
           <div class="st-data-pill"><strong>Extensions</strong><span>Extension store data</span></div>
           <div class="st-data-pill"><strong>Games</strong><span>Stored game stats and related data</span></div>
@@ -1171,8 +1172,8 @@ async function build() {
   });
 
   overlayEl.querySelector('#st-wisp-default')?.addEventListener('click', async () => {
-    const isHttps = location.protocol === 'https:';
-    const local = `${isHttps ? 'wss' : 'ws'}://${location.host}/v1/socket/`;
+    const { localWispUrl } = await import('./config/config');
+    const local = localWispUrl();
     await configAPI.set('wisp', local);
     const inp = overlayEl!.querySelector<HTMLInputElement>('#st-wisp');
     if (inp) inp.value = local;
@@ -1250,7 +1251,7 @@ async function build() {
     setTransferStatus('Cleared background image.', 'good');
   });
 
-  shadow().appendChild(overlayEl);
+  appendHost(overlayEl);
 }
 
 export function open() {

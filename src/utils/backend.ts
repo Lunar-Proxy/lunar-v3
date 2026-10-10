@@ -1,12 +1,14 @@
 import configAPI from './config/config';
 import { codec } from './codec';
+import { createFrameCodec, installWebSocketCodec } from './frame-codec';
+import { engineCore, engineInject, engineWasm, routePrefix, swScript } from './build';
 
 function getController(): ScramjetControllerGlobal {
   return (window as any).$scramjetController as ScramjetControllerGlobal;
 }
 
 const config: ScramjetConfig = {
-  prefix: '/v1/',
+  prefix: routePrefix(),
   codec,
 };
 
@@ -15,12 +17,26 @@ class ScramjetWrapper {
   private transport: any | null = null;
   private transportWisp: string | null = null;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
+  private frameInstalled = false;
 
   getConfig(): ScramjetConfig {
     return config;
   }
 
+  private ensureFrameCodec(): void {
+    if (this.frameInstalled) return;
+    try {
+      if (typeof __LUNAR_FRAME_ENABLED__ !== 'boolean' || !__LUNAR_FRAME_ENABLED__) return;
+      const endpoint = new URL(__LUNAR_WISP_PATH__, location.origin);
+      endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const target = endpoint.href;
+      installWebSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
+      this.frameInstalled = true;
+    } catch {}
+  }
+
   async getTransport(): Promise<any> {
+    this.ensureFrameCodec();
     const wisp = (await configAPI.get('wisp')) as string;
     if (this.transport && this.transportWisp === wisp) return this.transport;
 
@@ -60,7 +76,7 @@ class ScramjetWrapper {
     if (this.initPromise) return this.initPromise;
 
     this.initPromise = (async () => {
-      const registration = await navigator.serviceWorker.register('/sw.js', {
+      const registration = await navigator.serviceWorker.register(swScript(), {
         scope: '/',
       });
       const sw = await this.waitForController(registration);
@@ -73,9 +89,9 @@ class ScramjetWrapper {
         config: {
           prefix: config.prefix,
           codec: config.codec,
-          scramjetPath: '/v1/engine/core.js',
-          injectPath: '/v1/engine/controller.inject.js',
-          wasmPath: '/v1/engine/w.wasm',
+          scramjetPath: engineCore(),
+          injectPath: engineInject(),
+          wasmPath: engineWasm(),
           virtualWasmPath: 'wasm.wasm.js',
         },
         scramjetConfig: {

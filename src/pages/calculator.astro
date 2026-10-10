@@ -2,6 +2,7 @@
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
 import { readFileSync } from 'node:fs';
+import { engineController, engineCore } from '../utils/build.js';
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '-');
 
@@ -17,8 +18,8 @@ const game = games.gms.find((g: { name: string }) => slug(g.name) === wanted) ??
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Calculator</title>
 
-    <script is:inline src="/v1/engine/core.js" defer></script>
-    <script is:inline src="/v1/engine/controller.js" defer></script>
+    <script is:inline src={engineCore()} defer></script>
+    <script is:inline src={engineController()} defer></script>
     <style>
       html {
         overflow-y: auto;
@@ -217,5 +218,6 @@ const game = games.gms.find((g: { name: string }) => slug(g.name) === wanted) ??
 
     <Icons />
     {game && <script src="../utils/launcher"></script>}
+    <script src="../utils/fontsub"></script>
   </body>
 </html>

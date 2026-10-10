@@ -8,6 +8,7 @@ async function getUrlWatcherPlugin() {
   return _UrlWatcherPlugin;
 }
 
+import { host } from '../shadow.js';
 import { wrapper } from '../backend';
 
 let newTabHandler: ((url: string) => void) | null = null;
@@ -70,16 +71,15 @@ export async function framePlugins(id: number): Promise<any[]> {
 
 type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
 
-export const shadow = (): ShadowRoot | Document => (globalThis as any).shadow ?? document;
 
 export const getShadowRoot = (): ShadowRoot | null => {
-  const root = shadow();
+  const root = host();
   return root instanceof ShadowRoot ? root : null;
 };
 export const getShadowHost = () => getShadowRoot()?.host as HTMLElement | null;
 export const getViewContainer = () =>
-  shadow().querySelector<HTMLElement>('[data-view]') ??
-  shadow().querySelector<HTMLElement>('.container');
+  host().querySelector<HTMLElement>('[data-view]') ??
+  host().querySelector<HTMLElement>('.container');
 export const replaceIcons = (scope?: ParentNode) =>
   ((globalThis as any).replaceIcons as ReplaceIcons | undefined)?.(scope);
 
@@ -206,7 +206,7 @@ export const setTabUrl = (id: number, url: string) => {
 };
 
 export const findTab = (id: number) =>
-  tabButtons.get(id) ?? shadow().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+  tabButtons.get(id) ?? host().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
 
 export function decodeUrl(raw: string): string | null {
   try {

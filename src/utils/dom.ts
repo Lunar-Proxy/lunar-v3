@@ -49,6 +49,8 @@ import {
   X,
   ZoomIn,
 } from 'lucide';
+import { setShadowHost } from './shadow.js';
+import './fontsub.js';
 
 const lucide: Record<string, any> = {
   ArrowLeft,
@@ -165,14 +167,14 @@ export function replaceIcons(scope: ParentNode = app) {
 async function boot() {
   const response = fetch('/browser', { priority: 'high' } as any).catch(() => null);
 
-  const shadow = document.body.attachShadow({ mode: 'closed' });
+  const shell = document.body.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   app = document.createElement('div');
   app.style.cssText =
     'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default);';
-  shadow.append(style, app);
+  shell.append(style, app);
+  setShadowHost(shell);
   Object.defineProperties(window, {
-    shadow: { value: shadow, configurable: true },
     replaceIcons: { value: replaceIcons, configurable: true },
   });
 
@@ -183,12 +185,12 @@ async function boot() {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
-    shadow.appendChild(link);
+    shell.appendChild(link);
   };
 
   for (const el of document.head.children) {
     if (el instanceof HTMLStyleElement && el.textContent?.trim()) {
-      shadow.appendChild(el.cloneNode(true));
+      shell.appendChild(el.cloneNode(true));
     } else if (el instanceof HTMLLinkElement && el.rel === 'stylesheet') {
       addLink(el.href);
     }

@@ -2433,7 +2433,7 @@
     {
       "name": "99 Balls",
       "desc": "",
-      "icon": "/a/i/709dad665b01178e1f50d93010760aa3.png",
+      "icon": "/a/i/709dad665b01178e1f50d93010760aa3.avif",
       "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/431.html"
     },
     {
@@ -3663,7 +3663,7 @@
     {
       "name": "BFDIA 5b: 5*30",
       "desc": "",
-      "icon": "/a/i/693fd32aa94ac207ecf70bbbcae3ecb3.gif",
+      "icon": "/a/i/693fd32aa94ac207ecf70bbbcae3ecb3.png",
       "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/638-f.html"
     },
     {
@@ -3755,6 +3755,12 @@
       "desc": "",
       "icon": "/a/i/d1b8940fd7d97008ad29990c78f788bf.jpg",
       "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/654.html"
+    },
+    {
+      "name": "Goblin Goopmaxxing",
+      "desc": "",
+      "icon": "https://raw.githubusercontent.com/bearcattt/lunar-assets/main/gn-math/655/img.png",
+      "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/655.html"
     },
     {
       "name": "Rogue Sergeant The Final Operation",
@@ -4179,7 +4185,7 @@
     {
       "name": "Breath of the Wild NDS",
       "desc": "",
-      "icon": "/a/i/837d1812d80d29ecfa65d0e93a57cf09.png",
+      "icon": "/a/i/837d1812d80d29ecfa65d0e93a57cf09.avif",
       "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/726.html"
     },
     {
@@ -4215,7 +4221,7 @@
     {
       "name": "64 in 1 NES",
       "desc": "",
-      "icon": "/a/i/626ff1e67124cce0759f6f3cd7196aee.gif",
+      "icon": "/a/i/626ff1e67124cce0759f6f3cd7196aee.png",
       "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@8ef4c030fa3b63ab71d7ab989031000220b334f7/732.html"
     },
     {
@@ -4900,3205 +4906,3205 @@
       "name": "1",
       "desc": "",
       "icon": "/a/i/0515dbe7a55b476cc36d67211a6e224b.webp",
-      "url": "truffled.lol/games/1/index.html"
+      "url": "https://truffled.lol/games/1/index.html"
     },
     {
       "name": "1 on 1 Soccer",
       "desc": "",
       "icon": "/a/i/acaf1a7266c11550d93de26a9eb68793.webp",
-      "url": "truffled.lol/games/1on1soccer/index.html"
+      "url": "https://truffled.lol/games/1on1soccer/index.html"
     },
     {
       "name": "10 Minutes Till Dawn",
       "desc": "",
       "icon": "/a/i/130f38c3eadde60c048116faac793614.webp",
-      "url": "truffled.lol/games/10minutestilldawn/index.html"
+      "url": "https://truffled.lol/games/10minutestilldawn/index.html"
     },
     {
       "name": "1v1.lol",
       "desc": "",
       "icon": "/a/i/499aa79958b4a3832640d80b0de46da2.webp",
-      "url": "truffled.lol/gamefile/1v1.html"
+      "url": "https://truffled.lol/gamefile/1v1.html"
     },
     {
       "name": "2048",
       "desc": "",
       "icon": "/a/i/12356693ddaca7612c8021fdab80a39c.webp",
-      "url": "truffled.lol/games/2048/index.html"
+      "url": "https://truffled.lol/games/2048/index.html"
     },
     {
       "name": "20 Minutes Till Dawn",
       "desc": "",
       "icon": "/a/i/1db60f1218d33390b0b03dff4520a076.jpg",
-      "url": "truffled.lol/games/20minutesbog/index.html"
+      "url": "https://truffled.lol/games/20minutesbog/index.html"
     },
     {
       "name": "30",
       "desc": "",
       "icon": "/a/i/1e31b9da4c12e64f80e2406954afefdb.webp",
-      "url": "truffled.lol/games/30dolar/index.html"
+      "url": "https://truffled.lol/games/30dolar/index.html"
     },
     {
       "name": "-3",
       "desc": "",
       "icon": "/a/i/5d9669070d72abb6227af769d72e9045.jpg",
-      "url": "truffled.lol/games/minus3/index.html"
+      "url": "https://truffled.lol/games/minus3/index.html"
     },
     {
       "name": "-b",
       "desc": "",
       "icon": "/a/i/d1cfce008db0b344546158c04a2211dd.png",
-      "url": "truffled.lol/games/minusbog/index.html"
+      "url": "https://truffled.lol/games/minusbog/index.html"
     },
     {
       "name": "A Difficult Game About Climbing, Webport",
       "desc": "",
       "icon": "/a/i/70459b477bc471c85a2cc577ce89d964.webp",
-      "url": "truffled.lol/gamefile/adgac.html"
+      "url": "https://truffled.lol/gamefile/adgac.html"
     },
     {
       "name": "A Game About Feeding A Blackhole",
       "desc": "",
       "icon": "/a/i/bf0846a1faae27eb3eb19365d4c4a3c4.png",
-      "url": "truffled.lol/gamefile/blackhole.html"
+      "url": "https://truffled.lol/gamefile/blackhole.html"
     },
     {
       "name": "A Small World Cup",
       "desc": "",
       "icon": "/a/i/d2d440f694c513aa0aff23ec6cbef6d0.webp",
-      "url": "truffled.lol/gamefile/aswc.html"
+      "url": "https://truffled.lol/gamefile/aswc.html"
     },
     {
       "name": "Academytale, Webport",
       "desc": "",
       "icon": "/a/i/b50aee0c4a8c04561ec2dd0da06525d3.png",
-      "url": "truffled.lol/games/academytale/index.html"
+      "url": "https://truffled.lol/games/academytale/index.html"
     },
     {
       "name": "Achievement Unlocked",
       "desc": "",
       "icon": "/a/i/eedfe17cc1f578e3afcdcb09b996dac3.webp",
-      "url": "truffled.lol/games/achieveunlocked/index.html"
+      "url": "https://truffled.lol/games/achieveunlocked/index.html"
     },
     {
       "name": "ADOFAI",
       "desc": "",
       "icon": "/a/i/5401b2996f76c4727142e0511d06aa15.webp",
-      "url": "truffled.lol/games/a-dance-of-fire-and-ice/index.html"
+      "url": "https://truffled.lol/games/a-dance-of-fire-and-ice/index.html"
     },
     {
       "name": "Adventure Capitalist",
       "desc": "",
       "icon": "/a/i/120d1b81801a7916259afadfdf49557b.webp",
-      "url": "truffled.lol/games/adventure/index.html"
+      "url": "https://truffled.lol/games/adventure/index.html"
     },
     {
       "name": "Amanda the adventurer, Webport",
       "desc": "",
       "icon": "/a/i/0de259e2b6e6571afa7fa9d21871c40c.webp",
-      "url": "truffled.lol/games/amanda-the-adventurer/index.html"
+      "url": "https://truffled.lol/games/amanda-the-adventurer/index.html"
     },
     {
       "name": "Among us",
       "desc": "",
       "icon": "/a/i/b301ff2368a3a61a9d8a357f3b89c9e0.webp",
-      "url": "truffled.lol/games/amongus/index.html"
+      "url": "https://truffled.lol/games/amongus/index.html"
     },
     {
       "name": "Amaze",
       "desc": "",
       "icon": "/a/i/fc3ead9b1c08b58f5da5786995941641.webp",
-      "url": "truffled.lol/games/amaze/index.html"
+      "url": "https://truffled.lol/games/amaze/index.html"
     },
     {
       "name": "Angry Birds",
       "desc": "",
       "icon": "/a/i/5ff28e82a20288f9ef13723274aadc2f.webp",
-      "url": "truffled.lol/gamefile/Angrybirds.html"
+      "url": "https://truffled.lol/gamefile/Angrybirds.html"
     },
     {
       "name": "Angry Birds Epic, Webport",
       "desc": "",
       "icon": "/a/i/65c2710fb669ae76e55c0ef7cef2bb2f.webp",
-      "url": "truffled.lol/games/Epic/index.html"
+      "url": "https://truffled.lol/games/Epic/index.html"
     },
     {
       "name": "Angry Birds Online",
       "desc": "",
       "icon": "/a/i/05438825d2925f15cb30e6a47cf6b7ff.webp",
-      "url": "truffled.lol/gamefile/angrybirdsonline.html"
+      "url": "https://truffled.lol/gamefile/angrybirdsonline.html"
     },
     {
       "name": "Animal Crossing Population: Growing!, Webport",
       "desc": "",
       "icon": "/a/i/1058daa4227038bee76ee5930ab33d93.png",
-      "url": "truffled.lol/games/slider/index.html"
+      "url": "https://truffled.lol/games/slider/index.html"
     },
     {
       "name": "Animal Crossing Wild World",
       "desc": "",
       "icon": "/a/i/45e7ba6509d91d5579c655b2bfd77b9b.png",
-      "url": "truffled.lol/gamefile/acww.html"
+      "url": "https://truffled.lol/gamefile/acww.html"
     },
     {
       "name": "Antonblast",
       "desc": "",
       "icon": "/a/i/43a3c66a88d360705f7c3c023ad23780.webp",
-      "url": "truffled.lol/gamefile/anton.html"
+      "url": "https://truffled.lol/gamefile/anton.html"
     },
     {
       "name": "Apes Vs Helium, Webport",
       "desc": "",
       "icon": "/a/i/fc2f1ac8ba4417f7868aecbd9ab2b9cc.webp",
-      "url": "truffled.lol/games/AVHPort/index.html"
+      "url": "https://truffled.lol/games/AVHPort/index.html"
     },
     {
       "name": "Arthur's Nightmare, Webport",
       "desc": "",
       "icon": "/a/i/4448427b365f8f610ff04eca44fddfcf.webp",
-      "url": "truffled.lol/gamefile/arthur.html"
+      "url": "https://truffled.lol/gamefile/arthur.html"
     },
     {
       "name": "Bad Icecream 1",
       "desc": "",
       "icon": "/a/i/8e43ef0c1b46b715e85d7b2d7d96581e.webp",
-      "url": "truffled.lol/gamefile/badice1.html"
+      "url": "https://truffled.lol/gamefile/badice1.html"
     },
     {
       "name": "Bad Icecream 2",
       "desc": "",
       "icon": "/a/i/11970cf9fe2042ce1d99bc0f184454cf.webp",
-      "url": "truffled.lol/gamefile/badice2.html"
+      "url": "https://truffled.lol/gamefile/badice2.html"
     },
     {
       "name": "Bad Icecream 3",
       "desc": "",
       "icon": "/a/i/d711291442285318711879beca401b7e.webp",
-      "url": "truffled.lol/gamefile/badice3.html"
+      "url": "https://truffled.lol/gamefile/badice3.html"
     },
     {
       "name": "Bad Parenting, Webport",
       "desc": "",
       "icon": "/a/i/96577113787a8ef599146e787ffc849f.webp",
-      "url": "truffled.lol/games/bad/index.html"
+      "url": "https://truffled.lol/games/bad/index.html"
     },
     {
       "name": "Bad Piggies",
       "desc": "",
       "icon": "/a/i/be600d4f1cee28a43bc6525592b46223.webp",
-      "url": "truffled.lol/gamefile/piggies.html"
+      "url": "https://truffled.lol/gamefile/piggies.html"
     },
     {
       "name": "Bad time Simulator",
       "desc": "",
       "icon": "/a/i/d0f40bd7e8c1c10728ea63f375e3c2d6.webp",
-      "url": "truffled.lol/games/bts/index.html"
+      "url": "https://truffled.lol/games/bts/index.html"
     },
     {
       "name": "Balatro, Webport",
       "desc": "",
       "icon": "/a/i/56034dd3f7686f4de321b0d8b7ec7d21.webp",
-      "url": "truffled.lol/games/balatro/index.html"
+      "url": "https://truffled.lol/games/balatro/index.html"
     },
     {
       "name": "Baldi's Basics",
       "desc": "",
       "icon": "/a/i/adf119f721f31d6b93039d4c83b27b9f.webp",
-      "url": "truffled.lol/games/baldis-basics/index.html"
+      "url": "https://truffled.lol/games/baldis-basics/index.html"
     },
     {
       "name": "Baldi's Basics Birthday Bash, Webport",
       "desc": "",
-      "icon": "/a/i/5420e7f79977754838a0e80342458f1d.webp",
-      "url": "truffled.lol/games/bday/index.html"
+      "icon": "/a/i/5420e7f79977754838a0e80342458f1d.avif",
+      "url": "https://truffled.lol/games/bday/index.html"
     },
     {
       "name": "Baldi's Basics Classic Remastered, Webport",
       "desc": "",
       "icon": "/a/i/f3a1bb756fd7acfeda3950b6d39baee8.webp",
-      "url": "truffled.lol/games/BBCR/index.html"
+      "url": "https://truffled.lol/games/BBCR/index.html"
     },
     {
       "name": "Baldi's Basics Plus, Webport",
       "desc": "",
       "icon": "/a/i/e1c170aabe3d9cc9507a419fac0eaebc.webp",
-      "url": "truffled.lol/gamefile/bbp.html"
+      "url": "https://truffled.lol/gamefile/bbp.html"
     },
     {
       "name": "Baldi's Fun New School Plus Ultimate Edition",
       "desc": "",
       "icon": "/a/i/b77f392f502f192fb129b468a9225271.webp",
-      "url": "truffled.lol/games/bfs/"
+      "url": "https://truffled.lol/games/bfs/"
     },
     {
       "name": "Baldi's Basics Ultra Decompile",
       "desc": "",
       "icon": "/a/i/774aee9ba5e2c8737b91e5ee2da55043.png",
-      "url": "truffled.lol/gamefile/baldidecomp.html"
+      "url": "https://truffled.lol/gamefile/baldidecomp.html"
     },
     {
       "name": "Baldurs Gate 2, Webport",
       "desc": "",
       "icon": "/a/i/743ef694f947a30ef492d64143497056.webp",
-      "url": "truffled.lol/games/baldurs-gate-2/index.html"
+      "url": "https://truffled.lol/games/baldurs-gate-2/index.html"
     },
     {
       "name": "Banjo Kazooie",
       "desc": "",
       "icon": "/a/i/313406b64636e7cd119003623e1d1c6f.png",
-      "url": "truffled.lol/gamefile/banjokazooie.html"
+      "url": "https://truffled.lol/gamefile/banjokazooie.html"
     },
     {
       "name": "Bart Bash",
       "desc": "",
       "icon": "/a/i/c41bfb0d85032d1eb0aff1b8d34c04e2.png",
-      "url": "truffled.lol/gamefile/bartbash.html"
+      "url": "https://truffled.lol/gamefile/bartbash.html"
     },
     {
       "name": "Bart Blast",
       "desc": "",
       "icon": "/a/i/69d4656d314d3fbb94924274fdb312d2.webp",
-      "url": "truffled.lol/gamefile/bart.html"
+      "url": "https://truffled.lol/gamefile/bart.html"
     },
     {
       "name": "Baseball Bros",
       "desc": "",
       "icon": "/a/i/754b7c93f92c5abb504b25ee5c9c1be6.webp",
-      "url": "truffled.lol/games/baseballbros/index.html"
+      "url": "https://truffled.lol/games/baseballbros/index.html"
     },
     {
       "name": "Basket Bros",
       "desc": "",
       "icon": "/a/i/609ffbdc8d9c646957b15fae42499ee6.webp",
-      "url": "truffled.lol/gamefile/basket.html"
+      "url": "https://truffled.lol/gamefile/basket.html"
     },
     {
       "name": "Basket Random",
       "desc": "",
       "icon": "/a/i/cc696dc8d6987cf841a3bee0a77335b2.webp",
-      "url": "truffled.lol/games/basket-random/index.html"
+      "url": "https://truffled.lol/games/basket-random/index.html"
     },
     {
       "name": "Basketball stars",
       "desc": "",
       "icon": "/a/i/607dc3d679a7157c0ebe5e1d1e7315fa.webp",
-      "url": "truffled.lol/games/basketballstars/index.html"
+      "url": "https://truffled.lol/games/basketballstars/index.html"
     },
     {
       "name": "Beatblock, Webport",
       "desc": "",
       "icon": "/a/i/76bce5334edb5f9816cede906ceb93e8.png",
-      "url": "truffled.lol/games/beatblock/index.html"
+      "url": "https://truffled.lol/games/beatblock/index.html"
     },
     {
       "name": "Bee Movie Game",
       "desc": "",
       "icon": "/a/i/754ce3ddd88738d597056ff63e5ef7b2.webp",
-      "url": "truffled.lol/games/beemovie/index.html"
+      "url": "https://truffled.lol/games/beemovie/index.html"
     },
     {
       "name": "Bendy And The Ink Machine, Webport",
       "desc": "",
       "icon": "/a/i/810860f040212dd378562a035c003011.webp",
-      "url": "truffled.lol/games/bendy/index.html"
+      "url": "https://truffled.lol/games/bendy/index.html"
     },
     {
       "name": "Bergentruck, Webport",
       "desc": "",
       "icon": "/a/i/98909dd28c23a08e6350b6ac78fd6250.webp",
-      "url": "truffled.lol/games/bergentruck/index.html"
+      "url": "https://truffled.lol/games/bergentruck/index.html"
     },
     {
       "name": "Bfdia 5b",
       "desc": "",
       "icon": "/a/i/f40b0d45f7675801f68c24fc80e952fa.webp",
-      "url": "truffled.lol/games/bfdia 5b/index.html"
+      "url": "https://truffled.lol/games/bfdia 5b/index.html"
     },
     {
       "name": "Bitlife",
       "desc": "",
       "icon": "/a/i/05b5ab638983892ce0e46fabaa505541.webp",
-      "url": "truffled.lol/games/bitlife/index.html"
+      "url": "https://truffled.lol/games/bitlife/index.html"
     },
     {
       "name": "Black Jack",
       "desc": "",
       "icon": "/a/i/b424bbfc7b4e388730a0956a74c36b64.webp",
-      "url": "truffled.lol/gamefile/BlackJack.html"
+      "url": "https://truffled.lol/gamefile/BlackJack.html"
     },
     {
       "name": "Block Blast",
       "desc": "",
       "icon": "/a/i/5bda602247f142c6686c6789ce8d3668.webp",
-      "url": "truffled.lol/games/block-blast/index.html"
+      "url": "https://truffled.lol/games/block-blast/index.html"
     },
     {
       "name": "Bloodmoney, Webport",
       "desc": "",
       "icon": "/a/i/e5c5ff4b05b554a13a9627a395f9bd3f.webp",
-      "url": "truffled.lol/games/bloodmoney/index.html"
+      "url": "https://truffled.lol/games/bloodmoney/index.html"
     },
     {
       "name": "Bloon TD1",
       "desc": "",
       "icon": "/a/i/71bbe644ebff827ebcf1c87b16c6563c.webp",
-      "url": "truffled.lol/games/bloonstd/index.html"
+      "url": "https://truffled.lol/games/bloonstd/index.html"
     },
     {
       "name": "Bloon TD2",
       "desc": "",
       "icon": "/a/i/be8bef67f72d308e1a4d8c7d13ef8de0.webp",
-      "url": "truffled.lol/games/bloonstd2/index.html"
+      "url": "https://truffled.lol/games/bloonstd2/index.html"
     },
     {
       "name": "Bloon TD3",
       "desc": "",
       "icon": "/a/i/92e52e4349fa2d73c3215806e4531ee2.webp",
-      "url": "truffled.lol/games/btd3/index.html"
+      "url": "https://truffled.lol/games/btd3/index.html"
     },
     {
       "name": "Bloon TD4",
       "desc": "",
       "icon": "/a/i/6f82112e0f5790c2de37644f41ce7e4a.webp",
-      "url": "truffled.lol/gamefile/bloonstd4.html"
+      "url": "https://truffled.lol/gamefile/bloonstd4.html"
     },
     {
       "name": "Bloons TD5",
       "desc": "",
       "icon": "/a/i/227e731e003ce83b075f3deddb910c66.webp",
-      "url": "truffled.lol/games/btd5/index.html"
+      "url": "https://truffled.lol/games/btd5/index.html"
     },
     {
       "name": "Bloons TD6",
       "desc": "",
       "icon": "/a/i/0f2a956a638c40080f553daf285563b8.webp",
-      "url": "truffled.lol/games/btd6/index.html"
+      "url": "https://truffled.lol/games/btd6/index.html"
     },
     {
       "name": "Bloxors",
       "desc": "",
       "icon": "/a/i/721a9a194e8f3204f184e392caf69872.webp",
-      "url": "truffled.lol/games/bloxors/index.html"
+      "url": "https://truffled.lol/games/bloxors/index.html"
     },
     {
       "name": "Bombmerman",
       "desc": "",
       "icon": "/a/i/1e9bf75666a91486558ee9a6f9dc83e3.webp",
-      "url": "truffled.lol/gamefile/bomberman.html"
+      "url": "https://truffled.lol/gamefile/bomberman.html"
     },
     {
       "name": "Bombmerman 2",
       "desc": "",
       "icon": "/a/i/5c2245c7a97412d7059b6bfb823c49c0.webp",
-      "url": "truffled.lol/gamefile/bomberman2.html"
+      "url": "https://truffled.lol/gamefile/bomberman2.html"
     },
     {
       "name": "Boxing Random",
       "desc": "",
       "icon": "/a/i/6c0fca9e9b7de644c645975cc0c5baa2.webp",
-      "url": "truffled.lol/gamefile/boxing.html"
+      "url": "https://truffled.lol/gamefile/boxing.html"
     },
     {
       "name": "Brotato Paws And Claws, Webport",
       "desc": "",
       "icon": "/a/i/ed4b833b040de6eeb2a1a9f05457dde7.png",
-      "url": "truffled.lol/games/brotato2/index.html"
+      "url": "https://truffled.lol/games/brotato2/index.html"
     },
     {
       "name": "Buckshot Roulette, Webport",
       "desc": "",
       "icon": "/a/i/fc00180dde28c7ec0b5bccc0d4a179c2.webp",
-      "url": "truffled.lol/games/buckshot/index.html"
+      "url": "https://truffled.lol/games/buckshot/index.html"
     },
     {
       "name": "Burrito Bison",
       "desc": "",
       "icon": "/a/i/089d083f9296c6881df1e01ac7d38769.webp",
-      "url": "truffled.lol/games/burrito/index.html"
+      "url": "https://truffled.lol/games/burrito/index.html"
     },
     {
       "name": "Burrito Bison Revenge",
       "desc": "",
       "icon": "/a/i/6efacac906f0acfda977f661564060ed.webp",
-      "url": "truffled.lol/gamefile/bbe.html"
+      "url": "https://truffled.lol/gamefile/bbe.html"
     },
     {
       "name": "Capuchin, Webport",
       "desc": "",
       "icon": "/a/i/89828906d5012e9637caf7286b5aba3b.jpg",
-      "url": "truffled.lol/games/CapuchinBog/index.html"
+      "url": "https://truffled.lol/games/CapuchinBog/index.html"
     },
     {
       "name": "CaseOhs Basics in Eating and Fast Food, Webport",
       "desc": "",
       "icon": "/a/i/cb8d7d9f0fac5cc5606729acec56524d.webp",
-      "url": "truffled.lol/gamefile/caseoh.html"
+      "url": "https://truffled.lol/gamefile/caseoh.html"
     },
     {
       "name": "Celeste, Webport",
       "desc": "",
       "icon": "/a/i/9a8c179cc0da33acc60d9ecf01241a42.webp",
-      "url": "truffled.lol/games/celeste/index.html"
+      "url": "https://truffled.lol/games/celeste/index.html"
     },
     {
       "name": "Cheese Rolling, Webport",
       "desc": "",
       "icon": "/a/i/e77dac6334dd7222645d14dcbaa6dcb6.png",
-      "url": "truffled.lol/gamefile/cheese.html"
+      "url": "https://truffled.lol/gamefile/cheese.html"
     },
     {
       "name": "Christmas Massacre, Webport",
       "desc": "",
       "icon": "/a/i/2fd2d7e5466636fc79e779b1feca834b.webp",
-      "url": "truffled.lol/gamefile/christmas.html"
+      "url": "https://truffled.lol/gamefile/christmas.html"
     },
     {
       "name": "Class Of 09, Webport",
       "desc": "",
       "icon": "/a/i/7d0edee180202a827b61f9ae059e0db7.webp",
-      "url": "truffled.lol/games/C09/index.html"
+      "url": "https://truffled.lol/games/C09/index.html"
     },
     {
       "name": "Class Of 09 Flipside, Webport",
       "desc": "",
       "icon": "/a/i/85138f6169ef12d4f51ef00fdc88c34c.jpg",
-      "url": "truffled.lol/games/C09FS/index.html"
+      "url": "https://truffled.lol/games/C09FS/index.html"
     },
     {
       "name": "Class Of 09 Re-Up, Webport",
       "desc": "",
       "icon": "/a/i/a3ba7470f97d7d18f4ac3fb606ebddc4.jpg",
-      "url": "truffled.lol/games/C09RU/index.html"
+      "url": "https://truffled.lol/games/C09RU/index.html"
     },
     {
       "name": "Clover Pit",
       "desc": "",
       "icon": "/a/i/80decc18fa6bd05d7383fc87433eb88d.webp",
-      "url": "truffled.lol/gamefile/cloverpit.html"
+      "url": "https://truffled.lol/gamefile/cloverpit.html"
     },
     {
       "name": "Cluster Rush",
       "desc": "",
       "icon": "/a/i/46881bfa309ba72445fb5a26aa70a5d7.webp",
-      "url": "truffled.lol/games/cluster/index.html"
+      "url": "https://truffled.lol/games/cluster/index.html"
     },
     {
       "name": "Coffee Talk",
       "desc": "",
-      "icon": "/a/i/18559481d63b8dd90530a6216e2c81bd.webp",
-      "url": "truffled.lol/games/coffee/index.html"
+      "icon": "/a/i/18559481d63b8dd90530a6216e2c81bd.avif",
+      "url": "https://truffled.lol/games/coffee/index.html"
     },
     {
       "name": "Cookie Clicker",
       "desc": "",
       "icon": "/a/i/efb7101fa2b6b2481ec46a4f68ace20b.webp",
-      "url": "truffled.lol/games/cookie-clicker/index.html"
+      "url": "https://truffled.lol/games/cookie-clicker/index.html"
     },
     {
       "name": "Cooking Mama",
       "desc": "",
       "icon": "/a/i/069b7d6ecb170881f15f04671f058c3c.webp",
-      "url": "truffled.lol/gamefile/cookingmama.html"
+      "url": "https://truffled.lol/gamefile/cookingmama.html"
     },
     {
       "name": "Cooking Mama 2",
       "desc": "",
       "icon": "/a/i/baf19d5ecc1d72545eff66b1f9de8391.webp",
-      "url": "truffled.lol/gamefile/cookingmama2.html"
+      "url": "https://truffled.lol/gamefile/cookingmama2.html"
     },
     {
       "name": "Cooking Mama 3",
       "desc": "",
       "icon": "/a/i/d4c912a1ec3240560606fbae4f3aa3bc.webp",
-      "url": "truffled.lol/gamefile/cookingmama3.html"
+      "url": "https://truffled.lol/gamefile/cookingmama3.html"
     },
     {
       "name": "Counter Stike 0.8",
       "desc": "",
       "icon": "/a/i/3e0b643ed84a82ce8f7f49fa8dbcc67c.webp",
-      "url": "truffled.lol/games/psp/cs/index.html"
+      "url": "https://truffled.lol/games/psp/cs/index.html"
     },
     {
       "name": "Crash Bandicoot 1",
       "desc": "",
       "icon": "/a/i/dbf7473aaa3dc3f9a713a3af7ccf5e91.webp",
-      "url": "truffled.lol/gamefile/crash1.html"
+      "url": "https://truffled.lol/gamefile/crash1.html"
     },
     {
       "name": "Crash Bandicoot 2",
       "desc": "",
       "icon": "/a/i/fd9dd1fae91aa62b85b66088fb4a9347.webp",
-      "url": "truffled.lol/gamefile/crash2.html"
+      "url": "https://truffled.lol/gamefile/crash2.html"
     },
     {
       "name": "Crash Bandicoot 3",
       "desc": "",
       "icon": "/a/i/dd2e2d536ba33138cf9447a15e0c6a2f.webp",
-      "url": "truffled.lol/gamefile/crash3.html"
+      "url": "https://truffled.lol/gamefile/crash3.html"
     },
     {
       "name": "Crazy Balls",
       "desc": "",
       "icon": "/a/i/24d584177d8f43a1e3d6eebb1061922b.webp",
-      "url": "truffled.lol/gamefile/balls.html"
+      "url": "https://truffled.lol/gamefile/balls.html"
     },
     {
       "name": "CrazyCattle3D, Webport",
       "desc": "",
       "icon": "/a/i/b1f5eae4a968a1c1676a1d5ca6db47cc.webp",
-      "url": "truffled.lol/games/cattle3d/index.html"
+      "url": "https://truffled.lol/games/cattle3d/index.html"
     },
     {
       "name": "Crossy Roads",
       "desc": "",
       "icon": "/a/i/1b4e85e4e6585944e33897a17a6df853.webp",
-      "url": "truffled.lol/gamefile/crossy.html"
+      "url": "https://truffled.lol/gamefile/crossy.html"
     },
     {
       "name": "Cruelty Squad, Webport",
       "desc": "",
       "icon": "/a/i/2fe68adf0f6c17b2c97b7db048242f58.png",
-      "url": "truffled.lol/games/cruelty/index.html"
+      "url": "https://truffled.lol/games/cruelty/index.html"
     },
     {
       "name": "Csgo Clicker",
       "desc": "",
       "icon": "/a/i/014999e86a340a0dbb761fa2374f845d.webp",
-      "url": "truffled.lol/games/csgo-clicker/index.html"
+      "url": "https://truffled.lol/games/csgo-clicker/index.html"
     },
     {
       "name": "Cuphead, Webport",
       "desc": "",
       "icon": "/a/i/3bee2d6237663a09c73562163a4a9b7c.webp",
-      "url": "truffled.lol/games/Cuphead/index.html"
+      "url": "https://truffled.lol/games/Cuphead/index.html"
     },
     {
       "name": "Customer Support, Webport",
       "desc": "",
       "icon": "/a/i/eea17fae03ce5614079b299680699fad.webp",
-      "url": "truffled.lol/games/CustomerSupport/index.html"
+      "url": "https://truffled.lol/games/CustomerSupport/index.html"
     },
     {
       "name": "Cut The Rope",
       "desc": "",
       "icon": "/a/i/32dc2d0028c4523e70538b1ab1901f31.webp",
-      "url": "truffled.lol/gamefile/cut.html"
+      "url": "https://truffled.lol/gamefile/cut.html"
     },
     {
       "name": "Cut The Rope : Time Travel",
       "desc": "",
       "icon": "/a/i/a30b550bfad174fb78c8afe08483db2b.webp",
-      "url": "truffled.lol/gamefile/time.html"
+      "url": "https://truffled.lol/gamefile/time.html"
     },
     {
       "name": "Cut The Rope Holiday",
       "desc": "",
       "icon": "/a/i/b89721b76cb7c623298e6a157a0e4429.webp",
-      "url": "truffled.lol/gamefile/hol.html"
+      "url": "https://truffled.lol/gamefile/hol.html"
     },
     {
       "name": "Dadish",
       "desc": "",
       "icon": "/a/i/b5119290171c73a244ba0bb679a25d1f.webp",
-      "url": "truffled.lol/gamefile/dadish.html"
+      "url": "https://truffled.lol/gamefile/dadish.html"
     },
     {
       "name": "Dadish 2",
       "desc": "",
       "icon": "/a/i/3c8758fd7b2a187de42015d9ed9e6c03.webp",
-      "url": "truffled.lol/gamefile/dadish2.html"
+      "url": "https://truffled.lol/gamefile/dadish2.html"
     },
     {
       "name": "Dadish 3",
       "desc": "",
       "icon": "/a/i/59334e0689f6b9e96c949e271f874167.webp",
-      "url": "truffled.lol/gamefile/dadish3.html"
+      "url": "https://truffled.lol/gamefile/dadish3.html"
     },
     {
       "name": "Dadish 3d",
       "desc": "",
       "icon": "/a/i/604106868dd20d70a8727e6dd6de4458.webp",
-      "url": "truffled.lol/gamefile/dadish3d.html"
+      "url": "https://truffled.lol/gamefile/dadish3d.html"
     },
     {
       "name": "Dadish Daily",
       "desc": "",
       "icon": "/a/i/bd2023ac37ddd9f8a4d523deafddda6c.webp",
-      "url": "truffled.lol/gamefile/daily.html"
+      "url": "https://truffled.lol/gamefile/daily.html"
     },
     {
       "name": "Danganronpa",
       "desc": "",
       "icon": "/a/i/32bb6340dfadfb05bfd306c400abb5e2.png",
-      "url": "truffled.lol/games/danganronpa/index.html"
+      "url": "https://truffled.lol/games/danganronpa/index.html"
     },
     {
       "name": "DEAD PLATE, Webport",
       "desc": "",
       "icon": "/a/i/230586deb7eb58b4baf947c6b917eec2.webp",
-      "url": "truffled.lol/gamefile/dead.html"
+      "url": "https://truffled.lol/gamefile/dead.html"
     },
     {
       "name": "Dead Tapes",
       "desc": "",
       "icon": "/a/i/b5722370682698f828a871a2d353dfaa.webp",
-      "url": "truffled.lol/games/deadtapesfinal/index.html"
+      "url": "https://truffled.lol/games/deadtapesfinal/index.html"
     },
     {
       "name": "Deadseat, Webport",
       "desc": "",
       "icon": "/a/i/5a23edcd8f1e27c2ff458aefb1d93a4d.webp",
-      "url": "truffled.lol/games/deadseat/index.html"
+      "url": "https://truffled.lol/games/deadseat/index.html"
     },
     {
       "name": "Death Run 3D",
       "desc": "",
       "icon": "/a/i/a2df3428cd21c8bef35bf8a468a61428.webp",
-      "url": "truffled.lol/games/death-run-3d/index.html"
+      "url": "https://truffled.lol/games/death-run-3d/index.html"
     },
     {
       "name": "Deltarune, Webport",
       "desc": "",
       "icon": "/a/i/92f080a2a59c30823f10c68a262baff1.webp",
-      "url": "truffled.lol/games/deltarune/index.html"
+      "url": "https://truffled.lol/games/deltarune/index.html"
     },
     {
       "name": "Deltatraveler, Webport",
       "desc": "",
       "icon": "/a/i/6956eceafd8c5ea6650cf96e0d89949c.webp",
-      "url": "truffled.lol/gamefile/deltatr.html"
+      "url": "https://truffled.lol/gamefile/deltatr.html"
     },
     {
       "name": "Diablo",
       "desc": "",
       "icon": "/a/i/ed672728538c11b61501c4f075f03ad9.webp",
-      "url": "truffled.lol/games/diablo/index.html"
+      "url": "https://truffled.lol/games/diablo/index.html"
     },
     {
       "name": "Dice A Million, Webport",
       "desc": "",
       "icon": "/a/i/0fde24eed385d00c96d86b762a6faf24.png",
-      "url": "truffled.lol/gamefile/diceamillion.html"
+      "url": "https://truffled.lol/gamefile/diceamillion.html"
     },
     {
       "name": "Dinosaur",
       "desc": "",
       "icon": "/a/i/ca6ec935292f32c6711d311b69956468.webp",
-      "url": "truffled.lol/games/dinosaur/index.html"
+      "url": "https://truffled.lol/games/dinosaur/index.html"
     },
     {
       "name": "Do Not Take This Cat Home, Webport",
       "desc": "",
       "icon": "/a/i/815bdff3e76ac7d540379a109bfb3506.webp",
-      "url": "truffled.lol/games/donottakethiscathome/index.html"
+      "url": "https://truffled.lol/games/donottakethiscathome/index.html"
     },
     {
       "name": "Doge Miner",
       "desc": "",
       "icon": "/a/i/a0b1dd1db7bfdb3f8f9bca8be64b7688.webp",
-      "url": "truffled.lol/gamefile/Doge Miner.html"
+      "url": "https://truffled.lol/gamefile/Doge Miner.html"
     },
     {
       "name": "Doge Miner 2",
       "desc": "",
       "icon": "/a/i/93ef3f08cbe5645b6c8066fd7f9d3bd7.webp",
-      "url": "truffled.lol/gamefile/dm2.html"
+      "url": "https://truffled.lol/gamefile/dm2.html"
     },
     {
       "name": "Dome Keeper, Webport",
       "desc": "",
       "icon": "/a/i/34ac3126a5a71b8d26ffac210a06dde9.webp",
-      "url": "truffled.lol/games/domekeeper/index.html"
+      "url": "https://truffled.lol/games/domekeeper/index.html"
     },
     {
       "name": "Doodle Jump",
       "desc": "",
       "icon": "/a/i/15427768d1affdce253b25d560ee54b0.webp",
-      "url": "truffled.lol/gamefile/Doodle Jump.html"
+      "url": "https://truffled.lol/gamefile/Doodle Jump.html"
     },
     {
       "name": "Doom",
       "desc": "",
       "icon": "/a/i/3b591174fcc8402713289e90a5cbfb9c.webp",
-      "url": "truffled.lol/games/doom/index.html"
+      "url": "https://truffled.lol/games/doom/index.html"
     },
     {
       "name": "Doom 2",
       "desc": "",
       "icon": "/a/i/efb279adecb3382e9939f2eb8dab5465.webp",
-      "url": "truffled.lol/gamefile/doom2.html"
+      "url": "https://truffled.lol/gamefile/doom2.html"
     },
     {
       "name": "Doom 3",
       "desc": "",
       "icon": "/a/i/2b3e582b3d677811c41acf917d353a1a.webp",
-      "url": "truffled.lol/games/doom3/index.html"
+      "url": "https://truffled.lol/games/doom3/index.html"
     },
     {
       "name": "Doom 64",
       "desc": "",
       "icon": "/a/i/a7654f7f0dac8b52e262a26d206ebc4e.webp",
-      "url": "truffled.lol/gamefile/doom64.html"
+      "url": "https://truffled.lol/gamefile/doom64.html"
     },
     {
       "name": "Dr. Mario",
       "desc": "",
       "icon": "/a/i/69c07a1596def6041fca041f731a91e7.webp",
-      "url": "truffled.lol/gamefile/drmario.html"
+      "url": "https://truffled.lol/gamefile/drmario.html"
     },
     {
       "name": "Dreadhead Parkour",
       "desc": "",
       "icon": "/a/i/738febf78888a453dca4603c8e5c463b.webp",
-      "url": "truffled.lol/gamefile/dread.html"
+      "url": "https://truffled.lol/gamefile/dread.html"
     },
     {
       "name": "Drift Boss",
       "desc": "",
       "icon": "/a/i/47467e6477c9b82108bdb43aaa4a88f8.webp",
-      "url": "truffled.lol/games/drift-boss/index.html"
+      "url": "https://truffled.lol/games/drift-boss/index.html"
     },
     {
       "name": "Drift Hunter",
       "desc": "",
       "icon": "/a/i/4a92fcb6b128f3052a66fbcd8630a731.webp",
-      "url": "truffled.lol/gamefile/drift.html"
+      "url": "https://truffled.lol/gamefile/drift.html"
     },
     {
       "name": "Drive Mad",
       "desc": "",
       "icon": "/a/i/88ca7f3b5a35ba620227eefb081045f9.webp",
-      "url": "truffled.lol/games/drive-mad/index.html"
+      "url": "https://truffled.lol/games/drive-mad/index.html"
     },
     {
       "name": "Duck Life 1",
       "desc": "",
       "icon": "/a/i/ee7dcb5fca35bff9df8638912b352383.webp",
-      "url": "truffled.lol/games/ducklife1/index.html"
+      "url": "https://truffled.lol/games/ducklife1/index.html"
     },
     {
       "name": "Duck Life 2",
       "desc": "",
       "icon": "/a/i/6419adbc8f7d36f5b139caecde4b7e6a.webp",
-      "url": "truffled.lol/games/ducklife2/index.html"
+      "url": "https://truffled.lol/games/ducklife2/index.html"
     },
     {
       "name": "Duck Life 3",
       "desc": "",
       "icon": "/a/i/61b7d85998dff7b2d3423029a8882361.webp",
-      "url": "truffled.lol/games/ducklife3/index.html"
+      "url": "https://truffled.lol/games/ducklife3/index.html"
     },
     {
       "name": "Duck Life 4",
       "desc": "",
       "icon": "/a/i/746959f8c33e60a198d644fc8b0d8931.webp",
-      "url": "truffled.lol/games/ducklife4/index.html"
+      "url": "https://truffled.lol/games/ducklife4/index.html"
     },
     {
       "name": "Duck Life 5",
       "desc": "",
       "icon": "/a/i/080cb57e7b43ddabaaa1919e4ef0f36b.webp",
-      "url": "truffled.lol/games/ducklife5/index.html"
+      "url": "https://truffled.lol/games/ducklife5/index.html"
     },
     {
       "name": "Duck Life 6",
       "desc": "",
       "icon": "/a/i/de2434f77514a1f20981e505b4833245.webp",
-      "url": "truffled.lol/games/ducklife6/index.html"
+      "url": "https://truffled.lol/games/ducklife6/index.html"
     },
     {
       "name": "Duck Life 7",
       "desc": "",
       "icon": "/a/i/5a20c43cbce4d6ee6b3a3c65c01bcf5c.webp",
-      "url": "truffled.lol/games/ducklife7/index.html"
+      "url": "https://truffled.lol/games/ducklife7/index.html"
     },
     {
       "name": "Duck Life 8, Webport",
       "desc": "",
       "icon": "/a/i/f085d5a4cfd51facd5865e0f2b908570.webp",
-      "url": "truffled.lol/games/ducklifeadv/"
+      "url": "https://truffled.lol/games/ducklifeadv/"
     },
     {
       "name": "Dumb Ways To Die",
       "desc": "",
       "icon": "/a/i/7908809bb536953e2fac0fb8b7f31cde.webp",
-      "url": "truffled.lol/games/dumb/index.html"
+      "url": "https://truffled.lol/games/dumb/index.html"
     },
     {
       "name": "Eggy Car",
       "desc": "",
       "icon": "/a/i/1be77e242480460bcbc19a0270d3b267.webp",
-      "url": "truffled.lol/gamefile/eggycar.html"
+      "url": "https://truffled.lol/gamefile/eggycar.html"
     },
     {
       "name": "Escape Road",
       "desc": "",
       "icon": "/a/i/f6e57cfd21a85a1198aecd5b81376c6d.webp",
-      "url": "truffled.lol/gamefile/escape.html"
+      "url": "https://truffled.lol/gamefile/escape.html"
     },
     {
       "name": "Escape Road 2",
       "desc": "",
       "icon": "/a/i/d2318676553e59d188b287fdb0fe3d3e.webp",
-      "url": "truffled.lol/gamefile/road2.html"
+      "url": "https://truffled.lol/gamefile/road2.html"
     },
     {
       "name": "Escape Road 3",
       "desc": "",
       "icon": "/a/i/c794c67aeb4dcdd88c17aebac55be164.png",
-      "url": "truffled.lol/gamefile/escape3.html"
+      "url": "https://truffled.lol/gamefile/escape3.html"
     },
     {
       "name": "Escape Road City 2",
       "desc": "",
       "icon": "/a/i/3d6b17ffe309c676b6a5c1e7dc31abef.webp",
-      "url": "truffled.lol/gamefile/roadcity2.html"
+      "url": "https://truffled.lol/gamefile/roadcity2.html"
     },
     {
       "name": "Falling Fred",
       "desc": "",
       "icon": "/a/i/21a05715b3e3bcd8abadff1407dfe350.webp",
-      "url": "truffled.lol/games/falling/index.html"
+      "url": "https://truffled.lol/games/falling/index.html"
     },
     {
       "name": "Fallout",
       "desc": "",
       "icon": "/a/i/e2cfd11aa42b5fedf5017541b04289f9.webp",
-      "url": "truffled.lol/gamefile/falloutt.html"
+      "url": "https://truffled.lol/gamefile/falloutt.html"
     },
     {
       "name": "Fallout 2, Webport",
       "desc": "",
       "icon": "/a/i/4494878cb9b66aab7a32ec0de6fdfeb3.webp",
-      "url": "truffled.lol/games/fo2/index.html"
+      "url": "https://truffled.lol/games/fo2/index.html"
     },
     {
       "name": "Fancy Pants Adventures",
       "desc": "",
       "icon": "/a/i/2be521b9456ec8024929525032cd7db0.webp",
-      "url": "truffled.lol/games/fancypantsadventures/index.html"
+      "url": "https://truffled.lol/games/fancypantsadventures/index.html"
     },
     {
       "name": "Fancy Pants Adventures 2",
       "desc": "",
       "icon": "/a/i/8e3c4323b02c67bfa906d147ff3f844c.webp",
-      "url": "truffled.lol/games/fancypantsadventures2/index.html"
+      "url": "https://truffled.lol/games/fancypantsadventures2/index.html"
     },
     {
       "name": "Fancy Pants Adventures 3",
       "desc": "",
       "icon": "/a/i/cebc6ebb3df9c9e44aadfd74975b6489.webp",
-      "url": "truffled.lol/gamefile/fpa3.html"
+      "url": "https://truffled.lol/gamefile/fpa3.html"
     },
     {
       "name": "Fears To Fathom: Home Alone, Webport",
       "desc": "",
       "icon": "/a/i/187e3b90986a4c6ef3c860a324ca53a9.webp",
-      "url": "truffled.lol/games/ftf/index.html"
+      "url": "https://truffled.lol/games/ftf/index.html"
     },
     {
       "name": "FEZ, Webport",
       "desc": "",
       "icon": "/a/i/4cd07f4582e79ec8a731938c649e79a0.webp",
-      "url": "truffled.lol/games/FEZ/index.html"
+      "url": "https://truffled.lol/games/FEZ/index.html"
     },
     {
       "name": "Final Fantasy VII",
       "desc": "",
       "icon": "/a/i/e9652645eb8a1a009f2d159ee7222675.webp",
-      "url": "truffled.lol/gamefile/ffvii.html"
+      "url": "https://truffled.lol/gamefile/ffvii.html"
     },
     {
       "name": "Fireboy and Watergirl",
       "desc": "",
       "icon": "/a/i/567a5e68dd74560b253bc5e25f8ddad4.webp",
-      "url": "truffled.lol/games/watergirl-1/index.html"
+      "url": "https://truffled.lol/games/watergirl-1/index.html"
     },
     {
       "name": "Fireboy and Watergirl 2",
       "desc": "",
       "icon": "/a/i/f5500b41017fb0f193d198b715dcb763.webp",
-      "url": "truffled.lol/games/watergirl-2/index.html"
+      "url": "https://truffled.lol/games/watergirl-2/index.html"
     },
     {
       "name": "Fireboy and Watergirl 3",
       "desc": "",
       "icon": "/a/i/b7000b4eafc7f36ee932abe463dced2b.webp",
-      "url": "truffled.lol/games/watergirl-3/index.html"
+      "url": "https://truffled.lol/games/watergirl-3/index.html"
     },
     {
       "name": "Fireboy and Watergirl 4",
       "desc": "",
       "icon": "/a/i/32824e73616275a0947accaa794cda3c.webp",
-      "url": "truffled.lol/games/watergirl-4/index.html"
+      "url": "https://truffled.lol/games/watergirl-4/index.html"
     },
     {
       "name": "FISH, Webport",
       "desc": "",
       "icon": "/a/i/16f71b17faa89c9094feace089a5a08d.png",
-      "url": "truffled.lol/gamefile/fish.html"
+      "url": "https://truffled.lol/gamefile/fish.html"
     },
     {
       "name": "Five Nights At Candys",
       "desc": "",
       "icon": "/a/i/54922e26574540f5d1bc46a6fca35269.webp",
-      "url": "truffled.lol/gamefile/fnac.html"
+      "url": "https://truffled.lol/gamefile/fnac.html"
     },
     {
       "name": "Five Nights At Candys 2",
       "desc": "",
       "icon": "/a/i/e08e4f308750dfcd6e781851dd69eb4f.webp",
-      "url": "truffled.lol/gamefile/fnac2.html"
+      "url": "https://truffled.lol/gamefile/fnac2.html"
     },
     {
       "name": "Five Nights At Epsteins, Webport",
       "desc": "",
       "icon": "/a/i/ddb4e9f896bd396152b12255a448fd67.webp",
-      "url": "truffled.lol/gamefile/fnae.html"
+      "url": "https://truffled.lol/gamefile/fnae.html"
     },
     {
       "name": "Five Nights At Frickbears 3, Webport",
       "desc": "",
       "icon": "/a/i/b62c1c964c3e189492427acfb5e93a27.png",
-      "url": "truffled.lol/games/fb3/index.html"
+      "url": "https://truffled.lol/games/fb3/index.html"
     },
     {
       "name": "Five Nights At Last Breath, Webport",
       "desc": "",
       "icon": "/a/i/79cd1651e6095540179456500c1369d9.webp",
-      "url": "truffled.lol/gamefile/breath.html"
+      "url": "https://truffled.lol/gamefile/breath.html"
     },
     {
       "name": "Flappy bird",
       "desc": "",
       "icon": "/a/i/eb93957b2ebc3b44a6c73255829cf4c3.webp",
-      "url": "truffled.lol/games/flappybird/index.html"
+      "url": "https://truffled.lol/games/flappybird/index.html"
     },
     {
       "name": "Flying Gorilla, Webport",
       "desc": "",
       "icon": "/a/i/f18416b1f9ae7ed3b63ce78b3f9f0581.png",
-      "url": "truffled.lol/gamefile/gorilla.html"
+      "url": "https://truffled.lol/gamefile/gorilla.html"
     },
     {
       "name": "FNAF",
       "desc": "",
       "icon": "/a/i/e017cb84abee4f3746f0d84ed4ea84d5.webp",
-      "url": "truffled.lol/games/fnaf/index.html"
+      "url": "https://truffled.lol/games/fnaf/index.html"
     },
     {
       "name": "FNAF Sisters Location",
       "desc": "",
       "icon": "/a/i/880c8accf926df4020b5110697ab3b98.webp",
-      "url": "truffled.lol/gamefile/fnafs.html"
+      "url": "https://truffled.lol/gamefile/fnafs.html"
     },
     {
       "name": "FNAF Ultimate Custom Night",
       "desc": "",
       "icon": "/a/i/78d840a99ad2d603498e576ae2808435.webp",
-      "url": "truffled.lol/gamefile/fnafu.html"
+      "url": "https://truffled.lol/gamefile/fnafu.html"
     },
     {
       "name": "FNAF World",
       "desc": "",
       "icon": "/a/i/2e59bb1f148a7ed5a94ef427aa2c686d.webp",
-      "url": "truffled.lol/gamefile/fnafw.html"
+      "url": "https://truffled.lol/gamefile/fnafw.html"
     },
     {
       "name": "FNAF World Refreshed",
       "desc": "",
       "icon": "/a/i/b9e387974a547537e788185cae69ccd8.webp",
-      "url": "truffled.lol/games/fnw/index.html"
+      "url": "https://truffled.lol/games/fnw/index.html"
     },
     {
       "name": "FNAF2",
       "desc": "",
       "icon": "/a/i/3295a4cfeb2af488a18f2a9de7f8060a.webp",
-      "url": "truffled.lol/games/2/index.html"
+      "url": "https://truffled.lol/games/2/index.html"
     },
     {
       "name": "FNAF3",
       "desc": "",
       "icon": "/a/i/8e3513a35fbab3aca7b467887f205299.webp",
-      "url": "truffled.lol/games/3/index.html"
+      "url": "https://truffled.lol/games/3/index.html"
     },
     {
       "name": "FNAF4",
       "desc": "",
       "icon": "/a/i/56a7a90309f9d215f26d3ca17ffcab20.webp",
-      "url": "truffled.lol/games/fnaf4/index.html"
+      "url": "https://truffled.lol/games/fnaf4/index.html"
     },
     {
       "name": "FNAF4 Halloween",
       "desc": "",
       "icon": "/a/i/3c54d0ae2f7db1a644c66191a20e4024.webp",
-      "url": "truffled.lol/gamefile/ween.html"
+      "url": "https://truffled.lol/gamefile/ween.html"
     },
     {
       "name": "FNAW",
       "desc": "",
       "icon": "/a/i/f9e9ae33c0c62a63620a3217b3611ef0.webp",
-      "url": "truffled.lol/gamefile/fnaw.html"
+      "url": "https://truffled.lol/gamefile/fnaw.html"
     },
     {
       "name": "FNF, Friday Night Funkin",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/fnfog.html"
+      "url": "https://truffled.lol/games/fnf/fnfog.html"
     },
     {
       "name": "Friday Night Funkin Aethos",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/aethos.html"
+      "url": "https://truffled.lol/games/fnf/aethos.html"
     },
     {
       "name": "Friday Night Funkin Atrocity",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/atrocity.html"
+      "url": "https://truffled.lol/games/fnf/atrocity.html"
     },
     {
       "name": "Friday Night Funkin BFDI 26",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/bfdi26.html"
+      "url": "https://truffled.lol/games/fnf/bfdi26.html"
     },
     {
       "name": "Friday Night Funkin Bop City",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/bopcity.html"
+      "url": "https://truffled.lol/games/fnf/bopcity.html"
     },
     {
       "name": "Friday Night Funkin For A BFDI",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/ffabfdi.html"
+      "url": "https://truffled.lol/games/fnf/ffabfdi.html"
     },
     {
       "name": "Friday Night Funkin Garcello",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/garcello.html"
+      "url": "https://truffled.lol/games/fnf/garcello.html"
     },
     {
       "name": "Friday Night Funkin Get Digging",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/getdigging.html"
+      "url": "https://truffled.lol/games/fnf/getdigging.html"
     },
     {
       "name": "Friday Night Funkin Golden Apple",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/goldenapple.html"
+      "url": "https://truffled.lol/games/fnf/goldenapple.html"
     },
     {
       "name": "Friday Night Funkin Hex",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/hex.html"
+      "url": "https://truffled.lol/games/fnf/hex.html"
     },
     {
       "name": "Friday Night Funkin Horkglorpgloop",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/horkglorpgloop.html"
+      "url": "https://truffled.lol/games/fnf/horkglorpgloop.html"
     },
     {
       "name": "Friday Night Funkin Infinite Irida",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/infiniteiridra.html"
+      "url": "https://truffled.lol/games/fnf/infiniteiridra.html"
     },
     {
       "name": "Friday Night Funkin Kapi",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/kapi.html"
+      "url": "https://truffled.lol/games/fnf/kapi.html"
     },
     {
       "name": "Friday Night Funkin Mario Madness",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/mariomadness.html"
+      "url": "https://truffled.lol/games/fnf/mariomadness.html"
     },
     {
       "name": "Friday Night Funkin Hatsune Miku",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/miku.html"
+      "url": "https://truffled.lol/games/fnf/miku.html"
     },
     {
       "name": "Friday Night Funkin Nonsense",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/nonsense.html"
+      "url": "https://truffled.lol/games/fnf/nonsense.html"
     },
     {
       "name": "Friday Night Funkin Rewrite",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/rewrite.html"
+      "url": "https://truffled.lol/games/fnf/rewrite.html"
     },
     {
       "name": "Friday Night Funkin Rewrite 2",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/rewrite2.html"
+      "url": "https://truffled.lol/games/fnf/rewrite2.html"
     },
     {
       "name": "Friday Night Funkin Ron",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/ron.html"
+      "url": "https://truffled.lol/games/fnf/ron.html"
     },
     {
       "name": "Friday Night Funkin Shaggy",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/shaggy.html"
+      "url": "https://truffled.lol/games/fnf/shaggy.html"
     },
     {
       "name": "Friday Night Funkin Shaggy X Matt",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/shaggyxmatt.html"
+      "url": "https://truffled.lol/games/fnf/shaggyxmatt.html"
     },
     {
       "name": "Friday Night Funkin Shucks V2",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/shucksv2.html"
+      "url": "https://truffled.lol/games/fnf/shucksv2.html"
     },
     {
       "name": "Friday Night Funkin Vs. Tord",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/tord.html"
+      "url": "https://truffled.lol/games/fnf/tord.html"
     },
     {
       "name": "Friday Night Funkin Tricky",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/tricky.html"
+      "url": "https://truffled.lol/games/fnf/tricky.html"
     },
     {
       "name": "Friday Night Funkin TWIDDLEFINGER",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/TWIDDLEFINGER.html"
+      "url": "https://truffled.lol/games/fnf/TWIDDLEFINGER.html"
     },
     {
       "name": "Friday Night Funkin Whitty",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/whitty.html"
+      "url": "https://truffled.lol/games/fnf/whitty.html"
     },
     {
       "name": "Friday Night Funkin Zardy",
       "desc": "",
       "icon": "/a/i/3cb1e312103a4cdb672bc4d5b058423a.png",
-      "url": "truffled.lol/games/fnf/zardy.html"
+      "url": "https://truffled.lol/games/fnf/zardy.html"
     },
     {
       "name": "Football Bros",
       "desc": "",
       "icon": "/a/i/d45cf88a3fd14598a41042fbf0e63b15.webp",
-      "url": "truffled.lol/games/footballbros/index.html"
+      "url": "https://truffled.lol/games/footballbros/index.html"
     },
     {
       "name": "Fruit Ninja",
       "desc": "",
       "icon": "/a/i/4b57807bcdcf572a2f027e8730b58e0c.webp",
-      "url": "truffled.lol/games/fruitninja/index.html"
+      "url": "https://truffled.lol/games/fruitninja/index.html"
     },
     {
       "name": "Fused240",
       "desc": "",
       "icon": "/a/i/3a34a00f677f9620d6dc5f4474b362fe.webp",
-      "url": "truffled.lol/games/fused240/index.html"
+      "url": "https://truffled.lol/games/fused240/index.html"
     },
     {
       "name": "Gabriel's Awesome Schoolhouse, Webport",
       "desc": "",
       "icon": "/a/i/cdc7fd3bf18fe565f5dfbb9e35f66161.png",
-      "url": "truffled.lol/gamefile/gash.html"
+      "url": "https://truffled.lol/gamefile/gash.html"
     },
     {
       "name": "Gacha Life",
       "desc": "",
       "icon": "/a/i/c04a7770fcbd5cccb640b4f989513ba5.webp",
-      "url": "truffled.lol/gamefile/life.html"
+      "url": "https://truffled.lol/gamefile/life.html"
     },
     {
       "name": "Gacha Verse",
       "desc": "",
       "icon": "/a/i/280978b9740539872a01e96a63069ceb.webp",
-      "url": "truffled.lol/gamefile/verse.html"
+      "url": "https://truffled.lol/gamefile/verse.html"
     },
     {
       "name": "Getaway Shootout",
       "desc": "",
       "icon": "/a/i/8730929afe2249e008b2e54f552f94be.webp",
-      "url": "truffled.lol/games/getaway-shootout/index.html"
+      "url": "https://truffled.lol/games/getaway-shootout/index.html"
     },
     {
       "name": "Geometry Dash, Webport",
       "desc": "",
       "icon": "/a/i/20d9bdc28485aa6c7485c3dbb29b7cfd.webp",
-      "url": "truffled.lol/gamefile/gd.html"
+      "url": "https://truffled.lol/gamefile/gd.html"
     },
     {
       "name": "Getting Over It, Webport",
       "desc": "",
       "icon": "/a/i/01c7b88950b16051c6157cbf241671e2.webp",
-      "url": "truffled.lol/gamefile/goi.html"
+      "url": "https://truffled.lol/gamefile/goi.html"
     },
     {
       "name": "Gladihoppers",
       "desc": "",
       "icon": "/a/i/88c853484abb3400c932a790cbfb2c55.jpg",
-      "url": "truffled.lol/gamefile/Gladihoppers.html"
+      "url": "https://truffled.lol/gamefile/Gladihoppers.html"
     },
     {
       "name": "Go to bed, Webport",
       "desc": "",
       "icon": "/a/i/0b60b69850fd8fd40f2e4d6a2f3f1bcb.webp",
-      "url": "truffled.lol/games/GTB/index.html"
+      "url": "https://truffled.lol/games/GTB/index.html"
     },
     {
       "name": "Google Baseball",
       "desc": "",
       "icon": "/a/i/7edcf2588aad092004c6f2787aa8c39b.webp",
-      "url": "truffled.lol/gamefile/gbase.html"
+      "url": "https://truffled.lol/gamefile/gbase.html"
     },
     {
       "name": "Gorilla Tag, Webport",
       "desc": "",
       "icon": "/a/i/0f752efff203a804a72c461263285954.webp",
-      "url": "truffled.lol/games/gtag/index.html"
+      "url": "https://truffled.lol/games/gtag/index.html"
     },
     {
       "name": "Granny",
       "desc": "",
       "icon": "/a/i/38c0e7b9324b15928c55e52ce75875fa.webp",
-      "url": "truffled.lol/gamefile/granny.html"
+      "url": "https://truffled.lol/gamefile/granny.html"
     },
     {
       "name": "Granny 2",
       "desc": "",
       "icon": "/a/i/857aace175d5537d693397c328ac1369.webp",
-      "url": "truffled.lol/gamefile/Granny 2.html"
+      "url": "https://truffled.lol/gamefile/Granny 2.html"
     },
     {
       "name": "Granny 3",
       "desc": "",
       "icon": "/a/i/d7d7d184ba3049d5a4fc1b9204b6db1d.webp",
-      "url": "truffled.lol/gamefile/Granny 3.html"
+      "url": "https://truffled.lol/gamefile/Granny 3.html"
     },
     {
       "name": "Gravity run",
       "desc": "",
       "icon": "/a/i/2f79c22af14af9cd0c64f6b25d94739f.webp",
-      "url": "truffled.lol/games/gravity-run/index.html"
+      "url": "https://truffled.lol/games/gravity-run/index.html"
     },
     {
       "name": "Greybox",
       "desc": "",
       "icon": "/a/i/bcddddf087438b772b9ab1cef99740f1.webp",
-      "url": "truffled.lol/games/graybox/index.html"
+      "url": "https://truffled.lol/games/graybox/index.html"
     },
     {
       "name": "GTA I",
       "desc": "",
       "icon": "/a/i/418bb27edc83f192da9488dbedc57198.webp",
-      "url": "truffled.lol/games/gta/index.html"
+      "url": "https://truffled.lol/games/gta/index.html"
     },
     {
       "name": "GTA II",
       "desc": "",
       "icon": "/a/i/bc4a4d195cb4d89c6fd2dbe189bedba5.webp",
-      "url": "truffled.lol/games/gta2/index.html"
+      "url": "https://truffled.lol/games/gta2/index.html"
     },
     {
       "name": "GTA III",
       "desc": "",
       "icon": "/a/i/34d010bcfe8bb3c5e80ca5a1896c89d8.png",
-      "url": "truffled.lol/games/gta3/index.html"
+      "url": "https://truffled.lol/games/gta3/index.html"
     },
     {
       "name": "GTA San Andreas",
       "desc": "",
       "icon": "/a/i/c3bf921a88aba2ddc83ff87880283fa9.png",
-      "url": "truffled.lol/games/gtasan/index.html"
+      "url": "https://truffled.lol/games/gtasan/index.html"
     },
     {
       "name": "GTA Vice City, Webport",
       "desc": "",
       "icon": "/a/i/3269c7bde0448ee7b23d0651d3b9091e.webp",
-      "url": "truffled.lol/games/vicecity/index.html"
+      "url": "https://truffled.lol/games/vicecity/index.html"
     },
     {
       "name": "Gun Mayhem",
       "desc": "",
       "icon": "/a/i/b6bf1b6424a46c6e05cb5d0cece285c0.webp",
-      "url": "truffled.lol/games/funmayhem/index.html"
+      "url": "https://truffled.lol/games/funmayhem/index.html"
     },
     {
       "name": "Gun Mayhem 2",
       "desc": "",
       "icon": "/a/i/f75fbbe763040e893ce26bace80e6af3.webp",
-      "url": "truffled.lol/games/funmayhem2/index.html"
+      "url": "https://truffled.lol/games/funmayhem2/index.html"
     },
     {
       "name": "Gun Mayhem Redux",
       "desc": "",
       "icon": "/a/i/9165593708f7a2205cb2277c5286a856.webp",
-      "url": "truffled.lol/games/funmayhemredux/index.html"
+      "url": "https://truffled.lol/games/funmayhemredux/index.html"
     },
     {
       "name": "Gunspin",
       "desc": "",
       "icon": "/a/i/3d5ad0a6a9a9b6cc260353c4cf25bee1.webp",
-      "url": "truffled.lol/games/gunspin/index.html"
+      "url": "https://truffled.lol/games/gunspin/index.html"
     },
     {
       "name": "Half life",
       "desc": "",
       "icon": "/a/i/b01fa821789443aa5bfddfeee7ac081a.webp",
-      "url": "truffled.lol/games/hl-main/index.html"
+      "url": "https://truffled.lol/games/hl-main/index.html"
     },
     {
       "name": "Half life 2",
       "desc": "",
       "icon": "/a/i/333cc7c1b9e47352f915764b7007b625.png",
-      "url": "truffled.lol/games/hl2/index.html"
+      "url": "https://truffled.lol/games/hl2/index.html"
     },
     {
       "name": "Half life: Opposing Force",
       "desc": "",
       "icon": "/a/i/f62d67945ac31469036cd030bde85631.webp",
-      "url": "truffled.lol/gamefile/hlof.html"
+      "url": "https://truffled.lol/gamefile/hlof.html"
     },
     {
       "name": "Happy Wheels",
       "desc": "",
       "icon": "/a/i/db8e7354a0b3c8edadbeec7eb1e1ef46.webp",
-      "url": "truffled.lol/games/happywheels/index.html"
+      "url": "https://truffled.lol/games/happywheels/index.html"
     },
     {
       "name": "Helltaker, Webport",
       "desc": "",
       "icon": "/a/i/ddb4cd3952a9c68f9144ccd5ffad906b.png",
-      "url": "truffled.lol/gamefile/helltaker.html"
+      "url": "https://truffled.lol/gamefile/helltaker.html"
     },
     {
       "name": "Hobo 1",
       "desc": "",
       "icon": "/a/i/de2c0c6e881eff89a71d93c67cc4c79b.png",
-      "url": "truffled.lol/gamefile/hobo1.html"
+      "url": "https://truffled.lol/gamefile/hobo1.html"
     },
     {
       "name": "Hobo 2",
       "desc": "",
       "icon": "/a/i/00636aabe78c2c2178396ce1dc4b8d21.png",
-      "url": "truffled.lol/gamefile/hobo2.html"
+      "url": "https://truffled.lol/gamefile/hobo2.html"
     },
     {
       "name": "Hobo 3",
       "desc": "",
       "icon": "/a/i/60c7604f06b00d7abfd92e4ac60e3257.png",
-      "url": "truffled.lol/gamefile/hobo3.html"
+      "url": "https://truffled.lol/gamefile/hobo3.html"
     },
     {
       "name": "Hobo 4",
       "desc": "",
       "icon": "/a/i/fce621b35836665cbad3eb318faa3791.png",
-      "url": "truffled.lol/gamefile/hobo4.html"
+      "url": "https://truffled.lol/gamefile/hobo4.html"
     },
     {
       "name": "Hobo 5",
       "desc": "",
       "icon": "/a/i/c782b102a74a96941c6499c0bc67bd8a.png",
-      "url": "truffled.lol/gamefile/hobo5.html"
+      "url": "https://truffled.lol/gamefile/hobo5.html"
     },
     {
       "name": "Hobo 6",
       "desc": "",
       "icon": "/a/i/92ddaad38024d19b071f37e0b4daf87e.png",
-      "url": "truffled.lol/gamefile/hobo6.html"
+      "url": "https://truffled.lol/gamefile/hobo6.html"
     },
     {
       "name": "Hobo 7",
       "desc": "",
       "icon": "/a/i/fad633fb7c8c37e54706f6593244727a.png",
-      "url": "truffled.lol/gamefile/hobo7.html"
+      "url": "https://truffled.lol/gamefile/hobo7.html"
     },
     {
       "name": "Hollow Knight, Webport",
       "desc": "",
       "icon": "/a/i/925d5db4b505bb5d7a4a61d5b9cdd92a.webp",
-      "url": "truffled.lol/games/hollowknight/index.html"
+      "url": "https://truffled.lol/games/hollowknight/index.html"
     },
     {
       "name": "Hotline Miami, Webport",
       "desc": "",
       "icon": "/a/i/765865d7b17a8aca5e6a41fbb9d95949.webp",
-      "url": "truffled.lol/games/whores/index.html"
+      "url": "https://truffled.lol/games/whores/index.html"
     },
     {
       "name": "House Of Hazards",
       "desc": "",
       "icon": "/a/i/651b6a6fbacae7cad63ae22797c9ad1c.webp",
-      "url": "truffled.lol/games/houseofhazards/index.html"
+      "url": "https://truffled.lol/games/houseofhazards/index.html"
     },
     {
       "name": "HUMAN EXPENDITURE PROGRAM, Webport",
       "desc": "",
       "icon": "/a/i/0ced9807ac501e2bc767c32ba0b9b23b.webp",
-      "url": "truffled.lol/gamefile/human.html"
+      "url": "https://truffled.lol/gamefile/human.html"
     },
     {
       "name": "Ice Baby Quest 2",
       "desc": "",
       "icon": "/a/i/93c3baf6b8b7e9d33057152f632bc980.png",
-      "url": "truffled.lol/games/icebaby2/index.html"
+      "url": "https://truffled.lol/games/icebaby2/index.html"
     },
     {
       "name": "Idle Breakout",
       "desc": "",
       "icon": "/a/i/cd6a1060dd3dce9ebe80759f77007a0b.webp",
-      "url": "truffled.lol/games/idle-breakout/index.html"
+      "url": "https://truffled.lol/games/idle-breakout/index.html"
     },
     {
       "name": "Iron Lung, Webport",
       "desc": "",
       "icon": "/a/i/15d6965ef6844f5e122241cff73a9731.webp",
-      "url": "truffled.lol/games/ironlung/index.html"
+      "url": "https://truffled.lol/games/ironlung/index.html"
     },
     {
       "name": "Jeffrey Epstein Basics In Education And Kidnapping, Webport",
       "desc": "",
       "icon": "/a/i/ba149f34e686b5567c8ba98d03f07f02.webp",
-      "url": "truffled.lol/gamefile/jeb.html"
+      "url": "https://truffled.lol/gamefile/jeb.html"
     },
     {
       "name": "Jeffys Basics, Webport",
       "desc": "",
       "icon": "/a/i/d48f22a6203ff6b2cd0dbd6f0a7de84f.png",
-      "url": "truffled.lol/games/JeffysBasicsBog/index.html"
+      "url": "https://truffled.lol/games/JeffysBasicsBog/index.html"
     },
     {
       "name": "Jelly Drift",
       "desc": "",
       "icon": "/a/i/e19fbf7e730dc4b50bd99c3ffcf6b211.webp",
-      "url": "truffled.lol/gamefile/jelly.html"
+      "url": "https://truffled.lol/gamefile/jelly.html"
     },
     {
       "name": "Jetpack Joyride",
       "desc": "",
       "icon": "/a/i/79b041d2cf9e784398a9927f47add104.webp",
-      "url": "truffled.lol/games/jetpackjoyride/index.html"
+      "url": "https://truffled.lol/games/jetpackjoyride/index.html"
     },
     {
       "name": "Jumbo Mario",
       "desc": "",
       "icon": "/a/i/4012c75d2c2135d3e016f387cc7e3e8a.png",
-      "url": "truffled.lol/games/JumboMario/index.html"
+      "url": "https://truffled.lol/games/JumboMario/index.html"
     },
     {
       "name": "Karlson, Webport",
       "desc": "",
       "icon": "/a/i/8ab8e3bc37f7676769bee31c6aa3c220.webp",
-      "url": "truffled.lol/gamefile/Karlson.html"
+      "url": "https://truffled.lol/gamefile/Karlson.html"
     },
     {
       "name": "Karlson2D, Webport",
       "desc": "",
       "icon": "/a/i/6cc6b061776f825ada8844bc05c82298.webp",
-      "url": "truffled.lol/games/karlson2d/truffledkarlson2d/index.html"
+      "url": "https://truffled.lol/games/karlson2d/truffledkarlson2d/index.html"
     },
     {
       "name": "Kick The Buddy, Webport",
       "desc": "",
       "icon": "/a/i/01bfde6abc8ef743aaa465fed7514dab.png",
-      "url": "truffled.lol/games/kickthebuddy/index.html"
+      "url": "https://truffled.lol/games/kickthebuddy/index.html"
     },
     {
       "name": "Kindergarten 1, Webport",
       "desc": "",
       "icon": "/a/i/0515dbe7a55b476cc36d67211a6e224b.webp",
-      "url": "truffled.lol/games/kindergarten/1/index.html"
+      "url": "https://truffled.lol/games/kindergarten/1/index.html"
     },
     {
       "name": "Kindergarten 2, Webport",
       "desc": "",
       "icon": "/a/i/3295a4cfeb2af488a18f2a9de7f8060a.webp",
-      "url": "truffled.lol/games/kindergarten/2/index.html"
+      "url": "https://truffled.lol/games/kindergarten/2/index.html"
     },
     {
       "name": "Kindergarten 3, Webport",
       "desc": "",
       "icon": "/a/i/5c57f983e55e21e193b232d18c5c6e66.webp",
-      "url": "truffled.lol/games/Kindergarten3/index.html"
+      "url": "https://truffled.lol/games/Kindergarten3/index.html"
     },
     {
       "name": "Kirby Soft And Wet, Webport",
       "desc": "",
       "icon": "/a/i/fd1b7a1cb1e596c76a54edc98b4ca01f.png",
-      "url": "truffled.lol/gamefile/kirbysoftandwet.html"
+      "url": "https://truffled.lol/gamefile/kirbysoftandwet.html"
     },
     {
       "name": "Klifur",
       "desc": "",
       "icon": "/a/i/fe7a30eb498c99b878c3ca4cdb2e0c26.webp",
-      "url": "truffled.lol/games/kilfur/index.html"
+      "url": "https://truffled.lol/games/kilfur/index.html"
     },
     {
       "name": "Krunker",
       "desc": "",
       "icon": "/a/i/f2c943d23db9904eb5054b3a56c190a9.png",
-      "url": "truffled.lol/games/krunker/index.html"
+      "url": "https://truffled.lol/games/krunker/index.html"
     },
     {
       "name": "Lacey's Flash Games, Webport",
       "desc": "",
       "icon": "/a/i/9970546375af36a3958824575b247ba0.webp",
-      "url": "truffled.lol/gamefile/lacy.html"
+      "url": "https://truffled.lol/gamefile/lacy.html"
     },
     {
       "name": "Learn To Fly",
       "desc": "",
       "icon": "/a/i/954d95f6c8cc5c1c7ed648672aff76e2.webp",
-      "url": "truffled.lol/games/learntofly/index.html"
+      "url": "https://truffled.lol/games/learntofly/index.html"
     },
     {
       "name": "Learn To Fly 2",
       "desc": "",
       "icon": "/a/i/2b205fd9de0f60e2990c3f829c64ded1.webp",
-      "url": "truffled.lol/games/learntofly2/index.html"
+      "url": "https://truffled.lol/games/learntofly2/index.html"
     },
     {
       "name": "Learn To Fly 3",
       "desc": "",
       "icon": "/a/i/6139785e033acfe0569d34670ac18117.webp",
-      "url": "truffled.lol/games/ltf3/index.html"
+      "url": "https://truffled.lol/games/ltf3/index.html"
     },
     {
       "name": "Learn To Fly Idle",
       "desc": "",
       "icon": "/a/i/062222541d6215d2359348b07d95dfeb.webp",
-      "url": "truffled.lol/games/learntoflyidle/index.html"
+      "url": "https://truffled.lol/games/learntoflyidle/index.html"
     },
     {
       "name": "Lego Star Wars",
       "desc": "",
       "icon": "/a/i/055c83ec78517e4a61b612721869edfc.webp",
-      "url": "truffled.lol/gamefile/legostarwars.html"
+      "url": "https://truffled.lol/gamefile/legostarwars.html"
     },
     {
       "name": "Level Devil",
       "desc": "",
       "icon": "/a/i/2b56610dafd53aefd51dd3b67edcbbd8.webp",
-      "url": "truffled.lol/games/lvldevil/index.html"
+      "url": "https://truffled.lol/games/lvldevil/index.html"
     },
     {
       "name": "Line Rider",
       "desc": "",
       "icon": "/a/i/4ee54d9ec4b8ebbfbed0cc94e73cbac0.webp",
-      "url": "truffled.lol/games/linerider/index.html"
+      "url": "https://truffled.lol/games/linerider/index.html"
     },
     {
       "name": "Little Alchemy",
       "desc": "",
       "icon": "/a/i/9db8db7d7d162bb860426a5bd42fda0a.webp",
-      "url": "truffled.lol/games/littlealchemy/index.html"
+      "url": "https://truffled.lol/games/littlealchemy/index.html"
     },
     {
       "name": "Little Alchemy 2",
       "desc": "",
       "icon": "/a/i/06fe5dfe0bf95524152f80389b295f72.webp",
-      "url": "truffled.lol/gamefile/little2.html"
+      "url": "https://truffled.lol/gamefile/little2.html"
     },
     {
       "name": "Little Big Planet",
       "desc": "",
       "icon": "/a/i/96cd754bfba76e497811c45682d1df7d.png",
-      "url": "truffled.lol/games/lbp/index.html"
+      "url": "https://truffled.lol/games/lbp/index.html"
     },
     {
       "name": "Madness Melee",
       "desc": "",
       "icon": "/a/i/7be127a562d15db1e6b338121e9008c0.webp",
-      "url": "truffled.lol/games/bogtruffled/index.html"
+      "url": "https://truffled.lol/games/bogtruffled/index.html"
     },
     {
       "name": "Mario Kart 64",
       "desc": "",
       "icon": "/a/i/3ac5f6ef5e90799ee291b0c59a87b7c1.webp",
-      "url": "truffled.lol/games/mk64/index.html"
+      "url": "https://truffled.lol/games/mk64/index.html"
     },
     {
       "name": "Mario Kart 7",
       "desc": "",
       "icon": "/a/i/a656dfbbd2d40900a951482fc95fdb47.jpg",
-      "url": "truffled.lol/games/mk7/index.html"
+      "url": "https://truffled.lol/games/mk7/index.html"
     },
     {
       "name": "Mario Kart DS",
       "desc": "",
       "icon": "/a/i/2700c1931137f69e344f0829b7f29849.jpg",
-      "url": "truffled.lol/games/mkds/index.html"
+      "url": "https://truffled.lol/games/mkds/index.html"
     },
     {
       "name": "Mario Party 1",
       "desc": "",
       "icon": "/a/i/084fb2ca6c7c9dbb59271b084dd6e163.webp",
-      "url": "truffled.lol/gamefile/marioparty.html"
+      "url": "https://truffled.lol/gamefile/marioparty.html"
     },
     {
       "name": "Mario Party 2",
       "desc": "",
       "icon": "/a/i/214cb876d016166ce2777e8e3977274d.webp",
-      "url": "truffled.lol/gamefile/marioparty2.html"
+      "url": "https://truffled.lol/gamefile/marioparty2.html"
     },
     {
       "name": "Mario Party 3",
       "desc": "",
       "icon": "/a/i/586e07952081304ded357884e602790b.webp",
-      "url": "truffled.lol/gamefile/marioparty3.html"
+      "url": "https://truffled.lol/gamefile/marioparty3.html"
     },
     {
       "name": "Megaman",
       "desc": "",
       "icon": "/a/i/0ca38a17a7a1ef7843819fefda3de08f.webp",
-      "url": "truffled.lol/gamefile/megaman.html"
+      "url": "https://truffled.lol/gamefile/megaman.html"
     },
     {
       "name": "Melon Playground",
       "desc": "",
       "icon": "/a/i/bb9532ec901c747f604cda70410983c0.webp",
-      "url": "truffled.lol/games/melon-playground/index.html"
+      "url": "https://truffled.lol/games/melon-playground/index.html"
     },
     {
       "name": "Merge Rot",
       "desc": "",
       "icon": "/a/i/89fff1e19d656d561a647ebaf670bc42.webp",
-      "url": "truffled.lol/games/mergerot/index.html"
+      "url": "https://truffled.lol/games/mergerot/index.html"
     },
     {
       "name": "Milkman karlson, Webport",
       "desc": "",
       "icon": "/a/i/0fe6835e3d38cfb2c7c3dfe0ca631c76.webp",
-      "url": "truffled.lol/games/milk/index.html"
+      "url": "https://truffled.lol/games/milk/index.html"
     },
     {
       "name": "Minecraft 1.12.2",
       "desc": "",
       "icon": "/a/i/f1db41f21d2f0f0e178975ae54ea14ec.webp",
-      "url": "truffled.lol/games/eglar/1dot12dot2/index.html"
+      "url": "https://truffled.lol/games/eglar/1dot12dot2/index.html"
     },
     {
       "name": "Minecraft 1.8.8",
       "desc": "",
       "icon": "/a/i/fbfc9482c5de1f161987d4b649785187.webp",
-      "url": "truffled.lol/games/eglar/EaglercraftX_1dot8_Web/index.html"
+      "url": "https://truffled.lol/games/eglar/EaglercraftX_1dot8_Web/index.html"
     },
     {
       "name": "Minecraft Legacy Console Edition, Webport",
       "desc": "",
       "icon": "/a/i/f8359ee25deac46273662a6f65756d40.png",
-      "url": "truffled.lol/games/lce/index.html"
+      "url": "https://truffled.lol/games/lce/index.html"
     },
     {
       "name": "Minecraft Pocket Edition, Webport",
       "desc": "",
       "icon": "/a/i/60a8615e082f094c82bdf4e2c21e7f72.webp",
-      "url": "truffled.lol/games/mcpe/index.html"
+      "url": "https://truffled.lol/games/mcpe/index.html"
     },
     {
       "name": "Minecraft Wurst",
       "desc": "",
       "icon": "/a/i/43fa1f822593dfe4aba513cf0c2b52a9.png",
-      "url": "truffled.lol/games/eglar/clwurst.html"
+      "url": "https://truffled.lol/games/eglar/clwurst.html"
     },
     {
       "name": "Minesweeper Mania",
       "desc": "",
       "icon": "/a/i/f74fe9a3e91148dd546017b05242d5cc.webp",
-      "url": "truffled.lol/gamefile/minesweepermania.html"
+      "url": "https://truffled.lol/gamefile/minesweepermania.html"
     },
     {
       "name": "Minesweeper Plus, Webport",
       "desc": "",
       "icon": "/a/i/7bf37064470e947ec2187b518d5f4343.webp",
-      "url": "truffled.lol/gamefile/mineplus.html"
+      "url": "https://truffled.lol/gamefile/mineplus.html"
     },
     {
       "name": "Miside, Webport",
       "desc": "",
       "icon": "/a/i/fb72873c06a6a552b75c80064d41c836.png",
-      "url": "truffled.lol/gamefile/miside.html"
+      "url": "https://truffled.lol/gamefile/miside.html"
     },
     {
       "name": "Monkey Mart",
       "desc": "",
       "icon": "/a/i/a9dc9ea40ce67dcb2a0b2501758b6b6b.webp",
-      "url": "truffled.lol/games/MonkeyMart/index.html"
+      "url": "https://truffled.lol/games/MonkeyMart/index.html"
     },
     {
       "name": "Moto X3M",
       "desc": "",
       "icon": "/a/i/c0987835af16a0c70a95d4aab34d934c.webp",
-      "url": "truffled.lol/games/motox3m/index.html"
+      "url": "https://truffled.lol/games/motox3m/index.html"
     },
     {
       "name": "My teardrop, daniel",
       "desc": "",
       "icon": "/a/i/84c570769ab334a56f6980deccd35064.webp",
-      "url": "truffled.lol/gamefile/mytear.html"
+      "url": "https://truffled.lol/gamefile/mytear.html"
     },
     {
       "name": "n-gon",
       "desc": "",
       "icon": "/a/i/9d53c3dd74f6510c2f5f9a864fc134eb.webp",
-      "url": "truffled.lol/games/n-gon/index.html"
+      "url": "https://truffled.lol/games/n-gon/index.html"
     },
     {
       "name": "Nazi Zombies: Portable",
       "desc": "",
       "icon": "/a/i/4400d1b4251b1559465772abcf69a5b1.webp",
-      "url": "truffled.lol/gamefile/nzp.html"
+      "url": "https://truffled.lol/gamefile/nzp.html"
     },
     {
       "name": "Needy Streamer Overload, Webport",
       "desc": "",
       "icon": "/a/i/a2d9151774339a88137fdfce9b24fef8.webp",
-      "url": "truffled.lol/games/nso/index.html"
+      "url": "https://truffled.lol/games/nso/index.html"
     },
     {
       "name": "New Super Mario Bros",
       "desc": "",
       "icon": "/a/i/e93c211c86cdbd52b82ef4a3958c5cd6.webp",
-      "url": "truffled.lol/games/nsmb/index.html"
+      "url": "https://truffled.lol/games/nsmb/index.html"
     },
     {
       "name": "Node Buster, Webport",
       "desc": "",
       "icon": "/a/i/bc40b9ceb9ac7364f704fc8b6136b8d2.webp",
-      "url": "truffled.lol/games/nodebuster/index.html"
+      "url": "https://truffled.lol/games/nodebuster/index.html"
     },
     {
       "name": "Nubbys Number Factory, Webport",
       "desc": "",
       "icon": "/a/i/ddc0d9a7c00c7a64ebdc4a3cc90b4acd.webp",
-      "url": "truffled.lol/gamefile/nubby.html"
+      "url": "https://truffled.lol/gamefile/nubby.html"
     },
     {
       "name": "Om Nom Run",
       "desc": "",
       "icon": "/a/i/3ba0580aa5bc606c2b4588af25976040.webp",
-      "url": "truffled.lol/gamefile/omnomrun.html"
+      "url": "https://truffled.lol/gamefile/omnomrun.html"
     },
     {
       "name": "OMORI, Webport",
       "desc": "",
       "icon": "/a/i/e9adbffa6a70938d34ed432cf7e796e4.webp",
-      "url": "truffled.lol/gamefile/OMORI.html"
+      "url": "https://truffled.lol/gamefile/OMORI.html"
     },
     {
       "name": "Oneshot, Webport",
       "desc": "",
       "icon": "/a/i/a5e461bf50d89dc79ed314759bb9dd20.png",
-      "url": "truffled.lol/gamefile/oneshot.html"
+      "url": "https://truffled.lol/gamefile/oneshot.html"
     },
     {
       "name": "Oneshot World Machine Edition, Webport",
       "desc": "",
       "icon": "/a/i/eede2a909d027e052ffd7b12bea1123c.webp",
-      "url": "truffled.lol/games/worldmachine/index.html"
+      "url": "https://truffled.lol/games/worldmachine/index.html"
     },
     {
       "name": "Orange Roulette",
       "desc": "",
       "icon": "/a/i/728690c7e51359de4d321d229af74be9.webp",
-      "url": "truffled.lol/gamefile/orange.html"
+      "url": "https://truffled.lol/gamefile/orange.html"
     },
     {
       "name": "Oshi Oshi Punch",
       "desc": "",
       "icon": "/a/i/0a4e9403de0e4da71a1da3a235aa869b.webp",
-      "url": "truffled.lol/gamefile/onshi.html"
+      "url": "https://truffled.lol/gamefile/onshi.html"
     },
     {
       "name": "Osu!",
       "desc": "",
       "icon": "/a/i/8ea860a8c5e7df3220cfc461962ea565.webp",
-      "url": "truffled.lol/games/osu!/index.html"
+      "url": "https://truffled.lol/games/osu!/index.html"
     },
     {
       "name": "Overburden, Webport",
       "desc": "",
       "icon": "/a/i/893a397b152f96045cece7b2f5f32597.png",
-      "url": "truffled.lol/gamefile/overburden.html"
+      "url": "https://truffled.lol/gamefile/overburden.html"
     },
     {
       "name": "OvO",
       "desc": "",
       "icon": "/a/i/87264ce3265d5eb02885b80224c46dfe.webp",
-      "url": "truffled.lol/games/ovo/index.html"
+      "url": "https://truffled.lol/games/ovo/index.html"
     },
     {
       "name": "OvO 2",
       "desc": "",
       "icon": "/a/i/df0dd4873d6c3a55e6dcd55d5817458f.webp",
-      "url": "truffled.lol/games/OvO2/index.html"
+      "url": "https://truffled.lol/games/OvO2/index.html"
     },
     {
       "name": "OvO Dimensions",
       "desc": "",
       "icon": "/a/i/49acf3103ea8b539821f06ab13126089.webp",
-      "url": "truffled.lol/games/OvoDimensions/index.html"
+      "url": "https://truffled.lol/games/OvoDimensions/index.html"
     },
     {
       "name": "Pacman",
       "desc": "",
       "icon": "/a/i/d354a25bd6cf588333c63ad5cca673b0.webp",
-      "url": "truffled.lol/games/pacman/index.html"
+      "url": "https://truffled.lol/games/pacman/index.html"
     },
     {
       "name": "Pacman World",
       "desc": "",
       "icon": "/a/i/ee76b7535212df83ee98a9fc6a0f5045.png",
-      "url": "truffled.lol/gamefile/pacmanw.html"
+      "url": "https://truffled.lol/gamefile/pacmanw.html"
     },
     {
       "name": "Pacman World 2",
       "desc": "",
       "icon": "/a/i/1b2069057203ed92691232917ecfd2d2.png",
-      "url": "truffled.lol/gamefile/pacmanw2.html"
+      "url": "https://truffled.lol/gamefile/pacmanw2.html"
     },
     {
       "name": "Paint Gal Adventures",
       "desc": "",
       "icon": "/a/i/3578737833a0edcc8dc1cccd3feee7ce.webp",
-      "url": "truffled.lol/games/paintbog/Paint Gal Adventures.html"
+      "url": "https://truffled.lol/games/paintbog/Paint Gal Adventures.html"
     },
     {
       "name": "Papas Bakeria",
       "desc": "",
       "icon": "/a/i/02c6cce82ce7b08fcb25412e5e4374b0.webp",
-      "url": "truffled.lol/games/papasbakeria/index.html"
+      "url": "https://truffled.lol/games/papasbakeria/index.html"
     },
     {
       "name": "Papas Burgeria",
       "desc": "",
       "icon": "/a/i/7c65625ee8a0795196f046d4e745f8f0.webp",
-      "url": "truffled.lol/games/papasburgeria/index.html"
+      "url": "https://truffled.lol/games/papasburgeria/index.html"
     },
     {
       "name": "Papas Cheeseria",
       "desc": "",
       "icon": "/a/i/3ebb8389ca899f58797f15e091e95790.webp",
-      "url": "truffled.lol/games/papascheeseria/index.html"
+      "url": "https://truffled.lol/games/papascheeseria/index.html"
     },
     {
       "name": "Papas Donuteria",
       "desc": "",
       "icon": "/a/i/50c298f9a335319381e9d17d23549ce5.webp",
-      "url": "truffled.lol/games/papasdonuteria/index.html"
+      "url": "https://truffled.lol/games/papasdonuteria/index.html"
     },
     {
       "name": "Papas Freezeria",
       "desc": "",
       "icon": "/a/i/65b89ba52448ca5d4aca73cca0aa3c84.webp",
-      "url": "truffled.lol/games/papasfreezeria/index.html"
+      "url": "https://truffled.lol/games/papasfreezeria/index.html"
     },
     {
       "name": "Papas Pizzaeria",
       "desc": "",
       "icon": "/a/i/e8bdaa6e2b047d4469923a6b743fcbef.webp",
-      "url": "truffled.lol/games/papaspizza/index.html"
+      "url": "https://truffled.lol/games/papaspizza/index.html"
     },
     {
       "name": "Paper Mario",
       "desc": "",
       "icon": "/a/i/dcdaa0d528e4b9b7fbe1ce2881cf87a8.webp",
-      "url": "truffled.lol/gamefile/papermario.html"
+      "url": "https://truffled.lol/gamefile/papermario.html"
     },
     {
       "name": "Paperio 2",
       "desc": "",
       "icon": "/a/i/a67c035d6134bd79d6628ddf8bafd8a1.webp",
-      "url": "truffled.lol/games/paperio2/index.html"
+      "url": "https://truffled.lol/games/paperio2/index.html"
     },
     {
       "name": "Papers, Please",
       "desc": "",
       "icon": "/a/i/1279acbdfe565a5936b09e8a658b96c7.webp",
-      "url": "truffled.lol/gamefile/papers.html"
+      "url": "https://truffled.lol/gamefile/papers.html"
     },
     {
       "name": "Parappa The Rapper",
       "desc": "",
       "icon": "/a/i/346f91d11f23f0c40519db436f306303.webp",
-      "url": "truffled.lol/games/paps/index.html"
+      "url": "https://truffled.lol/games/paps/index.html"
     },
     {
       "name": "Parappa The Rapper 2",
       "desc": "",
       "icon": "/a/i/83d74601a25686a1573037acd0a53bbf.webp",
-      "url": "truffled.lol/games/parappa2/index.html"
+      "url": "https://truffled.lol/games/parappa2/index.html"
     },
     {
       "name": "Peaks of Yore, Webport",
       "desc": "",
       "icon": "/a/i/e911f859f7c5cebfd0bdb21548608dec.webp",
-      "url": "truffled.lol/gamefile/peaksofyore.html"
+      "url": "https://truffled.lol/gamefile/peaksofyore.html"
     },
     {
       "name": "Peggle",
       "desc": "",
       "icon": "/a/i/9ea7f1e3079ead2f887a6724d333d016.webp",
-      "url": "truffled.lol/gamefile/Peggle.html"
+      "url": "https://truffled.lol/gamefile/Peggle.html"
     },
     {
       "name": "People Playground, Webport",
       "desc": "",
       "icon": "/a/i/23bcee77151ef73125a60bc2fa03367e.webp",
-      "url": "truffled.lol/games/ppg/index.html"
+      "url": "https://truffled.lol/games/ppg/index.html"
     },
     {
       "name": "Pikuniku, Webport",
       "desc": "",
       "icon": "https://raw.githubusercontent.com/bearcattt/lunar-assets/main/truffled/pikubog/img.webp",
-      "url": "truffled.lol/games/pikubog/index.html"
+      "url": "https://truffled.lol/games/pikubog/index.html"
     },
     {
       "name": "Pixel Gun 3D",
       "desc": "",
       "icon": "/a/i/438d98cc8bf8edfd3cd6092db46493fe.webp",
-      "url": "truffled.lol/games/pixl/index.html"
+      "url": "https://truffled.lol/games/pixl/index.html"
     },
     {
       "name": "Pizza Tower, Webport",
       "desc": "",
       "icon": "/a/i/81e4f5f7422b3965f9a266440c0ead30.webp",
-      "url": "truffled.lol/gamefile/Pizza Tower.html"
+      "url": "https://truffled.lol/gamefile/Pizza Tower.html"
     },
     {
       "name": "Pizza Tower: Scoutdigo",
       "desc": "",
       "icon": "/a/i/705f774b38f8098cfd4f49e3b1c5aec7.webp",
-      "url": "truffled.lol/gamefile/pts.html"
+      "url": "https://truffled.lol/gamefile/pts.html"
     },
     {
       "name": "Plants VS Zombies",
       "desc": "",
       "icon": "/a/i/71844da0637002973033d4856c9f70fa.webp",
-      "url": "truffled.lol/gamefile/pvs.html"
+      "url": "https://truffled.lol/gamefile/pvs.html"
     },
     {
       "name": "Plants VS Zombies Garden Endless",
       "desc": "",
       "icon": "/a/i/59f4adadcf8f4d6d34e9c4efddb14b03.webp",
-      "url": "truffled.lol/games/pvzge/index.html"
+      "url": "https://truffled.lol/games/pvzge/index.html"
     },
     {
       "name": "Plauge Inc, Webport",
       "desc": "",
       "icon": "/a/i/bab68f3429f145eda2393a12c90b43dd.png",
-      "url": "truffled.lol/games/PlagueInc/index.html"
+      "url": "https://truffled.lol/games/PlagueInc/index.html"
     },
     {
       "name": "Pokemon Academy Life Forever",
       "desc": "",
       "icon": "/a/i/62c6243fb72083657f503eb0acc73855.png",
-      "url": "truffled.lol/gamefile/pokemonacademy.html"
+      "url": "https://truffled.lol/gamefile/pokemonacademy.html"
     },
     {
       "name": "Pokemon Blue",
       "desc": "",
       "icon": "/a/i/8d415c204ac98b61ec54a60f0ac7c512.webp",
-      "url": "truffled.lol/gamefile/blue.html"
+      "url": "https://truffled.lol/gamefile/blue.html"
     },
     {
       "name": "Pokemon Crystal",
       "desc": "",
       "icon": "/a/i/bdf847486eb9197a426da933b2fab594.webp",
-      "url": "truffled.lol/gamefile/blob.html"
+      "url": "https://truffled.lol/gamefile/blob.html"
     },
     {
       "name": "Pokemon Emerald",
       "desc": "",
       "icon": "/a/i/05c90e58b068e91aa06b9dc7aed10be1.webp",
-      "url": "truffled.lol/gamefile/em.html"
+      "url": "https://truffled.lol/gamefile/em.html"
     },
     {
       "name": "Pokemon Gold",
       "desc": "",
       "icon": "/a/i/88b120ca0adb01796173b92f7249872e.webp",
-      "url": "truffled.lol/gamefile/red.html"
+      "url": "https://truffled.lol/gamefile/red.html"
     },
     {
       "name": "Pokemon Red",
       "desc": "",
       "icon": "/a/i/88b120ca0adb01796173b92f7249872e.webp",
-      "url": "truffled.lol/gamefile/red.html"
+      "url": "https://truffled.lol/gamefile/red.html"
     },
     {
       "name": "Pokemon Stadium",
       "desc": "",
       "icon": "/a/i/4369c24018f7ad8186cae4a868c943ea.webp",
-      "url": "truffled.lol/gamefile/pokestad.html"
+      "url": "https://truffled.lol/gamefile/pokestad.html"
     },
     {
       "name": "Pokemon Stadium 2",
       "desc": "",
       "icon": "/a/i/b48494a6f880dde8159c4cc2a5fcfd73.jpg",
-      "url": "truffled.lol/gamefile/pokestad2.html"
+      "url": "https://truffled.lol/gamefile/pokestad2.html"
     },
     {
       "name": "Polytrack",
       "desc": "",
       "icon": "/a/i/9257eee61f47acfc75cd20f9ab7a453c.webp",
-      "url": "truffled.lol/games/polytrack/index.html"
+      "url": "https://truffled.lol/games/polytrack/index.html"
     },
     {
       "name": "Portal",
       "desc": "",
       "icon": "/a/i/d8d3a3f3bfc9beb69b061391eb176c3d.webp",
-      "url": "truffled.lol/games/portal/index.html"
+      "url": "https://truffled.lol/games/portal/index.html"
     },
     {
       "name": "Postal, Webport",
       "desc": "",
       "icon": "/a/i/5abf07ea28740c1845a1e1f8db922acd.webp",
-      "url": "truffled.lol/gamefile/postal.html"
+      "url": "https://truffled.lol/gamefile/postal.html"
     },
     {
       "name": "Pretend its not there, Webport",
       "desc": "",
       "icon": "/a/i/bf1aca915e361298eeb4ae7a2cfc34a6.webp",
-      "url": "truffled.lol/games/pretenditsnotthere/index.html"
+      "url": "https://truffled.lol/games/pretenditsnotthere/index.html"
     },
     {
       "name": "Quake",
       "desc": "",
       "icon": "/a/i/d2a3b6a4ef0047a9ecda7d00fe5cc74a.webp",
-      "url": "truffled.lol/games/quake/index.html"
+      "url": "https://truffled.lol/games/quake/index.html"
     },
     {
       "name": "Quake II",
       "desc": "",
       "icon": "/a/i/e052c2efc50272893dfc0c46600c31d7.webp",
-      "url": "truffled.lol/games/quakeii/index.html"
+      "url": "https://truffled.lol/games/quakeii/index.html"
     },
     {
       "name": "Quake III",
       "desc": "",
       "icon": "/a/i/952f73b16023d21100f83b969aa55711.webp",
-      "url": "truffled.lol/games/quakeiii/Quake3.htm"
+      "url": "https://truffled.lol/games/quakeiii/Quake3.htm"
     },
     {
       "name": "Raft Wars",
       "desc": "",
       "icon": "/a/i/a7861dd903fc02ca4766ea3ae9b705cd.webp",
-      "url": "truffled.lol/games/raft-wars/index.html"
+      "url": "https://truffled.lol/games/raft-wars/index.html"
     },
     {
       "name": "Raft Wars 2",
       "desc": "",
       "icon": "/a/i/6721e1f02ee29b33fcb908f188e55e7e.webp",
-      "url": "truffled.lol/games/raft-wars-2/index.html"
+      "url": "https://truffled.lol/games/raft-wars-2/index.html"
     },
     {
       "name": "RAFT, Webport",
       "desc": "",
       "icon": "/a/i/ae4b7b5bcb05b8ce7a6dd9114a102f10.webp",
-      "url": "truffled.lol/games/raft/index.html"
+      "url": "https://truffled.lol/games/raft/index.html"
     },
     {
       "name": "Ragdoll Archers",
       "desc": "",
       "icon": "/a/i/9006dfc1a22dec8e6a1456dd29f86742.webp",
-      "url": "truffled.lol/games/ragdoll-archers/index.html"
+      "url": "https://truffled.lol/games/ragdoll-archers/index.html"
     },
     {
       "name": "Ragdoll Hit",
       "desc": "",
       "icon": "/a/i/ab4eb919596894a7d516162195ba10dd.webp",
-      "url": "truffled.lol/games/ragdoll/index.html"
+      "url": "https://truffled.lol/games/ragdoll/index.html"
     },
     {
       "name": "Raldi's Crack House",
       "desc": "",
       "icon": "/a/i/08bae2b4dec1585db86ec6c66deef194.webp",
-      "url": "truffled.lol/games/raldi/index.html"
+      "url": "https://truffled.lol/games/raldi/index.html"
     },
     {
       "name": "Rayman",
       "desc": "",
       "icon": "/a/i/8c99b730947a08c1cfa992ec1b54afaf.webp",
-      "url": "truffled.lol/gamefile/rayman.html"
+      "url": "https://truffled.lol/gamefile/rayman.html"
     },
     {
       "name": "RE:RUN, Webport",
       "desc": "",
       "icon": "/a/i/9a1b66d03c96da15eb387e6cb3e54690.webp",
-      "url": "truffled.lol/games/rerun/index.html"
+      "url": "https://truffled.lol/games/rerun/index.html"
     },
     {
       "name": "REPO, Webport",
       "desc": "",
       "icon": "/a/i/de8893c479f7336abfc70c1877d4d5c1.webp",
-      "url": "truffled.lol/games/repo/index.html"
+      "url": "https://truffled.lol/games/repo/index.html"
     },
     {
       "name": "Resident Evil 1",
       "desc": "",
       "icon": "/a/i/bb149f62bc9a4e58cc6d2e3a7558f730.webp",
-      "url": "truffled.lol/gamefile/res1.html"
+      "url": "https://truffled.lol/gamefile/res1.html"
     },
     {
       "name": "Resident Evil 2",
       "desc": "",
       "icon": "/a/i/3dc4681d389eda8f4662a79a81267e0c.webp",
-      "url": "truffled.lol/gamefile/res2.html"
+      "url": "https://truffled.lol/gamefile/res2.html"
     },
     {
       "name": "Retro Bowl",
       "desc": "",
       "icon": "/a/i/f442a598b34674e50b30032da139f013.webp",
-      "url": "truffled.lol/games/retro-bowl/index.html"
+      "url": "https://truffled.lol/games/retro-bowl/index.html"
     },
     {
       "name": "Retro Bowl College",
       "desc": "",
       "icon": "/a/i/45e1cc8d0c51946bd615a963cdbc507e.webp",
-      "url": "truffled.lol/games/rbcollege/index.html"
+      "url": "https://truffled.lol/games/rbcollege/index.html"
     },
     {
       "name": "Rhythm Heaven",
       "desc": "",
       "icon": "/a/i/506f8427d8f15b88b60e43334d876e50.png",
-      "url": "truffled.lol/gamefile/rhythm.html"
+      "url": "https://truffled.lol/gamefile/rhythm.html"
     },
     {
       "name": "Riddle School",
       "desc": "",
       "icon": "/a/i/96c5f858e2825896e87d3b43c839b431.webp",
-      "url": "truffled.lol/games/riddleschool/index.html"
+      "url": "https://truffled.lol/games/riddleschool/index.html"
     },
     {
       "name": "Riddle School 2",
       "desc": "",
       "icon": "/a/i/6875d5bf89845c7537fd28b1eb648212.webp",
-      "url": "truffled.lol/games/sriddleschool2/index.html"
+      "url": "https://truffled.lol/games/sriddleschool2/index.html"
     },
     {
       "name": "Riddle School 3",
       "desc": "",
       "icon": "/a/i/1a419507d5770e4a060c93644375f7e9.webp",
-      "url": "truffled.lol/games/riddleschool3/index.html"
+      "url": "https://truffled.lol/games/riddleschool3/index.html"
     },
     {
       "name": "Riddle School 4",
       "desc": "",
       "icon": "/a/i/3fc99b9aeb68cce67da5ad7b289046dd.webp",
-      "url": "truffled.lol/games/riddleschool4/index.html"
+      "url": "https://truffled.lol/games/riddleschool4/index.html"
     },
     {
       "name": "Riddle School 5",
       "desc": "",
       "icon": "/a/i/7d9eb7948575af58af9243a258a3d825.webp",
-      "url": "truffled.lol/games/riddleschool5/index.html"
+      "url": "https://truffled.lol/games/riddleschool5/index.html"
     },
     {
       "name": "Riddle School Transfer",
       "desc": "",
       "icon": "/a/i/481639c8a1b5d90efd8bf0c94397052d.webp",
-      "url": "truffled.lol/games/riddleschooltransfer/index.html"
+      "url": "https://truffled.lol/games/riddleschooltransfer/index.html"
     },
     {
       "name": "Riddle School Transfer 2",
       "desc": "",
       "icon": "/a/i/f6142c29842aee7b56f7bde61f26c5af.webp",
-      "url": "truffled.lol/games/riddleschooltransfer2/index.html"
+      "url": "https://truffled.lol/games/riddleschooltransfer2/index.html"
     },
     {
       "name": "Rooftop Snipers",
       "desc": "",
       "icon": "/a/i/a62e6b3804dc3fd190f8672c8cd4a04f.webp",
-      "url": "truffled.lol/games/rooftop-snipers/index.html"
+      "url": "https://truffled.lol/games/rooftop-snipers/index.html"
     },
     {
       "name": "Rooftop Snipers 2",
       "desc": "",
       "icon": "/a/i/6812afd052ed97396a234547cf013fee.webp",
-      "url": "truffled.lol/games/rooftop-snipers-2/index.html"
+      "url": "https://truffled.lol/games/rooftop-snipers-2/index.html"
     },
     {
       "name": "Run",
       "desc": "",
       "icon": "/a/i/57dbff702bca9a16fdd59b935ea16dba.webp",
-      "url": "truffled.lol/gamefile/run.html"
+      "url": "https://truffled.lol/gamefile/run.html"
     },
     {
       "name": "Run 2",
       "desc": "",
       "icon": "/a/i/84afeb8886d52a055f4851c5ef6a0ec6.webp",
-      "url": "truffled.lol/gamefile/run2.html"
+      "url": "https://truffled.lol/gamefile/run2.html"
     },
     {
       "name": "Run 3",
       "desc": "",
       "icon": "/a/i/562625a5ed7700d141e22baf1b51c0bf.webp",
-      "url": "truffled.lol/gamefile/run3.html"
+      "url": "https://truffled.lol/gamefile/run3.html"
     },
     {
       "name": "Running Fred, Webport",
       "desc": "",
       "icon": "/a/i/6a45db698c30707cc0443aa022c279a9.webp",
-      "url": "truffled.lol/games/fred/index.html"
+      "url": "https://truffled.lol/games/fred/index.html"
     },
     {
       "name": "Saihate Station, Webport",
       "desc": "",
       "icon": "/a/i/b51f270404bd6174e62f02448189828c.webp",
-      "url": "truffled.lol/gamefile/saihatestation.html"
+      "url": "https://truffled.lol/gamefile/saihatestation.html"
     },
     {
       "name": "Sandboxels",
       "desc": "",
       "icon": "/a/i/531cd4dbba23b1aa3699744b072d1aa5.webp",
-      "url": "truffled.lol/gamefile/Sandboxels.html"
+      "url": "https://truffled.lol/gamefile/Sandboxels.html"
     },
     {
       "name": "Sanic Ball, Webport",
       "desc": "",
       "icon": "/a/i/b6705acb65d612c0c6259b9bda9fd5d0.png",
-      "url": "truffled.lol/games/ball/index.html"
+      "url": "https://truffled.lol/games/ball/index.html"
     },
     {
       "name": "Scary Path",
       "desc": "",
       "icon": "/a/i/4f545e6dc7bed7bb67162fbe515d2439.webp",
-      "url": "truffled.lol/games/scary-path/index.html"
+      "url": "https://truffled.lol/games/scary-path/index.html"
     },
     {
       "name": "Schoolboy Runaway, Webport",
       "desc": "",
       "icon": "/a/i/8b8c1df36973cd35a732c6035719e4d2.png",
-      "url": "truffled.lol/gamefile/runaway.html"
+      "url": "https://truffled.lol/gamefile/runaway.html"
     },
     {
       "name": "Shift At Midnight, Webport",
       "desc": "",
       "icon": "/a/i/eb2d9942677c9feb948e6fded2d556c8.webp",
-      "url": "truffled.lol/gamefile/shift.html"
+      "url": "https://truffled.lol/gamefile/shift.html"
     },
     {
       "name": "Silksong, Webport",
       "desc": "",
       "icon": "/a/i/8b3b1b9b0eccc62eb58baf6caaa442e6.webp",
-      "url": "truffled.lol/games/silk/index.html"
+      "url": "https://truffled.lol/games/silk/index.html"
     },
     {
       "name": "Skibidi Shooter",
       "desc": "",
       "icon": "/a/i/1b48c10b008814a117ba00419a041cb4.webp",
-      "url": "truffled.lol/games/skibidi-shooter/index.html"
+      "url": "https://truffled.lol/games/skibidi-shooter/index.html"
     },
     {
       "name": "Skiing Fred",
       "desc": "",
       "icon": "/a/i/c85e7749f88f779e5475e016598d1f09.jpg",
-      "url": "truffled.lol/games/skiing/index.html"
+      "url": "https://truffled.lol/games/skiing/index.html"
     },
     {
       "name": "Slender: The 8 Pages, Webport",
       "desc": "",
       "icon": "/a/i/31020ba084ffa98b92c1a4b6b8c2efbe.webp",
-      "url": "truffled.lol/games/slender/index.html"
+      "url": "https://truffled.lol/games/slender/index.html"
     },
     {
       "name": "Slendytubbies I, Webport",
       "desc": "",
       "icon": "/a/i/64f6f1d34c73c02fff2a41ef07e2345a.png",
-      "url": "truffled.lol/gamefile/slendy1.html"
+      "url": "https://truffled.lol/gamefile/slendy1.html"
     },
     {
       "name": "Slendytubbies II, Webport",
       "desc": "",
       "icon": "/a/i/a1e896d3f748c6e0549739108e5dfaa9.png",
-      "url": "truffled.lol/games/slendy/index.html"
+      "url": "https://truffled.lol/games/slendy/index.html"
     },
     {
       "name": "Slendytubbies II 2D, Webport",
       "desc": "",
       "icon": "/a/i/22091c5bc87a64e5e3bd11d582c11e01.jpg",
-      "url": "truffled.lol/games/slendy2d/index.html"
+      "url": "https://truffled.lol/games/slendy2d/index.html"
     },
     {
       "name": "Slient Hill",
       "desc": "",
       "icon": "/a/i/823e7f46c239d919164523a5b95ec315.webp",
-      "url": "truffled.lol/gamefile/slienthill.html"
+      "url": "https://truffled.lol/gamefile/slienthill.html"
     },
     {
       "name": "Slime Ranchers, Webport",
       "desc": "",
       "icon": "/a/i/995a45fbd7a0c55606d49000e335b802.webp",
-      "url": "truffled.lol/gamefile/slimeranchers.html"
+      "url": "https://truffled.lol/gamefile/slimeranchers.html"
     },
     {
       "name": "Slither.io, Webport",
       "desc": "",
       "icon": "/a/i/bb7bd65e8e7c36a69853368d86f47ed4.webp",
-      "url": "truffled.lol/gamefile/sfge.html"
+      "url": "https://truffled.lol/gamefile/sfge.html"
     },
     {
       "name": "Slope",
       "desc": "",
       "icon": "/a/i/e6d16492984a4a9053cc95ac9cf9eb2a.webp",
-      "url": "truffled.lol/games/slope/index.html"
+      "url": "https://truffled.lol/games/slope/index.html"
     },
     {
       "name": "Slowroads",
       "desc": "",
       "icon": "/a/i/660c77ae11cbafbed96e2427eb9fc029.webp",
-      "url": "truffled.lol/games/slowroads/index.html"
+      "url": "https://truffled.lol/games/slowroads/index.html"
     },
     {
       "name": "SM64, Super Mario 64",
       "desc": "",
       "icon": "/a/i/ac24e9a84cf473782fb767fb137472c7.webp",
-      "url": "truffled.lol/games/sm64/index.html"
+      "url": "https://truffled.lol/games/sm64/index.html"
     },
     {
       "name": "Super Mario 64, SM64COOP",
       "desc": "",
-      "icon": "/a/i/11f247a471dcd6338131bd77f744f543.webp",
-      "url": "truffled.lol/games/sm64coop/sm64coopdx.html"
+      "icon": "/a/i/11f247a471dcd6338131bd77f744f543.avif",
+      "url": "https://truffled.lol/games/sm64coop/sm64coopdx.html"
     },
     {
       "name": "Super Mario Bros",
       "desc": "",
       "icon": "/a/i/e498ff6214e7683390c6b9117ae67594.webp",
-      "url": "truffled.lol/gamefile/smb.html"
+      "url": "https://truffled.lol/gamefile/smb.html"
     },
     {
       "name": "Super Mario Galaxy DS",
       "desc": "",
       "icon": "/a/i/5ec2bec0c496085bb28c658796d50706.webp",
-      "url": "truffled.lol/gamefile/smgds.html"
+      "url": "https://truffled.lol/gamefile/smgds.html"
     },
     {
       "name": "Super Oliver World",
       "desc": "",
       "icon": "/a/i/94b953eef8ea89bda2aeee349a8f5370.webp",
-      "url": "truffled.lol/gamefile/superoliverworld.html"
+      "url": "https://truffled.lol/gamefile/superoliverworld.html"
     },
     {
       "name": "Super Smash Bros",
       "desc": "",
       "icon": "/a/i/df32456ec5ff2916d4308697a720ff0b.jpg",
-      "url": "truffled.lol/gamefile/ssm.html"
+      "url": "https://truffled.lol/gamefile/ssm.html"
     },
     {
       "name": "Smash Karts",
       "desc": "",
       "icon": "/a/i/457219694239e5c0ad579aa416c4145a.webp",
-      "url": "truffled.lol/games/smashkarts/index.html"
+      "url": "https://truffled.lol/games/smashkarts/index.html"
     },
     {
       "name": "Snow Rider 3D",
       "desc": "",
       "icon": "/a/i/d79d9f8b880b982271ff4b4d108bd7f7.webp",
-      "url": "truffled.lol/games/snowrider3D-main/index.html"
+      "url": "https://truffled.lol/games/snowrider3D-main/index.html"
     },
     {
       "name": "Snow Battle",
       "desc": "",
       "icon": "/a/i/5cc410635be969480f670f3eea9eef57.webp",
-      "url": "truffled.lol/gamefile/snow.html"
+      "url": "https://truffled.lol/gamefile/snow.html"
     },
     {
       "name": "Soccer Bros",
       "desc": "",
       "icon": "/a/i/fd95431410a6dc749f25ace088e2030c.webp",
-      "url": "truffled.lol/games/soccerbros/index.html"
+      "url": "https://truffled.lol/games/soccerbros/index.html"
     },
     {
       "name": "Soccer Random",
       "desc": "",
       "icon": "/a/i/fd7075d625de61a4e66da22ba4763d94.webp",
-      "url": "truffled.lol/games/soccer-random/index.html"
+      "url": "https://truffled.lol/games/soccer-random/index.html"
     },
     {
       "name": "Solar Smash",
       "desc": "",
       "icon": "/a/i/517d80d8fdb72321f8aa562e450105a9.webp",
-      "url": "truffled.lol/gamefile/solar.html"
+      "url": "https://truffled.lol/gamefile/solar.html"
     },
     {
       "name": "Solitaire",
       "desc": "",
       "icon": "/a/i/9c4a5cbdd6db547b47164409d334eff3.webp",
-      "url": "truffled.lol/games/solitaire/index.html"
+      "url": "https://truffled.lol/games/solitaire/index.html"
     },
     {
       "name": "Sonic 1",
       "desc": "",
       "icon": "/a/i/927e01efe2b983a6dc00b949c8dc1e31.webp",
-      "url": "truffled.lol/games/sonic/index.html"
+      "url": "https://truffled.lol/games/sonic/index.html"
     },
     {
       "name": "Sonic 2",
       "desc": "",
       "icon": "/a/i/80c3f53d567f2fcb4df1047e4721000e.webp",
-      "url": "truffled.lol/games/sonic2/index.html"
+      "url": "https://truffled.lol/games/sonic2/index.html"
     },
     {
       "name": "Sonic 3",
       "desc": "",
       "icon": "/a/i/b1e6f986e2ea19c99fa7932c0aa48615.webp",
-      "url": "truffled.lol/games/sonic3/sonic3.html"
+      "url": "https://truffled.lol/games/sonic3/sonic3.html"
     },
     {
       "name": "Sonic 4",
       "desc": "",
       "icon": "/a/i/ae75f90c9bc6e44282118b115641454d.png",
-      "url": "truffled.lol/games/sonic4/index.html"
+      "url": "https://truffled.lol/games/sonic4/index.html"
     },
     {
       "name": "Sonic 3D Blast",
       "desc": "",
       "icon": "/a/i/89513e6ac0d28f9b613de13f23b9b854.webp",
-      "url": "truffled.lol/gamefile/sonic3dblast.html"
+      "url": "https://truffled.lol/gamefile/sonic3dblast.html"
     },
     {
       "name": "Sonic CD",
       "desc": "",
       "icon": "/a/i/b5a0943811ad5c77877f412f8f66c4d4.webp",
-      "url": "truffled.lol/games/soniccd/soniccd.html"
+      "url": "https://truffled.lol/games/soniccd/soniccd.html"
     },
     {
       "name": "Sonic EXE",
       "desc": "",
       "icon": "/a/i/783a482d6cc4b409cb6580397566f452.webp",
-      "url": "truffled.lol/gamefile/sonicexe.html"
+      "url": "https://truffled.lol/gamefile/sonicexe.html"
     },
     {
       "name": "Sonic Jam",
       "desc": "",
       "icon": "/a/i/6378206891298a07a6c1f1e49c5a3d41.webp",
-      "url": "truffled.lol/gamefile/sonicjam.html"
+      "url": "https://truffled.lol/gamefile/sonicjam.html"
     },
     {
       "name": "Sonic Mania, Webport",
       "desc": "",
       "icon": "/a/i/927e01efe2b983a6dc00b949c8dc1e31.webp",
-      "url": "truffled.lol/gamefile/sonic.html"
+      "url": "https://truffled.lol/gamefile/sonic.html"
     },
     {
       "name": "Sonic R",
       "desc": "",
       "icon": "/a/i/35b5bef5d2baa4a5cd77ffd6519f60b2.webp",
-      "url": "truffled.lol/gamefile/sonicr.html"
+      "url": "https://truffled.lol/gamefile/sonicr.html"
     },
     {
       "name": "Sonic Robo Blast 2",
       "desc": "",
       "icon": "/a/i/6159c1428fd4848f27c4508d46818033.webp",
-      "url": "truffled.lol/games/srb2/index.html"
+      "url": "https://truffled.lol/games/srb2/index.html"
     },
     {
       "name": "Sonic Robo Blast 2 KART",
       "desc": "",
       "icon": "/a/i/4d3ee05dfaa5a973095bd27f38ea7062.png",
-      "url": "truffled.lol/games/kart/index.html"
+      "url": "https://truffled.lol/games/kart/index.html"
     },
     {
       "name": "Sonic World Next",
       "desc": "",
       "icon": "/a/i/ed399e2023dc265600fc7f6cbd4cb8f3.png",
-      "url": "truffled.lol/games/swn/index.html"
+      "url": "https://truffled.lol/games/swn/index.html"
     },
     {
       "name": "Space Waves",
       "desc": "",
       "icon": "/a/i/ffbf92adcf012ef39c642511ec4c243e.webp",
-      "url": "truffled.lol/gamefile/spacewaves.html"
+      "url": "https://truffled.lol/gamefile/spacewaves.html"
     },
     {
       "name": "Spaceflight Simulator, Webport",
       "desc": "",
       "icon": "/a/i/c3828cb3f48419abf11b006c5d39bf6a.png",
-      "url": "truffled.lol/gamefile/spaceflight.html"
+      "url": "https://truffled.lol/gamefile/spaceflight.html"
     },
     {
       "name": "Spank the monkey, bogs favorites",
       "desc": "",
       "icon": "/a/i/396ac7fd4e67352f6089a8c61ec596ab.webp",
-      "url": "truffled.lol/gamefile/monkey.html"
+      "url": "https://truffled.lol/gamefile/monkey.html"
     },
     {
       "name": "Speed Stars",
       "desc": "",
       "icon": "/a/i/b188eb341b2d72aec3869df8de8c387a.webp",
-      "url": "truffled.lol/games/speed-stars/index.html"
+      "url": "https://truffled.lol/games/speed-stars/index.html"
     },
     {
       "name": "Spelunky Classic HD",
       "desc": "",
       "icon": "/a/i/bf3b6af9c93487afc5334ed10e73c3c9.png",
-      "url": "truffled.lol/gamefile/spelunky.html"
+      "url": "https://truffled.lol/gamefile/spelunky.html"
     },
     {
       "name": "Starbound, Webport",
       "desc": "",
       "icon": "/a/i/c40e8f3d6cc6922ec226040aff9b45f0.jpg",
-      "url": "truffled.lol/games/Starbound/index.html"
+      "url": "https://truffled.lol/games/Starbound/index.html"
     },
     {
       "name": "Stardew Valley, Webport",
       "desc": "",
       "icon": "/a/i/9f9da68f4e7334b1ce1b46abf01d08b1.jpg",
-      "url": "truffled.lol/games/stardew/index.html"
+      "url": "https://truffled.lol/games/stardew/index.html"
     },
     {
       "name": "Stick War: Legacy",
       "desc": "",
       "icon": "/a/i/1ed338ef6de96fba7df74be1dc86828e.png",
-      "url": "truffled.lol/gamefile/stickwar.html"
+      "url": "https://truffled.lol/gamefile/stickwar.html"
     },
     {
       "name": "Stick With It, Webport",
       "desc": "",
       "icon": "/a/i/cc8f0206ca482a184302248685a4cfe8.webp",
-      "url": "truffled.lol/games/stick/index.html"
+      "url": "https://truffled.lol/games/stick/index.html"
     },
     {
       "name": "Stickman Hook",
       "desc": "",
       "icon": "/a/i/3736d670091c6808ae00dea32d99e9ed.webp",
-      "url": "truffled.lol/games/stickman-hook/index.html"
+      "url": "https://truffled.lol/games/stickman-hook/index.html"
     },
     {
       "name": "Subway Surfers",
       "desc": "",
       "icon": "/a/i/d6b70185efceea154a1860bb9777c7c4.webp",
-      "url": "truffled.lol/games/subway-surfers/index.html"
+      "url": "https://truffled.lol/games/subway-surfers/index.html"
     },
     {
       "name": "Super Hot",
       "desc": "",
       "icon": "/a/i/4e7808e2fedee05198cd9f29fd24b4bb.webp",
-      "url": "truffled.lol/games/superhot/index.html"
+      "url": "https://truffled.lol/games/superhot/index.html"
     },
     {
       "name": "Super Meat Boy",
       "desc": "",
       "icon": "/a/i/6df3558c83fbd8533a73ac19d7c55a0e.webp",
-      "url": "truffled.lol/games/meatboy/index.html"
+      "url": "https://truffled.lol/games/meatboy/index.html"
     },
     {
       "name": "Super Monkey Ball 1 & 2",
       "desc": "",
       "icon": "/a/i/c55d6cd93d68bbd64332b1082a86904c.webp",
-      "url": "truffled.lol/gamefile/monk.html"
+      "url": "https://truffled.lol/gamefile/monk.html"
     },
     {
       "name": "Super Monkey Ball JR",
       "desc": "",
       "icon": "/a/i/10fbb89d6c6161f53ef483670dc22df3.webp",
-      "url": "truffled.lol/gamefile/supermonkey.html"
+      "url": "https://truffled.lol/gamefile/supermonkey.html"
     },
     {
       "name": "Super Smash Flash",
       "desc": "",
       "icon": "/a/i/f3e06fbb19523f69860bc29bf283dc54.webp",
-      "url": "truffled.lol/gamefile/ssf.html"
+      "url": "https://truffled.lol/gamefile/ssf.html"
     },
     {
       "name": "Super Smash Flash 2",
       "desc": "",
       "icon": "/a/i/fcf811b825bc7e69e17f765c89d76cc4.webp",
-      "url": "truffled.lol/gamefile/ssf2.html"
+      "url": "https://truffled.lol/gamefile/ssf2.html"
     },
     {
       "name": "Survivor.io, Webport",
       "desc": "",
       "icon": "/a/i/9dc270cc07f99d2275a3b7c3cfb6f4c8.webp",
-      "url": "truffled.lol/gamefile/survivor.html"
+      "url": "https://truffled.lol/gamefile/survivor.html"
     },
     {
       "name": "Taiko No Tatsujini",
       "desc": "",
       "icon": "/a/i/07975034e5c4c750a6dd2c1c09525bce.webp",
-      "url": "truffled.lol/games/psp/tja/index.html"
+      "url": "https://truffled.lol/games/psp/tja/index.html"
     },
     {
       "name": "Tanuki Sunset",
       "desc": "",
       "icon": "/a/i/bc94183385d9a5987aeac7ba504dd0a0.webp",
-      "url": "truffled.lol/games/tanukisunset/index.html"
+      "url": "https://truffled.lol/games/tanukisunset/index.html"
     },
     {
       "name": "Tattle Tail, Webport",
       "desc": "",
       "icon": "/a/i/a95b03ee6778f19fe55bf88a03ef2b9d.webp",
-      "url": "truffled.lol/games/tattletail/index.html"
+      "url": "https://truffled.lol/games/tattletail/index.html"
     },
     {
       "name": "Tax Heaven 3000, Webport",
       "desc": "",
       "icon": "/a/i/bbbc07684993c32161153bf628263025.webp",
-      "url": "truffled.lol/games/th3000/index.html"
+      "url": "https://truffled.lol/games/th3000/index.html"
     },
     {
       "name": "Ten Basket",
       "desc": "",
       "icon": "/a/i/d6969b66ca0ad9147c187564224eeb02.webp",
-      "url": "truffled.lol/games/ten-basket/index.html"
+      "url": "https://truffled.lol/games/ten-basket/index.html"
     },
     {
       "name": "Terraria, Webport",
       "desc": "",
       "icon": "/a/i/f0c3c78bfe6e98b7c50af40c7cbf2a7d.webp",
-      "url": "truffled.lol/games/terraria/terraria-wrapper.html"
+      "url": "https://truffled.lol/games/terraria/terraria-wrapper.html"
     },
     {
       "name": "Tetris",
       "desc": "",
       "icon": "/a/i/c3537f78d71087205b271d9f06d1fd50.webp",
-      "url": "truffled.lol/games/tetris/index.html"
+      "url": "https://truffled.lol/games/tetris/index.html"
     },
     {
       "name": "Tetrisweeper",
       "desc": "",
       "icon": "/a/i/cf97d7a5e9d67adbb98f3b6c7108a689.webp",
-      "url": "truffled.lol/games/tetrisweeper/"
+      "url": "https://truffled.lol/games/tetrisweeper/"
     },
     {
       "name": "The Binding Of Issac",
       "desc": "",
       "icon": "/a/i/f4983e44cb089e1be716d4860951241d.png",
-      "url": "truffled.lol/games/binding-of-isaac/index.html"
+      "url": "https://truffled.lol/games/binding-of-isaac/index.html"
     },
     {
       "name": "The Binding Of Isaac Wrath Of The Lamb",
       "desc": "",
       "icon": "/a/i/1e0ba9508af47d3b3a45c5b13b7e2846.webp",
-      "url": "truffled.lol/gamefile/tboiw.html"
+      "url": "https://truffled.lol/gamefile/tboiw.html"
     },
     {
       "name": "The Binding Of Isaac Wrath Of The Lamb: Eternal",
       "desc": "",
       "icon": "/a/i/9aede815f518ada74dc2ec7ab81046a8.png",
-      "url": "truffled.lol/gamefile/boilambeternal.html"
+      "url": "https://truffled.lol/gamefile/boilambeternal.html"
     },
     {
       "name": "The Binding Of Issac: Rebirth, Webport",
       "desc": "",
       "icon": "/a/i/adb1105431f0c905a441ca25fc7e9d74.webp",
-      "url": "truffled.lol/games/psp/tboir/index.html"
+      "url": "https://truffled.lol/games/psp/tboir/index.html"
     },
     {
       "name": "The Impossible Quiz",
       "desc": "",
       "icon": "/a/i/77d76dceb596ec78ab5ac7280c51cf7a.png",
-      "url": "truffled.lol/games/theimpossiblequiz/index.html"
+      "url": "https://truffled.lol/games/theimpossiblequiz/index.html"
     },
     {
       "name": "The Legend of Zelda Ocarina of Time",
       "desc": "",
       "icon": "/a/i/3e899d3251a1d8b18f55ba5812eced00.webp",
-      "url": "truffled.lol/gamefile/tloz.html"
+      "url": "https://truffled.lol/gamefile/tloz.html"
     },
     {
       "name": "Thats Not My Neighbor, Webport",
       "desc": "",
       "icon": "/a/i/21d7aa98e9045d5cd90b19e8e658ee4c.webp",
-      "url": "truffled.lol/gamefile/thatsnot.html"
+      "url": "https://truffled.lol/gamefile/thatsnot.html"
     },
     {
       "name": "There Is No Game",
       "desc": "",
       "icon": "/a/i/047a8b8971bfe49a931ad3aa081b8516.webp",
-      "url": "truffled.lol/games/there-is-no-game/index.html"
+      "url": "https://truffled.lol/games/there-is-no-game/index.html"
     },
     {
       "name": "Time Shooter 1",
       "desc": "",
       "icon": "/a/i/f07f55e7e0b5edea8c0960cfe8925f0d.webp",
-      "url": "truffled.lol/gamefile/time1.html"
+      "url": "https://truffled.lol/gamefile/time1.html"
     },
     {
       "name": "Time Shooter 2",
       "desc": "",
       "icon": "/a/i/390011bb393531588c76720b1136a9f6.webp",
-      "url": "truffled.lol/games/timeshooter2/index.html"
+      "url": "https://truffled.lol/games/timeshooter2/index.html"
     },
     {
       "name": "Time Shooter 3",
       "desc": "",
       "icon": "/a/i/b72b7eee8620ce2fb33f9522be9caaba.webp",
-      "url": "truffled.lol/games/timeshoot3/index.html"
+      "url": "https://truffled.lol/games/timeshoot3/index.html"
     },
     {
       "name": "Tiny Fishing",
       "desc": "",
       "icon": "/a/i/104ae6dc4bdce1a42f5465875ee99db9.webp",
-      "url": "truffled.lol/games/tiny-fishing/index.html"
+      "url": "https://truffled.lol/games/tiny-fishing/index.html"
     },
     {
       "name": "To The Core, Webport",
       "desc": "",
       "icon": "/a/i/2f2734c14c96229342a7d433c1a70c13.png",
-      "url": "truffled.lol/games/tothecore/index.html"
+      "url": "https://truffled.lol/games/tothecore/index.html"
     },
     {
       "name": "Tomb Of The Mask",
       "desc": "",
       "icon": "/a/i/7e8f417e3d08519e933f29c0304e91ce.webp",
-      "url": "truffled.lol/games/tombofthemask/index.html"
+      "url": "https://truffled.lol/games/tombofthemask/index.html"
     },
     {
       "name": "Tomodachi Collection",
       "desc": "",
       "icon": "/a/i/b51d54b72448bb41b657575a9d0aea51.webp",
-      "url": "truffled.lol/gamefile/tomo.html"
+      "url": "https://truffled.lol/gamefile/tomo.html"
     },
     {
       "name": "Touhou 1 Touhou-Reiiden",
       "desc": "",
       "icon": "/a/i/22e5b104621c799a3943752d5400c8a6.webp",
-      "url": "truffled.lol/gamefile/touhou.html"
+      "url": "https://truffled.lol/gamefile/touhou.html"
     },
     {
       "name": "Touhou 2 Touhou-Fuumaroku",
       "desc": "",
       "icon": "/a/i/3b0b64463831f28183308e6dcdcd5237.png",
-      "url": "truffled.lol/gamefile/touhou2.html"
+      "url": "https://truffled.lol/gamefile/touhou2.html"
     },
     {
       "name": "Touhou 3 Touhou-Yumejikuu",
       "desc": "",
       "icon": "/a/i/1164bfbfdc71e5717555f4333d8e994a.jpg",
-      "url": "truffled.lol/gamefile/touhou3.html"
+      "url": "https://truffled.lol/gamefile/touhou3.html"
     },
     {
       "name": "Touhou 4 Touhou-Gensokyou",
       "desc": "",
       "icon": "/a/i/141798505b7da7b5ddb26a59e48532e3.png",
-      "url": "truffled.lol/gamefile/touhou4.html"
+      "url": "https://truffled.lol/gamefile/touhou4.html"
     },
     {
       "name": "Touhou 5 Touhou-Kaikidan",
       "desc": "",
       "icon": "/a/i/f66e9208953a6e1e5d49a868f45a68dc.png",
-      "url": "truffled.lol/gamefile/touhou5.html"
+      "url": "https://truffled.lol/gamefile/touhou5.html"
     },
     {
       "name": "Touhou Mother, Webport",
       "desc": "",
       "icon": "/a/i/83e520c12fcd05b64d9ad679ae85d2d9.webp",
-      "url": "truffled.lol/games/touhoumother/index.html"
+      "url": "https://truffled.lol/games/touhoumother/index.html"
     },
     {
       "name": "Tube Jumpers",
       "desc": "",
       "icon": "/a/i/3cb4098b6e37778213fd23a6871cffd5.webp",
-      "url": "truffled.lol/gamefile/tube.html"
+      "url": "https://truffled.lol/gamefile/tube.html"
     },
     {
       "name": "Tung Tung Basics, Webport",
       "desc": "",
       "icon": "/a/i/e70907357a15b82b88ced9447faeb8b6.png",
-      "url": "truffled.lol/games/tungtungbog/index.html"
+      "url": "https://truffled.lol/games/tungtungbog/index.html"
     },
     {
       "name": "Tung Tung Horror",
       "desc": "",
       "icon": "/a/i/05a6db52d397f8cdb664705118051715.png",
-      "url": "truffled.lol/gamefile/tung.html"
+      "url": "https://truffled.lol/gamefile/tung.html"
     },
     {
       "name": "Ultrakill, Webport",
       "desc": "",
       "icon": "/a/i/d63f5677dc552ecd30d4acac023ddeae.webp",
-      "url": "truffled.lol/games/ultrakill/ultrakill/index.html"
+      "url": "https://truffled.lol/games/ultrakill/ultrakill/index.html"
     },
     {
       "name": "Ultrapool, Webport",
       "desc": "",
       "icon": "/a/i/8f971956b5583b42279d9c94232b59ab.webp",
-      "url": "truffled.lol/gamefile/ultrapool.html"
+      "url": "https://truffled.lol/gamefile/ultrapool.html"
     },
     {
       "name": "Um Jammer Lammy",
       "desc": "",
       "icon": "/a/i/4fa6074c5a395c1921ee4dfc4ed3331b.png",
-      "url": "truffled.lol/gamefile/jemmer.html"
+      "url": "https://truffled.lol/gamefile/jemmer.html"
     },
     {
       "name": "Undertale 10th Anniversary, Webport",
       "desc": "",
       "icon": "/a/i/cd8a3eacf60afaae36ccf42cb03c0448.jpg",
-      "url": "truffled.lol/games/10th/index.html"
+      "url": "https://truffled.lol/games/10th/index.html"
     },
     {
       "name": "Undertale, Webport",
       "desc": "",
       "icon": "/a/i/a6c72a3199180306c03146f7e58df3e2.webp",
-      "url": "truffled.lol/gamefile/undertale.html"
+      "url": "https://truffled.lol/gamefile/undertale.html"
     },
     {
       "name": "Undertale Last Breath",
       "desc": "",
       "icon": "/a/i/0823d7c5f00aac487137a411fe9d1ff2.jpg",
-      "url": "truffled.lol/gamefile/udlb.html"
+      "url": "https://truffled.lol/gamefile/udlb.html"
     },
     {
       "name": "Undertale Yellow, Webport",
       "desc": "",
       "icon": "/a/i/312a02ed5ced536fc4c920ddd79bf8da.webp",
-      "url": "truffled.lol/games/uty/play.html"
+      "url": "https://truffled.lol/games/uty/play.html"
     },
     {
       "name": "Untitled Goose Game, Webport",
       "desc": "",
       "icon": "/a/i/e6fcfbc715dbd0940fecebeb80521787.webp",
-      "url": "truffled.lol/games/UntitledGooseGameBog/index.html"
+      "url": "https://truffled.lol/games/UntitledGooseGameBog/index.html"
     },
     {
       "name": "Vampire Survivors, Webport",
       "desc": "",
       "icon": "/a/i/09bebf8786b912bd544dda1e895e71e5.webp",
-      "url": "truffled.lol/games/vampire/index.html"
+      "url": "https://truffled.lol/games/vampire/index.html"
     },
     {
       "name": "Vex",
       "desc": "",
       "icon": "/a/i/9c45c3e3d5aa4ea17a9e0fa12d934608.webp",
-      "url": "truffled.lol/games/vex/index.html"
+      "url": "https://truffled.lol/games/vex/index.html"
     },
     {
       "name": "Vex 2",
       "desc": "",
       "icon": "/a/i/901be0448765a65cefd01cba96cc5cf7.webp",
-      "url": "truffled.lol/gamefile/vex2.html"
+      "url": "https://truffled.lol/gamefile/vex2.html"
     },
     {
       "name": "Vex 3",
       "desc": "",
       "icon": "/a/i/a25548e094c9bb0ececf93ec2f06d6a9.webp",
-      "url": "truffled.lol/games/vex3/index.html"
+      "url": "https://truffled.lol/games/vex3/index.html"
     },
     {
       "name": "Vex 4",
       "desc": "",
       "icon": "/a/i/13893a84a0f46550b4de2e2b7515232b.webp",
-      "url": "truffled.lol/games/vex4/index.html"
+      "url": "https://truffled.lol/games/vex4/index.html"
     },
     {
       "name": "Vex 5",
       "desc": "",
       "icon": "/a/i/b66439b7768fe97f5e5cb546844c4ec7.webp",
-      "url": "truffled.lol/games/vex5/index.html"
+      "url": "https://truffled.lol/games/vex5/index.html"
     },
     {
       "name": "Vex 6",
       "desc": "",
       "icon": "/a/i/10a99253fdc46a2c8d04dfcf799f57b1.webp",
-      "url": "truffled.lol/gamefile/vex6.html"
+      "url": "https://truffled.lol/gamefile/vex6.html"
     },
     {
       "name": "Vex 7",
       "desc": "",
       "icon": "/a/i/6d9ae5a1417d32f2d07af5f4ccd36048.webp",
-      "url": "truffled.lol/gamefile/vex7.html"
+      "url": "https://truffled.lol/gamefile/vex7.html"
     },
     {
       "name": "Vex 8",
       "desc": "",
       "icon": "/a/i/1d2bd3f7244da3d3bf83e5608eb146ce.webp",
-      "url": "truffled.lol/gamefile/vex8.html"
+      "url": "https://truffled.lol/gamefile/vex8.html"
     },
     {
       "name": "Vib-Ribbon, Webport",
       "desc": "",
       "icon": "/a/i/668063b599142abd11f0cafee06b6a12.png",
-      "url": "truffled.lol/gamefile/vib.html"
+      "url": "https://truffled.lol/gamefile/vib.html"
     },
     {
       "name": "Volley Random",
       "desc": "",
       "icon": "/a/i/66a382e3a2a573d7a33d187879240efa.png",
-      "url": "truffled.lol/games/volley-random/index.html"
+      "url": "https://truffled.lol/games/volley-random/index.html"
     },
     {
       "name": "Warioware D.I.Y",
       "desc": "",
       "icon": "/a/i/7282d871167bb6f971739198d472c292.webp",
-      "url": "truffled.lol/gamefile/wariowarediy.html"
+      "url": "https://truffled.lol/gamefile/wariowarediy.html"
     },
     {
       "name": "We Become What We behold",
       "desc": "",
       "icon": "/a/i/cdb2c918ba52c2c2aba5067a87e0cbe3.webp",
-      "url": "truffled.lol/gamefile/wbwwb.html"
+      "url": "https://truffled.lol/gamefile/wbwwb.html"
     },
     {
       "name": "Webfishing, Webport",
       "desc": "",
       "icon": "/a/i/faf9e58fbf9047b1ed96faca8310d3f6.webp",
-      "url": "truffled.lol/games/webfishing/"
+      "url": "https://truffled.lol/games/webfishing/"
     },
     {
       "name": "Who's Your Daddy, Webport",
       "desc": "",
       "icon": "/a/i/3bc4ade55a719d2b5344e98feebe1722.png",
-      "url": "truffled.lol/games/whoseyourdaddy/index.html"
+      "url": "https://truffled.lol/games/whoseyourdaddy/index.html"
     },
     {
       "name": "Witch's Heart, Webport",
       "desc": "",
       "icon": "/a/i/fb0fed5d5114807ac664c821ae2d738c.webp",
-      "url": "truffled.lol/gamefile/witches.html"
+      "url": "https://truffled.lol/gamefile/witches.html"
     },
     {
       "name": "Wordle",
       "desc": "",
       "icon": "/a/i/df605b07aedddfb022e4e962637285b5.webp",
-      "url": "truffled.lol/games/wordle-unlimited/index.html"
+      "url": "https://truffled.lol/games/wordle-unlimited/index.html"
     },
     {
       "name": "Worlds Hardest Game",
       "desc": "",
       "icon": "/a/i/dd9ef84104eef25e6a5555d4eac06439.webp",
-      "url": "truffled.lol/gamefile/twhg.html"
+      "url": "https://truffled.lol/gamefile/twhg.html"
     },
     {
       "name": "Worlds Hardest Game 2",
       "desc": "",
       "icon": "/a/i/d56a0a9a8e11fd2b4213ebfcc37243bc.jpg",
-      "url": "truffled.lol/games/worlds-hardest-game-2/index.html"
+      "url": "https://truffled.lol/games/worlds-hardest-game-2/index.html"
     },
     {
       "name": "Worlds Hardest Game 3",
       "desc": "",
       "icon": "/a/i/880653660d18aa5da1cb63619428e0c8.webp",
-      "url": "truffled.lol/games/worlds-hardest-game-3/index.html"
+      "url": "https://truffled.lol/games/worlds-hardest-game-3/index.html"
     },
     {
       "name": "Woody's Incredible Journey To The Escape From Eternal Terror",
       "desc": "",
       "icon": "/a/i/1b407d7194a4827a065552b7af8aba25.png",
-      "url": "truffled.lol/games/WIJ/index.html"
+      "url": "https://truffled.lol/games/WIJ/index.html"
     },
     {
       "name": "Yandere Simulator, Webport",
       "desc": "",
       "icon": "/a/i/1574080871004fc5849fa8ad09a7b9df.webp",
-      "url": "truffled.lol/gamefile/yandere.html"
+      "url": "https://truffled.lol/gamefile/yandere.html"
     },
     {
       "name": "Yoked",
       "desc": "",
       "icon": "/a/i/2fb8ea11ce65e4e362a1f9e3e77f3db6.webp",
-      "url": "truffled.lol/gamefile/yoked.html"
+      "url": "https://truffled.lol/gamefile/yoked.html"
     },
     {
       "name": "Your Only Move Is HUSTLE, YOMI Hustle, Webport",
       "desc": "",
       "icon": "/a/i/89669fe1177deae602242e1b1c92a478.png",
-      "url": "truffled.lol/games/YOMIHustle/index.html"
+      "url": "https://truffled.lol/games/YOMIHustle/index.html"
     },
     {
       "name": "Yume Nikki, Webport",
       "desc": "",
       "icon": "/a/i/787ac3a1c7b807f8da7d313331a06e1e.webp",
-      "url": "truffled.lol/gamefile/yume.html"
+      "url": "https://truffled.lol/gamefile/yume.html"
     },
     {
       "name": "Bendy and the Ink Machine",
       "desc": "",
       "icon": "/a/i/13859d152c2887e28834ad60b4991c58.png",
-      "url": "wasm.rip/files/BATIM/index.html"
+      "url": "https://wasm.rip/files/BATIM/index.html"
     },
     {
       "name": "MiSide",
       "desc": "",
       "icon": "/a/i/a06f74372c605fbfbc79462477370055.jpg",
-      "url": "wasm.rip/files/miside/miside.html"
+      "url": "https://wasm.rip/files/miside/miside.html"
     },
     {
       "name": "Baldi's Basics Birthday Bash",
       "desc": "",
       "icon": "/a/i/d82d63d48feb7b892d12b1086368921f.png",
-      "url": "wasm.rip/files/birthdaybash/index.html"
+      "url": "https://wasm.rip/files/birthdaybash/index.html"
     },
     {
       "name": "Boil Noodles at Night",
       "desc": "",
       "icon": "/a/i/eaa986ac92ab0e56c81f60fb16206e60.webp",
-      "url": "wasm.rip/files/boilnoodles/index.html"
+      "url": "https://wasm.rip/files/boilnoodles/index.html"
     },
     {
       "name": "Cuphead",
       "desc": "",
       "icon": "/a/i/9fe81eb27e27446ddef2f233a0bf4bae.png",
-      "url": "wasm.rip/files/cuphead/index.html"
+      "url": "https://wasm.rip/files/cuphead/index.html"
     },
     {
       "name": "Cheese Rolling",
       "desc": "",
       "icon": "/a/i/208751e4ed1dc89efff34442a7e27f6f.jpg",
-      "url": "wasm.rip/files/cheese-rolling/index.html"
+      "url": "https://wasm.rip/files/cheese-rolling/index.html"
     },
     {
       "name": "Brotato Paws n' Claws",
       "desc": "",
       "icon": "/a/i/85eeaf560e9ecf4fac2df54210da3b37.png",
-      "url": "wasm.rip/files/bpac/index.html"
+      "url": "https://wasm.rip/files/bpac/index.html"
     },
     {
       "name": "One Shot: World Machine Edition",
       "desc": "",
-      "icon": "/a/i/db307885691fae1c43dcba91934b0db8.jpg",
-      "url": "wasm.rip/files/oneshot-wme/index.html"
+      "icon": "/a/i/db307885691fae1c43dcba91934b0db8.avif",
+      "url": "https://wasm.rip/files/oneshot-wme/index.html"
     },
     {
       "name": "Helltaker",
       "desc": "",
       "icon": "/a/i/70d1edcc6a67e6a6a93f03f52d4e6a92.jpg",
-      "url": "wasm.rip/files/Helltaker/helltaker.html"
+      "url": "https://wasm.rip/files/Helltaker/helltaker.html"
     },
     {
       "name": "Stardew Valley",
       "desc": "",
       "icon": "/a/i/f72e6b5588132cc36343e66e2a7be229.jpg",
-      "url": "wasm.rip/files/stardewvalley/index.html"
+      "url": "https://wasm.rip/files/stardewvalley/index.html"
     },
     {
       "name": "Dice A Million",
       "desc": "",
       "icon": "/a/i/60088d88f8e609f7bb858a261f9f2203.webp",
-      "url": "wasm.rip/files/diceAmillion/diceamillion.html"
+      "url": "https://wasm.rip/files/diceAmillion/diceamillion.html"
     },
     {
       "name": "The Man From The Window 2",
       "desc": "",
       "icon": "/a/i/5a3fe2b0c3ae34c2550dbe2ce8390d36.webp",
-      "url": "wasm.rip/files/MFDW2/index.html"
+      "url": "https://wasm.rip/files/MFDW2/index.html"
     },
     {
       "name": "Fez",
       "desc": "",
       "icon": "/a/i/22ae63d0c01f0001766cea0a513e9aeb.png",
-      "url": "wasm.rip/files/FEZ/fez.html"
+      "url": "https://wasm.rip/files/FEZ/fez.html"
     },
     {
       "name": "Beatblock",
       "desc": "",
       "icon": "/a/i/66addfc5ed57f8b48800a82fd137f5bc.jpg",
-      "url": "wasm.rip/files/beatblock/index.html"
+      "url": "https://wasm.rip/files/beatblock/index.html"
     },
     {
       "name": "Azahar",
       "desc": "",
       "icon": "/a/i/05689939f44a1d8b8c76e5b46a24f990.png",
-      "url": "wasm.rip/files/Azahar/index.html"
+      "url": "https://wasm.rip/files/Azahar/index.html"
     },
     {
       "name": "Ravenfield",
       "desc": "",
       "icon": "/a/i/f3486f0286a501dc3e71584d053933a1.png",
-      "url": "wasm.rip/files/ravenfield/index.html"
+      "url": "https://wasm.rip/files/ravenfield/index.html"
     },
     {
       "name": "Happy Room",
       "desc": "",
       "icon": "/a/i/6bd9df0fa442eb2ed132e73694246ff3.png",
-      "url": "wasm.rip/files/happy-room/index.html"
+      "url": "https://wasm.rip/files/happy-room/index.html"
     },
     {
       "name": "Inscryption",
       "desc": "",
       "icon": "/a/i/e9ba6995bd06f86f6818b8f317e13f96.png",
-      "url": "wasm.rip/files/inscryption/index.html"
+      "url": "https://wasm.rip/files/inscryption/index.html"
     },
     {
       "name": "Lobotomy Corporation",
       "desc": "",
       "icon": "/a/i/533e1bf46bd5b88b941f0e1890e057d6.png",
-      "url": "wasm.rip/files/lob-corp/index.html"
+      "url": "https://wasm.rip/files/lob-corp/index.html"
     },
     {
       "name": "Ages of Conflict",
       "desc": "",
       "icon": "/a/i/a85ddc168b8eaab276f68e12ea4bdf95.png",
-      "url": "wasm.rip/files/aoc/index.html"
+      "url": "https://wasm.rip/files/aoc/index.html"
     },
     {
       "name": "While True: Learn()",
       "desc": "",
       "icon": "/a/i/fb500b37e85b91dd014bfe9dc2cbf3bf.png",
-      "url": "wasm.rip/files/wtl/index.html"
+      "url": "https://wasm.rip/files/wtl/index.html"
     },
     {
       "name": "The Adventures Of Sir Kicksalot",
       "desc": "",
       "icon": "/a/i/ff7b453f30eae059f55751bda3c8f2ed.png",
-      "url": "wasm.rip/files/sirkicksalot/index.html"
+      "url": "https://wasm.rip/files/sirkicksalot/index.html"
     },
     {
       "name": "Plauge Inc",
       "desc": "",
-      "icon": "/a/i/7ee873801b5cafa230cdc74bfe9a1ebf.png",
-      "url": "wasm.rip/files/plauge/index.html"
+      "icon": "/a/i/7ee873801b5cafa230cdc74bfe9a1ebf.avif",
+      "url": "https://wasm.rip/files/plauge/index.html"
     },
     {
       "name": "Trombone Champ",
       "desc": "",
       "icon": "/a/i/4712967b5198b71921efbdd421ad9232.png",
-      "url": "wasm.rip/files/tchamp/index.html"
+      "url": "https://wasm.rip/files/tchamp/index.html"
     },
     {
       "name": "Granny 3",
       "desc": "",
       "icon": "/a/i/a42d6cfae8ac47143ec2c55a55ec6ac1.jpg",
-      "url": "wasm.rip/files/granny/granny3.html"
+      "url": "https://wasm.rip/files/granny/granny3.html"
     },
     {
       "name": "PEAK (VERY wip)",
       "desc": "",
       "icon": "/a/i/be3f2e03986d74979f8f7df443926581.jpg",
-      "url": "wasm.rip/files/peak/PEAK.html"
+      "url": "https://wasm.rip/files/peak/PEAK.html"
     },
     {
       "name": "Among Us",
       "desc": "",
       "icon": "/a/i/f096abf68068b89a780b107d28f19717.webp",
-      "url": "wasm.rip/files/amongus/index.html"
+      "url": "https://wasm.rip/files/amongus/index.html"
     },
     {
       "name": "GTA 3",
       "desc": "",
       "icon": "/a/i/cb38cfba30428b57b4c898384a3d68f1.png",
-      "url": "wasm.rip/files/gta3/index.html"
+      "url": "https://wasm.rip/files/gta3/index.html"
     },
     {
       "name": "Freddy In Space 2",
       "desc": "",
       "icon": "/a/i/d24b167d65095bb6e74b49fae7158f4b.png",
-      "url": "wasm.rip/files/freddyinspace2/index.html"
+      "url": "https://wasm.rip/files/freddyinspace2/index.html"
     }
   ]
 }

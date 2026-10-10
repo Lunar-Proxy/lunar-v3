@@ -4,6 +4,7 @@ import Icons from '../layouts/lucide.astro';
 import Bar from '../layouts/bar.astro';
 import FavoritesBar from '../layouts/FavoritesBar.astro';
 import Sidebar from '../layouts/sidebar.astro';
+import { engineController, engineCore } from '../utils/build.js';
 ---
 
 <!doctype html>
@@ -11,8 +12,8 @@ import Sidebar from '../layouts/sidebar.astro';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script is:inline src="/v1/engine/core.js" defer></script>
-    <script is:inline src="/v1/engine/controller.js" defer></script>
+    <script is:inline src={engineCore()} defer></script>
+    <script is:inline src={engineController()} defer></script>
     <script src="../utils/index"></script>
   </head>
   <body class="bg-bg-default text-text-default h-full font-sans text-[13px]">

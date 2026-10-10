@@ -1,5 +1,6 @@
 import localForage from 'localforage';
 import { tryServer } from './ping';
+import '../fontsub.js';
 
 function randomNumbers(length = 10): string {
   let out = '';
@@ -9,36 +10,88 @@ function randomNumbers(length = 10): string {
   return out;
 }
 
+const FALLBACK_WISP_PATH = '/v1/socket/';
+
+function lunarWispPath(): string {
+  try {
+    if (typeof __LUNAR_WISP_PATH__ === 'string' && __LUNAR_WISP_PATH__.startsWith('/')) {
+      return __LUNAR_WISP_PATH__;
+    }
+  } catch {}
+  return FALLBACK_WISP_PATH;
+}
+
+export function localWispUrl(host = location.host): string {
+  const isHttps = location.protocol === 'https:';
+  return `${isHttps ? 'wss' : 'ws'}://${host}${lunarWispPath()}`;
+}
+
 const defaults: Record<string, string> = {
   engine: 'https://search.brave.com/search?q=',
   wisp: `wss://${randomNumbers()}.nightwisp.me.cdn.cloudflare.net/wisp/`,
 };
 
+const DB_NAME = '_l7n2v9k4';
+const LEGACY_DB_NAME = 'LunarDB';
+
 const store = localForage.createInstance({
-  name: 'LunarDB',
-  storeName: 'Settings',
+  name: DB_NAME,
+  storeName: '_s3t',
 });
 
 const extensions = localForage.createInstance({
-  name: 'LunarDB',
-  storeName: 'Extensions',
+  name: DB_NAME,
+  storeName: '_3xt',
 });
 
 const bookmarks = localForage.createInstance({
-  name: 'LunarDB',
-  storeName: 'Bookmarks',
+  name: DB_NAME,
+  storeName: '_bkm',
 });
 
 const games = localForage.createInstance({
-  name: 'LunarDB',
-  storeName: 'Games',
+  name: DB_NAME,
+  storeName: '_gm3',
 });
 
 const musicPlayer = localForage.createInstance({
-  name: 'LunarDB',
-  storeName: 'MusicPlayer',
+  name: DB_NAME,
+  storeName: '_mzc',
   description: 'Music player state (queue, liked, playback settings)',
 });
+
+async function migrateLegacyIdb(): Promise<void> {
+  try {
+    const pairs: Array<[string, LocalForage]> = [
+      ['Settings', store],
+      ['Extensions', extensions],
+      ['Bookmarks', bookmarks],
+      ['Games', games],
+      ['MusicPlayer', musicPlayer],
+    ];
+    for (const [legacyStore, target] of pairs) {
+      try {
+        const legacy = localForage.createInstance({ name: LEGACY_DB_NAME, storeName: legacyStore });
+        const keys = await legacy.keys();
+        if (!keys.length) continue;
+        const existing = new Set(await target.keys());
+        for (const key of keys) {
+          if (existing.has(key)) continue;
+          const value = await legacy.getItem(key);
+          if (value !== null && value !== undefined) await target.setItem(key, value);
+        }
+      } catch {}
+    }
+    try {
+      await new Promise<void>(resolve => {
+        const del = indexedDB.deleteDatabase(LEGACY_DB_NAME);
+        del.onsuccess = () => resolve();
+        del.onerror = () => resolve();
+        del.onblocked = () => resolve();
+      });
+    } catch {}
+  } catch {}
+}
 
 export async function dbGet<T>(key: string): Promise<T | undefined> {
   const val = await musicPlayer.getItem<T>(key);
@@ -74,12 +127,9 @@ export async function dbReplace(entries: Record<string, any>): Promise<void> {
 
 const LEGACY_MUSIC_DB = 'music-player';
 const LEGACY_MUSIC_STORE = 'state';
-const MIGRATED_FLAG = 'lunar-music-db-migrated';
 
 export async function migrateLegacyMusicDb(): Promise<void> {
   try {
-    if (localStorage.getItem(MIGRATED_FLAG)) return;
-
     let exists = false;
     try {
       const dbs = await indexedDB.databases();
@@ -87,10 +137,7 @@ export async function migrateLegacyMusicDb(): Promise<void> {
     } catch {
       exists = true;
     }
-    if (!exists) {
-      localStorage.setItem(MIGRATED_FLAG, '1');
-      return;
-    }
+    if (!exists) return;
 
     const legacy: Record<string, any> = {};
     await new Promise<void>((resolve, reject) => {
@@ -162,8 +209,6 @@ export async function migrateLegacyMusicDb(): Promise<void> {
       del.onerror = () => resolve();
       del.onblocked = () => resolve();
     });
-
-    localStorage.setItem(MIGRATED_FLAG, '1');
   } catch {}
 }
 
@@ -172,10 +217,14 @@ let ready = false;
 async function setup(): Promise<void> {
   if (ready) return;
 
+  await migrateLegacyIdb();
+  try {
+    localStorage.removeItem('lunar-music-db-migrated');
+    localStorage.removeItem('lunar-idb-migrated');
+  } catch {}
   await extensions.ready();
 
-  const isHttps = location.protocol === 'https:';
-  const localWispUrl = `${isHttps ? 'wss' : 'ws'}://${location.host}/v1/socket/`;
+  const localWisp = localWispUrl();
   const currentWisp = await store.getItem('wisp');
 
   for (const [key, value] of Object.entries(defaults)) {
@@ -188,18 +237,25 @@ async function setup(): Promise<void> {
 
   if (currentWisp == null) {
     await store.setItem('wisp', defaults.wisp);
-    await localWisp(localWispUrl);
+    await tryLocalWisp(localWisp);
   } else if (
     typeof currentWisp === 'string' &&
     currentWisp.includes('.nightwisp.me.cdn.cloudflare.net/wisp/')
   ) {
-    await localWisp(localWispUrl);
+    await tryLocalWisp(localWisp);
+  } else if (typeof currentWisp === 'string') {
+    try {
+      const stored = new URL(currentWisp);
+      if (stored.host === location.host && stored.pathname === FALLBACK_WISP_PATH && localWisp !== currentWisp) {
+        await tryLocalWisp(localWisp);
+      }
+    } catch {}
   }
 
   ready = true;
 }
 
-async function localWisp(local: string) {
+async function tryLocalWisp(local: string) {
   const ping = await tryServer(local);
   if (typeof ping === 'number') {
     await store.setItem('wisp', local);

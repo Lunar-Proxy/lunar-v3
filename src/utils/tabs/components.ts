@@ -14,7 +14,6 @@ import {
   watchers,
   framePlugins,
   setNewTabHandler,
-  shadow,
   scramFrames,
   emit,
   replaceIcons,
@@ -22,6 +21,7 @@ import {
   tryDecodeURI,
   getViewContainer,
 } from './state';
+import { host } from '../shadow.js';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
 import { wrapper } from '../backend';
 import { visit } from './navigation';
@@ -232,7 +232,7 @@ export function removeTab(bar: HTMLElement, id: number) {
 }
 
 setNewTabHandler(url => {
-  const bar = shadow().querySelector<HTMLElement>('.tabs');
+  const bar = host().querySelector<HTMLElement>('.tabs');
   if (!bar) return;
   addTab(bar);
   const id = currentId();

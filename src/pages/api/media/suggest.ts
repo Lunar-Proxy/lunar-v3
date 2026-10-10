@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { cacheGet, cacheSet } from '../../utils/config/cache';
+import { cacheGet, cacheSet } from '../../../utils/config/cache';
 
 const LIMIT = 6;
 const CACHE_TTL = 60_000;

@@ -14,7 +14,7 @@ export function esc(s: string): string {
 
 export function proxyImg(url: string): string {
   if (!url || url.startsWith('data:') || url.startsWith('blob:')) return url;
-  return '/cover?url=' + encodeURIComponent(url);
+  return '/api/media/img?url=' + encodeURIComponent(url);
 }
 
 function jsonAttr(obj: any): string {

@@ -1,5 +1,6 @@
 import { tabs } from './tabs/api';
-import { urls, currentId, onUrl, shadow } from './tabs/state';
+import { urls, currentId, onUrl } from './tabs/state';
+import { appendHost, host } from './shadow.js';
 import { open as openSettings } from './settings';
 
 const items: Record<string, { url: string; match: (u: string) => boolean }> = {
@@ -29,7 +30,7 @@ tooltipEl.style.cssText = [
   'border:1px solid var(--color-bg-hover)',
   'box-shadow:0 10px 30px rgba(0,0,0,0.35)',
 ].join(';');
-shadow().appendChild(tooltipEl);
+appendHost(tooltipEl);
 
 const s = document.createElement('style');
 s.textContent = `
@@ -48,9 +49,9 @@ s.textContent = `
   color: var(--color-blue) !important;
 }
 `;
-shadow().appendChild(s);
+appendHost(s);
 
-const root = shadow();
+const root = host();
 root.addEventListener('mouseover', e => {
   const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
   if (tooltipTimer) clearTimeout(tooltipTimer);
@@ -73,7 +74,7 @@ root.addEventListener('mouseleave', () => {
   tooltipEl.style.opacity = '0';
 });
 
-const sidebar = shadow().querySelector<HTMLElement>('#sidebar');
+const sidebar = host().querySelector<HTMLElement>('#sidebar');
 if (sidebar) {
   const btns = new Map<string, HTMLButtonElement>();
 

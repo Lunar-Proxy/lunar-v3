@@ -2,10 +2,15 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { loadBuildManifest } from './buildConfig';
 
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
 const publicDir = path.resolve('public');
+
+const manifest = loadBuildManifest();
+const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/engine';
+const seededSw = manifest ? manifest.sw.replace(/^\//, '') : null;
 
 async function listFiles(dir: string): Promise<string[]> {
   try {
@@ -45,14 +50,16 @@ async function readPublicFiles(): Promise<Set<string>> {
 
 function shouldSkip(rel: string, publicFiles: Set<string>): boolean {
   if (rel.startsWith('_astro/')) return true;
-  if (path.basename(rel) === 'w.wasm') return true;
+  if (rel === 'robots.txt') return true;
+  if (path.basename(rel).startsWith('txtd-')) return true;
+  if (seededSw && rel === seededSw) return true;
   if (rel === 'entry.mjs' || rel === 'entry2.mjs') return true;
   if (publicFiles.has(rel)) return true;
   return false;
 }
 
-const clientEngineDir = path.join(distClient, 'v1/engine');
-const serverEngineDir = path.join(distServer, 'v1/engine');
+const clientEngineDir = path.join(distClient, engineDir);
+const serverEngineDir = path.join(distServer, engineDir);
 if (fsSync.existsSync(serverEngineDir)) {
   fsSync.rmSync(clientEngineDir, { recursive: true, force: true });
   fsSync.cpSync(serverEngineDir, clientEngineDir, { recursive: true });
@@ -61,6 +68,12 @@ if (fsSync.existsSync(serverEngineDir)) {
 async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {
   const renameMap = new Map<string, string>();
   const usedNames = new Set<string>();
+  const chunkPool = [
+    'main', 'vendor', 'runtime', 'client', 'polyfills', 'app', 'common', 'shared',
+    'module', 'core', 'utils', 'store', 'query', 'hooks', 'format', 'index',
+    'entry', 'bundle', 'chunk', 'page', 'layout', 'loader', 'helper', 'lib',
+  ];
+  let poolCursor = 0;
 
   for (const dir of [distClient, distServer]) {
     const files = await listFiles(dir);
@@ -76,12 +89,10 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
       const hash = crypto.createHash('sha256').update(content).digest('base64url').slice(0, 12);
       let name: string;
       do {
-        if (rel.startsWith('v1/engine/')) {
-          name = `v1/engine/${hash}-${randomHash(4)}${ext}`;
-        } else if (rel === 'sw.js') {
-          name = `${hash}-${randomHash(4)}${ext}`;
+        if (rel.startsWith(`${engineDir}/`)) {
+          name = `${engineDir}/${chunkPool[poolCursor++ % chunkPool.length]}.${hash}${ext}`;
         } else {
-          name = `chunks/${hash}-${randomHash(4)}${ext}`;
+          name = `chunks/${chunkPool[poolCursor++ % chunkPool.length]}.${hash}${ext}`;
         }
       } while (usedNames.has(name));
       usedNames.add(name);
@@ -176,10 +187,42 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
 
 async function main() {
   const publicFiles = await readPublicFiles();
+  for (const dir of [distClient, distServer]) {
+    try {
+      await fs.rm(path.join(dir, 'sw.js'), { force: true });
+    } catch {}
+  }
   const renameMap = await buildRenameMap(publicFiles);
   await renameFiles(renameMap);
+  await writeSeededSw(renameMap);
   await replaceRefs(distClient, renameMap);
   await replaceRefs(distServer, renameMap);
+}
+
+async function writeSeededSw(renameMap: Map<string, string>) {
+  if (!manifest) return;
+  const preRename = manifest.engine.controllerSw.replace(/^\//, '');
+  let controllerSw: string | null = null;
+  for (const [oldRel, newRel] of renameMap) {
+    if (oldRel === preRename) controllerSw = `/${newRel}`;
+  }
+  if (!controllerSw) return;
+  const content =
+    `importScripts(${JSON.stringify(controllerSw)});\n` +
+    `addEventListener('fetch', e => {\n` +
+    `  if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e));\n` +
+    `});\n` +
+    `self.addEventListener('activate', event => {\n` +
+    `  event.waitUntil(self.clients.claim());\n` +
+    `});\n`;
+  const swName = manifest.sw.replace(/^\//, '');
+  for (const dir of [distClient, distServer]) {
+    try {
+      await fs.rm(path.join(dir, 'sw.js'), { force: true });
+    } catch {}
+  }
+  await fs.writeFile(path.join(distClient, swName), content);
+  console.log(`[rename] sw → ${manifest.sw} (imports ${controllerSw})`);
 }
 
 main().catch(console.error);

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { cacheWrap } from '../../utils/config/cache.js';
+import { cacheWrap } from '../../../utils/config/cache.js';
 
 const CACHE_TTL = 86_400_000;
 const EMPTY_TTL = 1_800_000;

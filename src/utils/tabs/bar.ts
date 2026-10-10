@@ -3,7 +3,6 @@ import {
   scramFrames,
   frames,
   urls,
-  shadow,
   icons,
   titles,
   onUrl,
@@ -12,6 +11,7 @@ import {
   emit,
   replaceIcons,
 } from './state';
+import { appendHost, host } from '../shadow.js';
 import { INTERNAL_PROTOS } from './types';
 import { spinner } from './favicon';
 import { currentUrl, visit } from './navigation';
@@ -19,9 +19,9 @@ import configAPI from '../config/config';
 import { open as openSettings } from '../settings';
 import { initBrowserMenu } from '../browserMenu';
 
-const back = shadow().querySelector('[data-nav="back"]');
-const forward = shadow().querySelector('[data-nav="forward"]');
-const reload = shadow().querySelector('[data-nav="reload"]');
+const back = host().querySelector('[data-nav="back"]');
+const forward = host().querySelector('[data-nav="forward"]');
+const reload = host().querySelector('[data-nav="reload"]');
 
 const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
 const tabHistory = new Map<number, string[]>();
@@ -181,14 +181,14 @@ reload?.addEventListener('click', () => {
   }
 });
 
-const bookmarkBtn = shadow().querySelector('[data-bookmark]') as HTMLElement | null;
+const bookmarkBtn = host().querySelector('[data-bookmark]') as HTMLElement | null;
 
 initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
 
 const bmStyle = document.createElement('style');
 bmStyle.textContent =
   '[data-bookmark].bm-filled { color: var(--color-iris) } [data-bookmark].bm-filled svg path { fill: var(--color-iris); stroke: var(--color-iris); }';
-shadow().appendChild(bmStyle);
+appendHost(bmStyle);
 
 function urlsMatch(a: string, b: string): boolean {
   try {
@@ -296,7 +296,7 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
   void renderFavorites();
 });
 
-const favoritesBar = shadow().querySelector('#favorites-bar') as HTMLElement | null;
+const favoritesBar = host().querySelector('#favorites-bar') as HTMLElement | null;
 
 type Favorite = { title: string; url: string; icon: string };
 
@@ -388,7 +388,7 @@ onUrl((id, url) => {
   if (id === currentId()) syncActiveControls();
 });
 
-shadow().addEventListener('click', e => {
+host().addEventListener('click', e => {
   if ((e.target as HTMLElement).closest('button[data-id]')) {
     requestAnimationFrame(syncActiveControls);
   }

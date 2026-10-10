@@ -8,6 +8,7 @@ import { execSync } from 'child_process';
 import playformCompress from '@playform/compress';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { chunkFileNames } from './server/plugins/chunk';
+import { getBuildManifest, lunarBuildManifest } from './server/plugins/buildConfig';
 import { wispServer } from './server/plugins/wisp';
 import { normalizePath } from 'vite';
 import { findProvider } from './server/index/cloud';
@@ -16,6 +17,9 @@ const require = createRequire(import.meta.url);
 const controllerExternalPath = require.resolve('@mercuryworkshop/scramjet-controller');
 const controllerPath = path.dirname(controllerExternalPath);
 const version = require('./package.json').version;
+
+const buildManifest = getBuildManifest();
+const engineDest = buildManifest.engineDir.replace(/\/$/, '').replace(/^\//, '');
 
 let commitHash = '';
 try {
@@ -66,10 +70,10 @@ const viteConfig = {
           }
           // giving it to vendor broke prod, so giving it its own chunk
           if (normalizedId.includes('node_modules/@mercuryworkshop/scramjet')) {
-            return 'scramjet';
+            return 'runtime';
           }
           if (normalizedId.includes('node_modules/@mercuryworkshop/libcurl-transport')) {
-            return 'libcurl';
+            return 'client';
           }
           // the URL codec is serialized (.toString()) into every proxied page,
           // so it gets its own chunk with a self-contained obfuscation profile
@@ -98,33 +102,34 @@ const viteConfig = {
       targets: [
         {
           src: normalizePath(path.join(scramjetPath, 'scramjet.wasm')),
-          dest: 'v1/engine',
-          rename: { name: 'w.wasm', stripBase: true },
+          dest: engineDest,
+          rename: { name: path.basename(buildManifest.engine.wasm), stripBase: true },
         },
         {
           src: normalizePath(path.join(scramjetPath, 'scramjet.js')),
-          dest: 'v1/engine',
-          rename: { name: 'core.js', stripBase: true },
+          dest: engineDest,
+          rename: { name: path.basename(buildManifest.engine.core), stripBase: true },
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.api.js')),
-          dest: 'v1/engine',
-          rename: { name: 'controller.js', stripBase: true },
+          dest: engineDest,
+          rename: { name: path.basename(buildManifest.engine.controller), stripBase: true },
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.sw.js')),
-          dest: 'v1/engine',
-          rename: { name: 'controller.sw.js', stripBase: true },
+          dest: engineDest,
+          rename: { name: path.basename(buildManifest.engine.controllerSw), stripBase: true },
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.inject.js')),
-          dest: 'v1/engine',
-          rename: { name: 'controller.inject.js', stripBase: true },
+          dest: engineDest,
+          rename: { name: path.basename(buildManifest.engine.inject), stripBase: true },
         },
       ],
     }),
     wispServer(),
     chunkFileNames(),
+    lunarBuildManifest(),
   ],
 };
 

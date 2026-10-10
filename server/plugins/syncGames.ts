@@ -39,6 +39,7 @@ async function downloadIcons(gms: Array<{ icon: string }>): Promise<void> {
   let ok = 0,
     fail = 0;
 
+  const pending: Array<{ i: number; url: string; fpath: string }> = [];
   for (let i = 0; i < gms.length; i++) {
     const url = gms[i].icon;
     if (!url || url.startsWith('/')) continue;
@@ -53,40 +54,74 @@ async function downloadIcons(gms: Array<{ icon: string }>): Promise<void> {
       ok++;
       continue;
     }
-
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      const ext = await probeExtension(url, buf);
-      const fpath = base + ext;
-      fs.writeFileSync(fpath, buf);
-      gms[i].icon = '/a/i/' + path.basename(fpath);
-      ok++;
-    } catch (e) {
-      console.error(`[icons] FAILED [${i}]: ${url} — ${(e as Error).message}`);
-      fail++;
-    }
+    pending.push({ i, url, fpath: base });
   }
+
+  const CONCURRENCY = 8;
+  const workers = Array.from({ length: Math.min(CONCURRENCY, pending.length) }, async () => {
+    while (pending.length) {
+      const job = pending.pop()!;
+      try {
+        const res = await fetch(job.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = Buffer.from(await res.arrayBuffer());
+        const ext = await probeExtension(job.url, buf);
+        const fpath = job.fpath + ext;
+        fs.writeFileSync(fpath, buf);
+        gms[job.i].icon = '/a/i/' + path.basename(fpath);
+        ok++;
+      } catch (e) {
+        console.error(`[icons] FAILED [${job.i}]: ${job.url} — ${(e as Error).message}`);
+        fail++;
+      }
+    }
+  });
+  await Promise.all(workers);
 
   console.log(`[icons] Downloaded ${ok} icons (${fail} failed)`);
 }
 
+async function loadUpstream(): Promise<Array<{ name: string; desc: string; icon: string; url: string }> | null> {
+  try {
+    const res = await fetch(GAMES_JSON_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as Array<{ gamename: string; url: string; logo: string }>;
+    return data
+      .filter(g => g.gamename && g.url && !g.gamename.startsWith('[!]'))
+      .map(g => ({
+        name: g.gamename,
+        desc: '',
+        icon: normalizeIcon(g.logo),
+        url: normalizeUrl(g.url),
+      }));
+  } catch (e) {
+    console.error(`[games] upstream fetch failed: ${(e as Error).message}`);
+    return null;
+  }
+}
+
+function loadLocal(): Array<{ name: string; desc: string; icon: string; url: string }> | null {
+  try {
+    if (!fs.existsSync(GAMES_FILE)) return null;
+    const data = JSON.parse(fs.readFileSync(GAMES_FILE, 'utf8'));
+    if (!Array.isArray(data.gms)) return null;
+    return data.gms;
+  } catch {
+    return null;
+  }
+}
+
 async function main(): Promise<void> {
-  if (fs.existsSync(GAMES_FILE)) return;
-
   fs.mkdirSync('public/a', { recursive: true });
-  const res = await fetch(GAMES_JSON_URL);
-  const data = (await res.json()) as Array<{ gamename: string; url: string; logo: string }>;
-
-  const gms = data
-    .filter(g => g.gamename && g.url && !g.gamename.startsWith('[!]'))
-    .map(g => ({
-      name: g.gamename,
-      desc: '',
-      icon: normalizeIcon(g.logo),
-      url: normalizeUrl(g.url),
-    }));
+  let gms = await loadUpstream();
+  if (!gms) {
+    gms = loadLocal();
+    if (!gms) {
+      console.error('[games] no upstream and no local list — skipping');
+      return;
+    }
+    console.log('[games] using local list (offline)');
+  }
 
   await downloadIcons(gms);
 

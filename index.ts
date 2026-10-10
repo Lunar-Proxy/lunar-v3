@@ -14,6 +14,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
 import { Mrrowisp } from 'mrrowisp/dist/index.js';
+import { randomBytes } from 'node:crypto';
+import { COMPAT_WISP_PATH, loadBuildManifest } from './server/plugins/buildConfig';
+import { routeUpgrade } from './src/utils/upgrade-router';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
@@ -113,18 +116,26 @@ async function ensureBuild() {
 
 await ensureBuild();
 
+const startupManifest = loadBuildManifest();
+
 const app = Fastify({
   ignoreDuplicateSlashes: true,
   ignoreTrailingSlash: true,
   serverFactory: handler => {
     const server = createServer();
     const requestHandler = (req: any, res: any) => handler(req, res);
+    const manifest = loadBuildManifest();
+    const builds = [...(manifest?.wispPaths ?? []), COMPAT_WISP_PATH].map(path => ({
+      network: { path },
+    }));
+    if (manifest) console.log(`[wisp] realtime path: ${manifest.wispPaths[0]} (${manifest.provider} cover)`);
     const upgradeHandler = (req: any, socket: any, head: any) => {
-      if (req.url?.endsWith('/v1/socket/')) {
-        wisp.route(req, socket, head);
-      } else {
-        socket.destroy();
-      }
+      routeUpgrade(
+        req.url,
+        builds,
+        () => wisp.route(req, socket, head),
+        () => socket.destroy(),
+      );
     };
 
     server.on('request', requestHandler);
@@ -133,6 +144,44 @@ const app = Fastify({
     return server;
   },
 });
+
+const opaque = (bytes: number, encoding: BufferEncoding = 'base64url'): string =>
+  randomBytes(bytes).toString(encoding).replace(/=+$/, '');
+const pickOf = <T>(list: T[]): T => list[randomBytes(1)[0] % list.length];
+const CF_POPS = ['EWR', 'LAX', 'LHR', 'FRA', 'SIN', 'IAD', 'AMS', 'CDG', 'NRT'];
+const coverHeaders = (): Record<string, string> | null => {
+  const provider = startupManifest?.provider;
+  switch (provider) {
+    case 'cloudflare':
+      return {
+        server: 'cloudflare',
+        'cf-ray': `${opaque(8, 'hex')}-${pickOf(CF_POPS)}`,
+        'cf-cache-status': pickOf(['HIT', 'MISS', 'DYNAMIC']),
+      };
+    case 'aws':
+      return {
+        server: 'AmazonS3',
+        via: `1.1 ${opaque(16, 'hex')}.cloudfront.net (CloudFront)`,
+        'x-amz-cf-pop': pickOf(['IAD79-P1', 'LAX50-C1', 'FRA56-P2', 'LHR62-C3', 'SIN2-C1']),
+        'x-cache': pickOf(['Hit from cloudfront', 'Miss from cloudfront']),
+      };
+    case 'azure':
+      return {
+        server: 'Microsoft-IIS/10.0',
+        'x-azure-ref': opaque(48),
+        'x-cache': pickOf(['TCP_HIT', 'TCP_MISS']),
+      };
+    case 'firebase':
+      return {
+        'x-served-by': `cache-${pickOf(CF_POPS).toLowerCase()}${opaque(2, 'hex')}`,
+        'x-cache': pickOf(['HIT', 'MISS']),
+      };
+    case 'gcp':
+      return { server: 'Google Frontend', via: '1.1 google' };
+    default:
+      return null;
+  }
+};
 
 await app.register(fastifyCompress, {
   encodings: ['br', 'gzip', 'deflate'],
@@ -146,6 +195,18 @@ await app.register(fastifyHelmet, {
 });
 
 await app.register(fastifyMiddie);
+
+app.use((req: any, res: any, next: any) => {
+  const headers = coverHeaders();
+  if (headers) {
+    for (const [name, value] of Object.entries(headers)) {
+      try {
+        res.setHeader(name, value);
+      } catch {}
+    }
+  }
+  next();
+});
 
 const staticFileOptions: FastifyStaticOptions = {
   decorateReply: true,

@@ -174,6 +174,7 @@ if (!(window as any).__musicPlayer) {
   let showRemaining = false;
 
   let currentSource = 'deezer';
+  const srcName = (): string => (currentSource === 'deezer' ? 'media' : currentSource);
   let isActive = false;
   let sleepMode = 0;
   let sleepTimer: ReturnType<typeof setTimeout> | null = null;
@@ -211,7 +212,7 @@ if (!(window as any).__musicPlayer) {
       URL.revokeObjectURL(_blobUrl);
       _blobUrl = '';
     }
-    const url = imgSrc.startsWith('data:') ? imgSrc : `/cover?url=${encodeURIComponent(imgSrc)}`;
+    const url = imgSrc.startsWith('data:') ? imgSrc : `/api/media/img?url=${encodeURIComponent(imgSrc)}`;
     fetch(url)
       .then(r => {
         if (!r.ok) throw Error();
@@ -253,7 +254,7 @@ if (!(window as any).__musicPlayer) {
   async function loadFullCover(url: string): Promise<string> {
     try {
       if (url.startsWith('data:') || url.startsWith('blob:')) return url;
-      const res = await fetchWithTimeout(`/cover?url=${encodeURIComponent(url)}`);
+      const res = await fetchWithTimeout(`/api/media/img?url=${encodeURIComponent(url)}`);
       return res.ok ? url : '';
     } catch (e: any) {
       console.error('loadFullCover error:', (e as any)?.name === 'AbortError' ? 'Timed out' : e);
@@ -390,7 +391,7 @@ if (!(window as any).__musicPlayer) {
     song.artist = artistName(song.artist);
     liked = isLiked(song.id);
     ui.likeBtn.classList.toggle('liked', liked);
-    const playUrl = `/api/${currentSource}/play?id=${encodeURIComponent(String(song.id))}`;
+    const playUrl = `/api/${srcName()}/play?id=${encodeURIComponent(String(song.id))}`;
     audio.pause();
     renderQueue();
     ui.nameSm!.textContent = song.name;
@@ -676,7 +677,7 @@ if (!(window as any).__musicPlayer) {
     const container = document.getElementById('m-home');
     if (!container) return Promise.resolve();
     container.innerHTML = skeletonRow() + skeletonRow() + skeletonRow();
-    return fetchWithTimeout(`/api/${currentSource}/home`, {}, 20000)
+    return fetchWithTimeout(`/api/${srcName()}/home`, {}, 20000)
       .then(async res => {
         if (!res.ok) throw new Error('Failed');
         const data = await res.json();
@@ -1036,7 +1037,7 @@ if (!(window as any).__musicPlayer) {
     };
 
     if (fetchParams && typeof fetchParams === 'string') {
-      fetchWithTimeout('/api/deezer/section-items?' + fetchParams)
+      fetchWithTimeout('/api/media/section-items?' + fetchParams)
         .then(r => r.json())
         .then(items => {
           doRender(items);
@@ -1759,7 +1760,7 @@ if (!(window as any).__musicPlayer) {
       .slice(0, 50)
       .join(',');
     const history = playedIds.slice(0, -1).join(',');
-    let url = `/api/deezer/suggestions?trackId=${tid}&limit=${need}`;
+    let url = `/api/media/suggestions?trackId=${tid}&limit=${need}`;
     if (history) url += '&playedIds=' + history;
     if (exclude) url += '&exclude=' + exclude;
     fetchWithTimeout(url, { signal: suggestionAbort.signal })
@@ -1796,7 +1797,7 @@ if (!(window as any).__musicPlayer) {
     const exclude = [...new Set([...queue.map(s => s.id), ...lastPlayed.map(s => s.id), tid])]
       .slice(0, 50)
       .join(',');
-    fetchWithTimeout(`/api/deezer/suggestions?trackId=${tid}&limit=1&exclude=${exclude}`, {
+    fetchWithTimeout(`/api/media/suggestions?trackId=${tid}&limit=1&exclude=${exclude}`, {
       signal: suggestionAbort.signal,
     })
       .then(r => r.json())
@@ -2050,7 +2051,7 @@ if (!(window as any).__musicPlayer) {
     setLyricsMessage('Loading lyrics...');
     try {
       const res = await fetchWithTimeout(
-        `/api/lyrics?title=${encodeURIComponent(name)}&artist=${encodeURIComponent(artist)}`,
+        `/api/media/lyrics?title=${encodeURIComponent(name)}&artist=${encodeURIComponent(artist)}`,
       );
       if (!res.ok) {
         if (lrcSong === key) setLyricsMessage('Lyrics unavailable for this track.');

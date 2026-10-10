@@ -5,7 +5,7 @@
   "description": "",
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --env-file .env",
-    "build": "tsx server/plugins/syncGames.ts && astro telemetry disable && astro build && tsx server/plugins/publicRename.ts && tsx server/plugins/obfuscate.ts",
+    "build": "tsx server/plugins/routes.ts",
     "format": "prettier --write .",
     "start": "tsx --env-file=.env index.ts"
   },
@@ -31,9 +31,11 @@
     "localforage": "^1.10.0",
     "lucide": "^1.27.0",
     "mrrowisp": "^3.1.6",
+    "opentype.js": "^2.0.0",
     "prettier-plugin-astro": "^0.14.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.3",
+    "wawoff2": "^2.0.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

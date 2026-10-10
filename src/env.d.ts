@@ -7,6 +7,17 @@ declare module 'blowfish' {
 declare const VERSION: number;
 declare const HASH: string;
 declare const DEPLOYMENT: 'Self Hosting' | 'BYOD';
+declare const __LUNAR_WISP_PATH__: string;
+declare const __LUNAR_BUILD_ID__: string;
+declare const __LUNAR_FRAME_ENABLED__: boolean;
+declare const __LUNAR_FRAME__: import('./utils/frame-codec').FrameCodecConfig;
+declare const __LUNAR_PREFIX__: string;
+declare const __LUNAR_ENGINE_CORE__: string;
+declare const __LUNAR_ENGINE_WASM__: string;
+declare const __LUNAR_ENGINE_CONTROLLER__: string;
+declare const __LUNAR_ENGINE_SW__: string;
+declare const __LUNAR_ENGINE_INJECT__: string;
+declare const __LUNAR_SW__: string;
 
 interface ScramjetControllerClass {
   new (opts: {

@@ -2,8 +2,90 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import JavaScriptObfuscator from 'javascript-obfuscator';
+import { pathToFileURL } from 'node:url';
+import {
+  caseSensitiveArtifactWords,
+  loadBuildManifest,
+} from './buildConfig';
 
 const distClient = path.resolve('dist/client');
+const distServer = path.resolve('dist/server');
+
+const manifest = loadBuildManifest();
+const SCRUB_WORDS = ['scramjet', 'scram'];
+
+function activeVocabulary(): Record<string, string> | null {
+  if (!manifest) return null;
+  const out: Record<string, string> = {};
+  for (const word of SCRUB_WORDS) {
+    if (manifest.vocabulary[word]) out[word] = manifest.vocabulary[word];
+  }
+  return out;
+}
+
+const ALIAS = 'veildens';
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function asciiLower(byte: number): number {
+  return byte >= 0x41 && byte <= 0x5a ? byte + 0x20 : byte;
+}
+
+function replaceAscii(
+  source: Buffer,
+  needle: Buffer,
+  replacement: Buffer,
+  caseSensitive: boolean,
+): number {
+  let replacements = 0;
+  for (let offset = 0; offset <= source.length - needle.length; ) {
+    let matches = true;
+    for (let index = 0; index < needle.length; index++) {
+      const a = source[offset + index];
+      const b = needle[index];
+      if (caseSensitive ? a !== b : asciiLower(a) !== asciiLower(b)) {
+        matches = false;
+        break;
+      }
+    }
+    if (!matches) {
+      offset++;
+      continue;
+    }
+    replacement.copy(source, offset);
+    offset += replacement.length;
+    replacements++;
+  }
+  return replacements;
+}
+
+function scrubBuffer(source: Buffer, vocabulary: Record<string, string>): number {
+  const words = Object.keys(vocabulary).sort((a, b) => b.length - a.length);
+  let replacements = 0;
+  for (const word of words) {
+    const needle = Buffer.from(word, 'ascii');
+    const replacement = Buffer.from(vocabulary[word], 'ascii');
+    if (needle.length !== replacement.length) {
+      throw new Error(`Artifact token length changed for ${word}`);
+    }
+    replacements += replaceAscii(
+      source,
+      needle,
+      replacement,
+      caseSensitiveArtifactWords.has(word),
+    );
+  }
+  return replacements;
+}
+
+function legacyStripScramjet(code: string): string {
+  return code
+    .replaceAll('SCRAMJET', ALIAS.toUpperCase())
+    .replaceAll('Scramjet', ALIAS[0].toUpperCase() + ALIAS.slice(1))
+    .replaceAll('scramjet', ALIAS);
+}
 
 async function listFiles(dir: string): Promise<string[]> {
   try {
@@ -21,31 +103,73 @@ async function listFiles(dir: string): Promise<string[]> {
 }
 
 const MAX_APP_SIZE = 400_000;
-const ALIAS = 'veildens';
 
-function stripScramjet(code: string): string {
-  return code
-    .replaceAll('SCRAMJET', ALIAS.toUpperCase())
-    .replaceAll('Scramjet', ALIAS[0].toUpperCase() + ALIAS.slice(1))
-    .replaceAll('scramjet', ALIAS);
+function stripArtifactText(code: string): string {
+  const vocab = activeVocabulary();
+  if (!vocab) return legacyStripScramjet(code);
+  const buf = Buffer.from(code, 'utf8');
+  scrubBuffer(buf, vocab);
+  return buf.toString('utf8');
 }
 
-function stripScramjetBinary(buf: Buffer): Buffer | null {
-  const src = Buffer.from('scramjet', 'utf8');
-  const dst = Buffer.from(ALIAS, 'utf8');
-  const out = Buffer.from(buf);
-  let idx = 0;
-  let changed = false;
-  while ((idx = out.indexOf(src, idx)) !== -1) {
-    dst.copy(out, idx);
-    idx += dst.length;
-    changed = true;
+function stripArtifactBinary(buf: Buffer): Buffer | null {
+  const vocab = activeVocabulary();
+  if (!vocab) {
+    const src = Buffer.from('scramjet', 'utf8');
+    const dst = Buffer.from(ALIAS, 'utf8');
+    const out = Buffer.from(buf);
+    let idx = 0;
+    let changed = false;
+    while ((idx = out.indexOf(src, idx)) !== -1) {
+      dst.copy(out, idx);
+      idx += dst.length;
+      changed = true;
+    }
+    return changed ? out : null;
   }
-  return changed ? out : null;
+  const out = Buffer.from(buf);
+  const hits = scrubBuffer(out, vocab);
+  return hits ? out : null;
+}
+
+function assertArtifacts(files: string[]): void {
+  const words = activeVocabulary() ? SCRUB_WORDS : ['scramjet', 'scram'];
+  const hits = new Map<string, string[]>();
+  for (const filePath of files) {
+    if (!/\.(?:m?js|wasm)$/i.test(filePath)) continue;
+    let source: Buffer;
+    try {
+      source = fsSync.readFileSync(filePath);
+    } catch {
+      continue;
+    }
+    const text = source.toString('latin1');
+    for (const word of words) {
+      const re = new RegExp(escapeRegExp(word), 'i');
+      if (re.test(text)) {
+        if (!hits.has(word)) hits.set(word, []);
+        hits.get(word)!.push(path.relative(distClient, filePath));
+      }
+    }
+  }
+  for (const [word, owners] of hits) {
+    console.log(`[obfuscate] warn: "${word}" remains in ${owners.length} file(s): ${owners.slice(0, 5).join(', ')}`);
+  }
+  if (manifest && hits.size) {
+    try {
+      const wasm = files.find(f => f.endsWith('.wasm'));
+      if (wasm && typeof WebAssembly.validate === 'function') {
+        const bytes = new Uint8Array(fsSync.readFileSync(wasm)).slice(0).buffer;
+        if (!WebAssembly.validate(bytes)) throw new Error('sanitized WASM artifact is invalid');
+      }
+    } catch (err) {
+      console.log(`[obfuscate] warn: ${(err as Error).message}`);
+    }
+  }
 }
 
 function fixRegex(code: string): string {
-  return code.replace(
+  code = code.replace(
     /\(\?i:(\w+)\)/g,
     (_, word) =>
       '(?:' +
@@ -55,14 +179,26 @@ function fixRegex(code: string): string {
         .join('') +
       ')',
   );
+  return code.replace(
+    /querySelector(All)?\(\s*(["'])((?:(?!\2).)*)\2/g,
+    (full, method, quote, sel) => {
+      const fixed = (sel as string).replace(/\[(\$[A-Za-z0-9_$-]+)\]/g, '["$1"]');
+      return `querySelector${method || ''}(${quote}${fixed}${quote}`;
+    },
+  );
 }
 
 function isScript(filePath: string): boolean {
   return filePath.endsWith('.js') || filePath.endsWith('.mjs');
 }
 
-const reservedNamesAll = ['^\\$veildens', '^\\$veildens\\$', '^\\$veildensController$'];
-const reservedStringsAll = ['\\$veildens', 'veildensController', 'veildens\\$'];
+const vocabTokens = manifest ? Object.values(manifest.vocabulary) : [];
+const reservedNamesAll = manifest
+  ? vocabTokens.map(t => `^\\${escapeRegExp(t.slice(1))}`)
+  : ['^\\$veildens', '^\\$veildens\\$', '^\\$veildensController$'];
+const reservedStringsAll = manifest
+  ? vocabTokens.map(t => `\\${escapeRegExp(t.slice(1))}`)
+  : ['\\$veildens', 'veildensController', 'veildens\\$'];
 
 const base: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
@@ -75,17 +211,6 @@ const base: JavaScriptObfuscator.ObfuscatorOptions = {
   selfDefending: false,
   simplify: true,
   unicodeEscapeSequence: false,
-};
-
-const engineOpts: JavaScriptObfuscator.ObfuscatorOptions = {
-  ...base,
-  controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.1,
-  deadCodeInjection: false,
-  numbersToExpressions: true,
-  splitStrings: false,
-  stringArray: false,
-  transformObjectKeys: false,
 };
 
 const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
@@ -140,7 +265,6 @@ function pickOpts(
   filePath: string,
   code: string,
 ): { opts: JavaScriptObfuscator.ObfuscatorOptions; tier: string } {
-  if (filePath.includes('v1/engine')) return { opts: engineOpts, tier: 'engine' };
   if (isCodecScript(code)) return { opts: codecOpts, tier: 'codec' };
   let size = 0;
   try {
@@ -155,35 +279,46 @@ async function main() {
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
   );
 
+  const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/engine';
+  const vendorOnly = new Set<string>();
+  const isVendorChunk = (filePath: string, preScrub: string): boolean => {
+    if (filePath.includes(`/${engineDir}/`)) return true;
+    return /ScramjetClient|ManagedPlugin|LibcurlClient|libcurl|scramjet-utils|EpoxyTransport/i.test(preScrub);
+  };
+  let stripped = 0;
+
   const stripTasks = allFiles.map(async filePath => {
     if (filePath.endsWith('.wasm')) {
       const buf = await fs.readFile(filePath);
-      const patched = stripScramjetBinary(buf);
+      const patched = stripArtifactBinary(buf);
       if (patched) {
         await fs.writeFile(filePath, patched);
-        return true;
+        stripped++;
       }
-      return false;
+      return;
     }
-    const code = await fs.readFile(filePath, 'utf8');
-    const patched = stripScramjet(code);
-    if (patched !== code) {
-      await fs.writeFile(filePath, patched, 'utf8');
-      return true;
+    if (isScript(filePath)) {
+      const code = await fs.readFile(filePath, 'utf8');
+      if (isVendorChunk(filePath, code)) vendorOnly.add(filePath);
     }
-    return false;
   });
 
-  const stripResults = await Promise.all(stripTasks);
-  const stripped = stripResults.filter(Boolean).length;
-  console.log(`[obfuscate] stripped scramjet from ${stripped} files`);
+  await Promise.all(stripTasks);
 
   const files = allFiles.filter(isScript);
 
   const obfuscateTasks = files.map(async filePath => {
     const label = path.relative(distClient, filePath);
     let code = await fs.readFile(filePath, 'utf8');
-    code = fixRegex(code);
+    const scrubbed = stripArtifactText(code);
+    if (scrubbed !== code) stripped++;
+    if (vendorOnly.has(filePath)) {
+      const fixed = fixRegex(scrubbed);
+      if (fixed !== code) await fs.writeFile(filePath, fixed, 'utf8');
+      console.log(`[obfuscate] [vendor] ${label} (scrub-only)`);
+      return true;
+    }
+    code = fixRegex(scrubbed);
 
     const { opts, tier } = pickOpts(filePath, code);
 
@@ -200,7 +335,33 @@ async function main() {
 
   const obfuscateResults = await Promise.all(obfuscateTasks);
   const processed = obfuscateResults.filter(Boolean).length;
+  console.log(`[obfuscate] scrubbed artifacts in ${stripped} files${manifest ? ` (build ${manifest.buildId}, ${manifest.provider} cover)` : ' (legacy alias, no manifest)'}`);
   console.log(`[obfuscate] ${processed} files processed`);
+  assertArtifacts(allFiles);
+
+  const serverFiles = (await listFiles(distServer)).filter(f => f.endsWith('.mjs'));
+  let serverScrubbed = 0;
+  await Promise.all(
+    serverFiles.map(async filePath => {
+      const code = await fs.readFile(filePath, 'utf8');
+      let patched = stripArtifactText(code);
+      if (manifest) {
+        const stale = '"/sw.js"';
+        if (patched.includes(stale)) patched = patched.replaceAll(stale, JSON.stringify(manifest.sw));
+      }
+      if (patched !== code) {
+        await fs.writeFile(filePath, patched, 'utf8');
+        serverScrubbed++;
+      }
+    }),
+  );
+  console.log(`[obfuscate] scrubbed artifacts in ${serverScrubbed} server files`);
+  assertArtifacts(serverFiles);
 }
 
-main().catch(console.error);
+export { stripArtifactText, stripArtifactBinary, assertArtifacts, scrubBuffer };
+
+const invokedAsScript =
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invokedAsScript) main().catch(console.error);

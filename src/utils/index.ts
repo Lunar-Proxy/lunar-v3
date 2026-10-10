@@ -1,11 +1,11 @@
 import { tabs } from './tabs/index';
 import configAPI from './config/config';
-import { shadow } from './tabs/state';
+import { host } from './shadow.js';
 
 await configAPI.init();
 tabs.init();
 
-shadow().querySelector('.new-tab')?.addEventListener('click', () => {
+host().querySelector('.new-tab')?.addEventListener('click', () => {
   tabs.newTab();
 });
 
