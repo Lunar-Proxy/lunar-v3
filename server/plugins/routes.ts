@@ -11,7 +11,7 @@ const BACKUP = path.resolve('node_modules/.routes-backup.json');
 const ROUTES = ['new', 'browser', 'gm', 'music', 'calculator', 'ext', 'st'];
 
 const ROUTE_WORDS = [
-  'home', 'start', 'welcome', 'portal', 'browse', 'window', 'stage', 'canvas',
+  'home', 'start', 'welcome', 'portal', 'window', 'stage', 'canvas',
   'dashboard', 'console', 'library', 'collection', 'gallery',
   'inbox', 'drive', 'docs', 'photos', 'notes', 'tasks',
   'files', 'projects', 'teams', 'account', 'profile', 'explore', 'discover',
@@ -20,7 +20,7 @@ const ROUTE_WORDS = [
   'science', 'lessons', 'courses', 'class', 'kit', 'prefs', 'options',
   'config', 'panel', 'lounge', 'harbor', 'garden', 'meadow', 'cove',
   'ridge', 'trail', 'summit', 'bay', 'dune', 'reef', 'grove', 'exhibit',
-  'mural', 'studio',
+  'mural', 'studio', 'policy', 'terms', 'about', 'contact', 'support', 'feedback', 'privacy', 'legal', 'faq', 'status', 'updates', 'changelog', 'roadmap',
 ];
 
 const RESERVED = new Set(['api', 'i', 'index', '404', 'app', 'assets', '_astro', 'chunks']);
