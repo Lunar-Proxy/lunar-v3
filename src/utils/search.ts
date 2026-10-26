@@ -1,5 +1,8 @@
 import configAPI from './config/config';
+import { wrapper } from './backend';
 import { DEFAULT_ENGINE, resolve } from './url';
+import { createScramjetErrorPagePlugin } from './scramjetErrorPage';
+import { createGnMathHtmlMimePlugin } from './tabs/gnMathMime';
 import {
   tabs,
   getTabFrame,
@@ -12,21 +15,15 @@ import {
   replaceIcons,
   tryDecodeURI,
   icons,
-  spinner,
+  waitForFrameController,
 } from './tabs';
-import { host } from './shadow.js';
+import { host } from './shadow';
+import { spinnerTimeout } from './tabs/favicon';
 import { ROUTE_ALIAS, lunarForPath } from './tabs/types';
 
 const protoMap: Record<string, string> = {
-  new: 'lunar://new',
-  ext: 'lunar://ext',
-  gm: 'lunar://gm',
-  music: 'lunar://music',
-  i: 'lunar://i',
-  st: 'lunar://st',
+  g4m: 'lunar://g4m',
 };
-
-const protoPaths: Record<string, string> = {};
 
 type Row = { text: string; url: string; icon: string; value: string; section?: string };
 
@@ -48,6 +45,8 @@ export function resetSuggestionsCache() {
 }
 let clicking = false;
 let suppress = false;
+let previewQuery: string | null = null;
+let previewSelection: [number, number] | null = null;
 let debounce: ReturnType<typeof setTimeout>;
 let abort: AbortController | null = null;
 let seq = 0;
@@ -111,16 +110,47 @@ function paint(input: HTMLInputElement): void {
   });
 }
 
+function preview(input: HTMLInputElement, row: HTMLElement): void {
+  if (previewQuery === null) {
+    previewQuery = input.value;
+    previewSelection = [
+      input.selectionStart ?? input.value.length,
+      input.selectionEnd ?? input.value.length,
+    ];
+  }
+  const value = row.dataset.value;
+  if (!value) return;
+  let suggestion: string;
+  try {
+    suggestion = decodeURIComponent(value);
+  } catch {
+    suggestion = value;
+  }
+  input.value = suggestion;
+  const prefixLength = suggestion.startsWith(previewQuery) ? previewQuery.length : 0;
+  input.setSelectionRange(prefixLength, suggestion.length);
+}
+
+function restorePreview(input: HTMLInputElement): void {
+  if (previewQuery === null) return;
+  input.value = previewQuery;
+  if (previewSelection) input.setSelectionRange(...previewSelection);
+  previewQuery = null;
+  previewSelection = null;
+}
+
 function step(input: HTMLInputElement, delta: number): void {
   const list = items();
   if (!list.length) return;
   const next = (Number(input.dataset.idx ?? '-1') + delta + list.length) % list.length;
   input.dataset.idx = String(next);
+  preview(input, list[next]);
   paint(input);
   list[next].scrollIntoView({ block: 'nearest' });
 }
 
 function hide(input: HTMLInputElement): void {
+  restorePreview(input);
   if (!panel) return;
   panel.style.display = 'none';
   panel.innerHTML = '';
@@ -155,6 +185,8 @@ function show(rows: Row[], input: HTMLInputElement): void {
   }
 
   input.dataset.idx = '-1';
+  previewQuery = null;
+  previewSelection = null;
 
   const [nav, ...rest] = rows;
   const parts: string[] = [row(nav, 0)];
@@ -193,11 +225,13 @@ function show(rows: Row[], input: HTMLInputElement): void {
     const el = (e.target as HTMLElement).closest('.row') as HTMLElement | null;
     if (el) {
       input.dataset.idx = el.dataset.i!;
+      preview(input, el);
       paint(input);
     }
   };
 
   panel.onmouseleave = () => {
+    restorePreview(input);
     input.dataset.idx = '-1';
     paint(input);
   };
@@ -209,6 +243,24 @@ function show(rows: Row[], input: HTMLInputElement): void {
 async function engine(): Promise<string> {
   engineUrl ??= ((await configAPI.get('engine')) as string) || DEFAULT_ENGINE;
   return engineUrl || DEFAULT_ENGINE;
+}
+
+function engineLabel(value: string): string {
+  try {
+    const host = new URL(value).hostname.replace(/^www\./, '').toLowerCase();
+    const known: Record<string, string> = {
+      'search.brave.com': 'Brave',
+      'google.com': 'Google',
+      'bing.com': 'Bing',
+      'duckduckgo.com': 'DuckDuckGo',
+      'startpage.com': 'Startpage',
+      'search.yahoo.com': 'Yahoo',
+      'ecosia.org': 'Ecosia',
+    };
+    return known[host] || host.split('.')[0].replace(/^./, first => first.toUpperCase());
+  } catch {
+    return 'the web';
+  }
 }
 
 async function getSuggestionsEnabled(): Promise<boolean> {
@@ -281,14 +333,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
   if (text.startsWith('lunar://')) {
     for (const [key, protoUrl] of Object.entries(protoMap)) {
       if (protoUrl.startsWith(text)) {
-        const labels: Record<string, string> = {
-          new: 'New Tab',
-          ext: 'Extensions',
-          gm: 'Games',
-          music: 'Music',
-          i: 'AI',
-          st: 'Settings',
-        };
+        const labels: Record<string, string> = { g4m: 'Games' };
         const label = labels[key] || key;
         internal.push({ text: label, url: protoUrl, icon: 'file-code', value: protoUrl });
       }
@@ -361,6 +406,17 @@ function resolveProto(input: string): string | null {
   for (const [key, proto] of Object.entries(protoMap)) {
     if (trimmed === proto || trimmed === `/${key}`) return ROUTE_ALIAS[key] ?? trimmed;
   }
+  for (const route of Object.keys(protoMap)) {
+    if (trimmed === ROUTE_ALIAS[route]) return ROUTE_ALIAS[route];
+  }
+  try {
+    const url = new URL(trimmed);
+    if (url.origin === window.location.origin) {
+      const path = url.pathname.replace(/\/+$/, '') || '/';
+      const match = Object.keys(protoMap).find(route => ROUTE_ALIAS[route] === path);
+      if (match) return ROUTE_ALIAS[match];
+    }
+  } catch {}
   return null;
 }
 
@@ -377,16 +433,14 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   let display: string;
   if (protoResolved) {
     const dk = protoResolved.slice(1);
-    display =
-      lunarForPath(`/${dk}`) ??
-      protoMap[dk] ??
-      protoMap[Object.keys(protoPaths).find(k => protoPaths[k] === dk) as string] ??
-      dk;
+    const routeLabel = lunarForPath(`/${dk}`);
+    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? protoMap[dk] ?? dk);
   } else {
-    display = lunarForPath(url) ?? tryDecodeURI(url) ?? url;
+    const routeLabel = lunarForPath(url);
+    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? tryDecodeURI(url) ?? url);
   }
-  input.value = display;
   hide(input);
+  input.value = display;
   input.blur();
   const wrap = input.parentElement as HTMLElement | null;
   if (wrap) renderMask(input, wrap);
@@ -398,12 +452,12 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   if (!frame) return;
 
   if (resolved.startsWith('/')) {
+    spinnerTimeout(id);
     frame.src = resolved;
     setTabUrl(id, resolved);
     icons.delete(id);
-    spinner(id, false);
-    const protoKey = resolved.slice(1);
-    if (protoKey in protoMap) emit(id, protoMap[protoKey]);
+    const proto = lunarForPath(resolved);
+    if (proto) emit(id, proto);
   } else {
     setTabUrl(id, resolved);
     emit(id, resolved);
@@ -442,16 +496,15 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   const protoKey = firstSegment && (lunarForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
   let display: string;
   if (protoKey) {
-    display = protoKey;
+    display = protoKey === ROUTE_ALIAS.new ? '' : protoKey;
   } else if (firstSegment) {
-    const rk = Object.keys(protoPaths).find(k => protoPaths[k] === firstSegment);
-    display = rk ? protoMap[rk] : decoded || protoMap['new'];
-  } else if (!currentUrl || currentUrl === 'about:blank' || currentUrl === '/new') {
-    display = protoMap['new'];
+    display = decoded;
+  } else if (!currentUrl || currentUrl === 'about:blank' || currentUrl === ROUTE_ALIAS.new) {
+    display = '';
   } else if (decoded) {
     display = decoded;
   } else {
-    display = protoMap['new'];
+    display = '';
   }
 
   if (id != null) displayUrls.set(id, currentUrl);
@@ -467,6 +520,8 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
   input.dataset.host = '0';
 
   async function search(q: string): Promise<void> {
+    previewQuery = null;
+    previewSelection = null;
     abort?.abort();
     abort = null;
     clearTimeout(debounce);
@@ -580,6 +635,16 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     await go(resolveProto(raw) ?? (await resolve(raw)), input);
   }
   (window as any).lunarGo = navigate;
+  (window as any).lunarCreateScramjetFrame = async (frameEl: HTMLIFrameElement, url: string) => {
+    const controller = await wrapper.init();
+    if (!controller) throw new Error('Browser runtime unavailable');
+    await waitForFrameController(frameEl);
+    const frame = controller.createFrame(frameEl, {
+      plugins: [await createGnMathHtmlMimePlugin(), await createScramjetErrorPagePlugin()],
+    });
+    frame.go(url);
+    return frame;
+  };
 
   input.addEventListener('click', () => updateMask(input, wrap));
 
@@ -620,7 +685,11 @@ function boot(): void {
   wrap.style.position = 'relative';
   input.style.padding = '0';
   input.style.margin = '0';
-
+  void engine()
+    .then(value => {
+      if (input.isConnected) input.placeholder = `Search with ${engineLabel(value)} or type a URL`;
+    })
+    .catch(() => {});
   panel?.remove();
 
   panel = document.createElement('div');
@@ -631,10 +700,10 @@ function boot(): void {
     'left:0',
     'right:0',
     'top:100%',
-    'margin-top:6px',
+    'margin-top:0',
     'background:var(--color-bg-overlay)',
     'border:1px solid var(--color-bg-hover)',
-    'border-radius:12px',
+    'border-radius:0 0 12px 12px',
     'box-shadow:0 12px 32px rgba(0,0,0,0.45)',
     'z-index:100',
     'max-height:none',

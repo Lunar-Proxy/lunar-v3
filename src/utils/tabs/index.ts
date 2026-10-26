@@ -15,6 +15,6 @@ export {
   replaceIcons,
   icons,
 } from './state';
-export { host } from '../shadow.js';
-export { getTabFrame, currentUrl, visit } from './navigation';
+export { host } from '../shadow';
+export { getTabFrame, currentUrl, visit, waitForFrameController } from './navigation';
 export { spinner } from './favicon';

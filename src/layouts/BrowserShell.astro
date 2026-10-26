@@ -1,0 +1,28 @@
+---
+import Sidebar from './sidebar.astro';
+import Bar from './bar.astro';
+import FavoritesBar from './FavoritesBar.astro';
+---
+
+<div class="flex h-full">
+  <Sidebar />
+  <main class="flex min-w-0 flex-1 flex-col">
+    <div class="bg-bg-overlay flex h-11" style="align-items: center; overflow: visible;">
+      <div
+        id="tabs"
+        class="tabs scrollbar-hide flex flex-1 items-center overflow-x-auto pl-2 select-none"
+        style="position: relative; z-index: 1;"
+      >
+        <button
+          type="button"
+          class="new-tab text-text-subtle hover:bg-bg-hover hover:text-text-default ml-2 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-transparent transition-[background,color] duration-150"
+        >
+          <span data-lucide="plus" class="h-4 w-4" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <Bar />
+    <FavoritesBar />
+    <div data-view class="tab-view flex min-h-0 w-full flex-1 flex-col"></div>
+  </main>
+</div>

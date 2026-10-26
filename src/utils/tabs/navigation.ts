@@ -6,6 +6,7 @@ import {
   decodeUrl,
   urls,
   framePlugins,
+  ensureWatcher,
   scramFrames,
   frames,
 } from './state';
@@ -44,6 +45,52 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement) {
   );
 }
 
+export async function waitForFrameController(frame: HTMLIFrameElement): Promise<void> {
+  try {
+    let serviceWorker = frame.contentWindow?.navigator.serviceWorker;
+    if (!serviceWorker || serviceWorker.controller) return;
+
+    const frameUrl = new URL(frame.src || 'about:blank', window.location.href);
+    const proxyPrefix = wrapper.getConfig().prefix;
+    const alreadyProxied =
+      frameUrl.origin === window.location.origin && frameUrl.pathname.startsWith(proxyPrefix);
+    if (!alreadyProxied) {
+      await new Promise<void>(resolve => {
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(timeout);
+          resolve();
+        };
+        const timeout = window.setTimeout(finish, 2_000);
+        frame.addEventListener('load', finish, { once: true });
+        try {
+          if (frameUrl.protocol === 'about:') frame.src = '/new';
+          else frame.contentWindow?.location.reload();
+        } catch {
+          frame.src = frame.src || '/new';
+        }
+      });
+      serviceWorker = frame.contentWindow?.navigator.serviceWorker;
+      if (serviceWorker?.controller) return;
+    }
+
+    if (!serviceWorker) return;
+    await new Promise<void>(resolve => {
+      const timeout = window.setTimeout(resolve, 2_000);
+      serviceWorker!.addEventListener(
+        'controllerchange',
+        () => {
+          window.clearTimeout(timeout);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+  } catch {}
+}
+
 export function currentUrl(): string | null {
   const id = currentId();
   if (id == null) return null;
@@ -80,6 +127,8 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
   if (early.startsWith('http')) void fetchIcon(id, early);
 
   await wrapper.init();
+  await waitForFrameController(frameEl);
+  ensureWatcher(id);
   const controller = wrapper.instance;
   if (!controller) return;
 

@@ -1,0 +1,60 @@
+.lunar-sidebar-tooltip {
+  position: fixed;
+  z-index: 99999;
+  padding: 6px 10px;
+  border: 1px solid var(--color-bg-hover);
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  color: var(--color-text-default);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+}
+
+[data-sidebar] {
+  position: relative;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+[data-sidebar]:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-default) !important;
+}
+
+[data-sidebar][data-active="true"]:hover {
+  background: transparent;
+}
+
+#sidebar [data-sidebar]:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+[data-sidebar][data-active="true"] {
+  color: var(--color-iris) !important;
+}
+
+#sidebar [data-sidebar][data-active="true"]::before {
+  position: absolute;
+  inset-block: 8px;
+  left: -6px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--color-iris);
+  content: "";
+}
+
+#sidebar [data-sidebar="home"][data-active="true"] {
+  color: var(--color-blue) !important;
+}
+
+#sidebar [data-sidebar="home"][data-active="true"]::before {
+  background: var(--color-blue);
+}

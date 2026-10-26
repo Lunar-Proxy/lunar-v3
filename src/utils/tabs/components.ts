@@ -9,10 +9,8 @@ import {
   tabButtons,
   titles,
   decodeUrl,
-  createWatcher,
   urls,
   watchers,
-  framePlugins,
   setNewTabHandler,
   scramFrames,
   emit,
@@ -21,11 +19,10 @@ import {
   tryDecodeURI,
   getViewContainer,
 } from './state';
-import { host } from '../shadow.js';
+import { host } from '../shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
-import { wrapper } from '../backend';
 import { visit } from './navigation';
-import { spinner, spinnerTimeout, fetchIcon } from './favicon';
+import { spinner, fetchIcon, syncProgress } from './favicon';
 
 function isInternal(url: string | undefined): url is InternalRoute {
   return !!url && (INTERNAL_ROUTES as readonly string[]).includes(url);
@@ -61,15 +58,11 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   if (frame.src && frame.src !== 'about:blank') return;
   const tracked = urls.get(id);
   if (!tracked) return;
-  if (!isInternal(tracked)) {
-    spinnerTimeout(id);
-    try {
-      const displayUrl = decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked;
-      setLabel(id, displayUrl);
-      void fetchIcon(id, displayUrl);
-    } catch {}
+  if (isInternal(tracked)) {
+    frame.src = tracked;
+    return;
   }
-  frame.src = tracked;
+  void visit(id, frame, tracked).catch(() => spinner(id, false));
 }
 
 export function focusTab(bar: HTMLElement, id: number) {
@@ -100,6 +93,7 @@ export function focusTab(bar: HTMLElement, id: number) {
   }
 
   setCurrent(id);
+  syncProgress(id);
   const frame = frames.get(id);
   frame?.style.setProperty('display', 'block');
   if (frame) ensureFrameLoaded(id, frame);
@@ -121,7 +115,7 @@ export function focusTab(bar: HTMLElement, id: number) {
       const display = tryDecodeURI(tracked) ?? tracked;
       emit(id, display);
     } else {
-      emit(id, 'lunar://new');
+      emit(id, '/new');
     }
   }
 }
@@ -132,7 +126,6 @@ export function makeTab(id: number): HTMLButtonElement {
   b.dataset.active = 'false';
   b.dataset.loading = 'false';
   b.style.cssText = `height:36px; padding:0 9px; font-size:14px; min-width:90px; width:156px;`;
-  b.setAttribute('aria-label', 'New Tab');
   b.className =
     'tab-btn group flex items-center gap-1.5 rounded-lg flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
@@ -233,14 +226,15 @@ export function removeTab(bar: HTMLElement, id: number) {
 
 setNewTabHandler(url => {
   const bar = host().querySelector<HTMLElement>('.tabs');
-  if (!bar) return;
+  if (!bar) return null;
   addTab(bar);
   const id = currentId();
   const frame = id != null ? frames.get(id) : null;
-  if (id == null || !frame) return;
+  if (id == null || !frame) return null;
   urls.set(id, url);
   emit(id, url);
   void visit(id, frame, url);
+  return frame.contentWindow;
 });
 
 export function addTab(bar: HTMLElement, url = '/new') {
@@ -254,21 +248,21 @@ export function addTab(bar: HTMLElement, url = '/new') {
 
   const b = makeTab(id);
   b.style.animation = 'tab-pop 160ms ease-out';
+  const addButton = bar.querySelector('.new-tab');
 
   if (bar.querySelector('button[data-id]')) {
     const sep = document.createElement('div');
     sep.className = 'separator';
     sep.style.cssText =
-      'width:1px;height:18px;flex-shrink:0;margin:0 4px;background:transparent;pointer-events:none;transition:opacity 140ms ease;align-self:center;';
-    bar.appendChild(sep);
+      'width:1px;height:18px;flex-shrink:0;margin:0 4px;background:var(--color-bg-hover);pointer-events:none;transition:opacity 140ms ease;align-self:center;';
+    if (addButton) bar.insertBefore(sep, addButton);
+    else bar.appendChild(sep);
   }
-  bar.appendChild(b);
+  if (addButton) bar.insertBefore(b, addButton);
+  else bar.appendChild(b);
   getViewContainer()?.appendChild(frame);
   frames.set(id, frame);
   urls.set(id, url);
-
-  const watcher = createWatcher(id);
-  watchers.set(id, watcher);
 
   const onFrameLoad = () => {
     const tracked = urls.get(id);
@@ -284,7 +278,6 @@ export function addTab(bar: HTMLElement, url = '/new') {
     const display = effectiveUrl
       ? (decodeUrl(effectiveUrl) ?? tryDecodeURI(effectiveUrl) ?? effectiveUrl)
       : null;
-    // The page finished loading, so stop the spinner now; the favicon fills in when it arrives.
     spinner(id, false);
     if (display) {
       void fetchIcon(id, display);
@@ -297,11 +290,4 @@ export function addTab(bar: HTMLElement, url = '/new') {
   watchTitle(id, frame);
   focusTab(bar, id);
   replaceIcons?.(b);
-
-  void wrapper.init().then(async ctrl => {
-    if (!ctrl || scramFrames.has(id)) return;
-    const plugins = await framePlugins(id);
-    if (scramFrames.has(id)) return;
-    scramFrames.set(id, ctrl.createFrame(frame, { plugins }));
-  });
 }

@@ -1,13 +1,13 @@
 <div class="relative">
   <button
+    type="button"
     class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
     data-action="menu"
-    aria-label="Menu"
   >
-    <span class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
-      <span class="block h-[2px] w-[15px] rounded-full bg-current"></span>
-      <span class="block h-[2px] w-[15px] rounded-full bg-current"></span>
-      <span class="block h-[2px] w-[15px] rounded-full bg-current"></span>
+    <span aria-hidden="true" class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
     </span>
   </button>
 
@@ -42,14 +42,15 @@
         <i data-lucide="zoom-in"></i>
         <span>Zoom</span>
         <div class="browser-menu-zoom-ctl">
-          <button type="button" data-browser-menu="zoom-out" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+          <button type="button" data-browser-menu="zoom-out"><i data-lucide="minus"></i></button>
           <strong id="browser-zoom-label">100%</strong>
-          <button type="button" data-browser-menu="zoom-in" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+          <button type="button" data-browser-menu="zoom-in"><i data-lucide="plus"></i></button>
+          <span class="browser-menu-zoom-divider" aria-hidden="true"></span>
+          <button type="button" data-browser-menu="fullscreen" title="Full screen" aria-label="Full screen"
+            ><i data-lucide="maximize"></i></button
+          >
         </div>
       </div>
-      <button class="browser-menu-item" data-browser-menu="fullscreen"
-        ><i data-lucide="maximize"></i><span>Full screen</span></button
-      >
     </div>
 
     <div class="browser-menu-separator"></div>
@@ -59,10 +60,7 @@
         ><i data-lucide="bookmark"></i><span id="browser-bookmark-label">Bookmark this tab</span></button
       >
       <button class="browser-menu-item" data-browser-menu="devtools"
-        ><i data-lucide="terminal"></i><span>Devtools</span></button
-      >
-      <button class="browser-menu-item" data-browser-menu="settings"
-        ><i data-lucide="settings-2"></i><span>Settings</span></button
+        ><i data-lucide="bug"></i><span>DevTools</span></button
       >
     </div>
   </div>
@@ -128,6 +126,13 @@
     display: flex;
     align-items: center;
     gap: 2px;
+  }
+
+  .browser-menu-zoom-divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: var(--color-bg-hover);
   }
 
   .browser-menu-zoom button {

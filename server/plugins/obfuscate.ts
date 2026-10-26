@@ -3,10 +3,8 @@ import fsSync from 'fs';
 import path from 'path';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { pathToFileURL } from 'node:url';
-import {
-  caseSensitiveArtifactWords,
-  loadBuildManifest,
-} from './buildConfig';
+import { caseSensitiveArtifactWords, loadBuildManifest } from './buildConfig';
+import { normalizeScramjetMarkers } from './scramjetMarkers';
 
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
@@ -40,7 +38,7 @@ function replaceAscii(
   caseSensitive: boolean,
 ): number {
   let replacements = 0;
-  for (let offset = 0; offset <= source.length - needle.length; ) {
+  for (let offset = 0; offset <= source.length - needle.length;) {
     let matches = true;
     for (let index = 0; index < needle.length; index++) {
       const a = source[offset + index];
@@ -70,12 +68,7 @@ function scrubBuffer(source: Buffer, vocabulary: Record<string, string>): number
     if (needle.length !== replacement.length) {
       throw new Error(`Artifact token length changed for ${word}`);
     }
-    replacements += replaceAscii(
-      source,
-      needle,
-      replacement,
-      caseSensitiveArtifactWords.has(word),
-    );
+    replacements += replaceAscii(source, needle, replacement, caseSensitiveArtifactWords.has(word));
   }
   return replacements;
 }
@@ -153,7 +146,9 @@ function assertArtifacts(files: string[]): void {
     }
   }
   for (const [word, owners] of hits) {
-    console.log(`[obfuscate] warn: "${word}" remains in ${owners.length} file(s): ${owners.slice(0, 5).join(', ')}`);
+    console.log(
+      `[obfuscate] warn: "${word}" remains in ${owners.length} file(s): ${owners.slice(0, 5).join(', ')}`,
+    );
   }
   if (manifest && hits.size) {
     try {
@@ -168,7 +163,7 @@ function assertArtifacts(files: string[]): void {
   }
 }
 
-function fixRegex(code: string): string {
+export function fixRegex(code: string): string {
   code = code.replace(
     /\(\?i:(\w+)\)/g,
     (_, word) =>
@@ -181,8 +176,11 @@ function fixRegex(code: string): string {
   );
   return code.replace(
     /querySelector(All)?\(\s*(["'])((?:(?!\2).)*)\2/g,
-    (full, method, quote, sel) => {
-      const fixed = (sel as string).replace(/\[(\$[A-Za-z0-9_$-]+)\]/g, '["$1"]');
+    (_full, method, quote, sel) => {
+      const fixed = (sel as string).replace(
+        /\[(?:\\+)?(\$[A-Za-z0-9_$-]+)\]/g,
+        (_attribute, name: string) => `[${name.replace(/\$/g, '\\\\$')}]`,
+      );
       return `querySelector${method || ''}(${quote}${fixed}${quote}`;
     },
   );
@@ -202,6 +200,7 @@ const reservedStringsAll = manifest
 
 const base: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
+  disableConsoleOutput: true,
   reservedNames: reservedNamesAll,
   reservedStrings: reservedStringsAll,
   debugProtection: false,
@@ -279,12 +278,6 @@ async function main() {
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
   );
 
-  const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/engine';
-  const vendorOnly = new Set<string>();
-  const isVendorChunk = (filePath: string, preScrub: string): boolean => {
-    if (filePath.includes(`/${engineDir}/`)) return true;
-    return /ScramjetClient|ManagedPlugin|LibcurlClient|libcurl|scramjet-utils|EpoxyTransport/i.test(preScrub);
-  };
   let stripped = 0;
 
   const stripTasks = allFiles.map(async filePath => {
@@ -297,10 +290,6 @@ async function main() {
       }
       return;
     }
-    if (isScript(filePath)) {
-      const code = await fs.readFile(filePath, 'utf8');
-      if (isVendorChunk(filePath, code)) vendorOnly.add(filePath);
-    }
   });
 
   await Promise.all(stripTasks);
@@ -309,22 +298,27 @@ async function main() {
 
   const obfuscateTasks = files.map(async filePath => {
     const label = path.relative(distClient, filePath);
+    const relativePath = label.split(path.sep).join('/');
+    const engineDir = manifest?.engineDir.replace(/^\//, '').replace(/\/$/, '');
+    const isEngineScript = !!engineDir && relativePath.startsWith(`${engineDir}/`);
     let code = await fs.readFile(filePath, 'utf8');
+    if (isEngineScript) code = normalizeScramjetMarkers(code);
     const scrubbed = stripArtifactText(code);
     if (scrubbed !== code) stripped++;
-    if (vendorOnly.has(filePath)) {
-      const fixed = fixRegex(scrubbed);
-      if (fixed !== code) await fs.writeFile(filePath, fixed, 'utf8');
-      console.log(`[obfuscate] [vendor] ${label} (scrub-only)`);
-      return true;
-    }
     code = fixRegex(scrubbed);
 
     const { opts, tier } = pickOpts(filePath, code);
 
     try {
       const result = JavaScriptObfuscator.obfuscate(code, opts);
-      await fs.writeFile(filePath, result.getObfuscatedCode(), 'utf8');
+      const output = result.getObfuscatedCode();
+      // Engine scripts can be injected again after failed or concurrent startup.
+      // Scope generated lexical bindings so reinjection cannot redeclare them.
+      await fs.writeFile(
+        filePath,
+        isEngineScript ? `(function(){${output}\n}).call(globalThis);` : output,
+        'utf8',
+      );
       console.log(`[obfuscate] [${tier}] ${label}`);
       return true;
     } catch (err) {
@@ -335,7 +329,9 @@ async function main() {
 
   const obfuscateResults = await Promise.all(obfuscateTasks);
   const processed = obfuscateResults.filter(Boolean).length;
-  console.log(`[obfuscate] scrubbed artifacts in ${stripped} files${manifest ? ` (build ${manifest.buildId}, ${manifest.provider} cover)` : ' (legacy alias, no manifest)'}`);
+  console.log(
+    `[obfuscate] scrubbed artifacts in ${stripped} files${manifest ? ` (build ${manifest.buildId}, ${manifest.provider} cover)` : ' (legacy alias, no manifest)'}`,
+  );
   console.log(`[obfuscate] ${processed} files processed`);
   assertArtifacts(allFiles);
 
@@ -347,7 +343,8 @@ async function main() {
       let patched = stripArtifactText(code);
       if (manifest) {
         const stale = '"/sw.js"';
-        if (patched.includes(stale)) patched = patched.replaceAll(stale, JSON.stringify(manifest.sw));
+        if (patched.includes(stale))
+          patched = patched.replaceAll(stale, JSON.stringify(manifest.sw));
       }
       if (patched !== code) {
         await fs.writeFile(filePath, patched, 'utf8');
@@ -361,7 +358,5 @@ async function main() {
 
 export { stripArtifactText, stripArtifactBinary, assertArtifacts, scrubBuffer };
 
-const invokedAsScript =
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedAsScript = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invokedAsScript) main().catch(console.error);

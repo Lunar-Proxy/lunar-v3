@@ -1,10 +1,7 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
-import Bar from '../layouts/bar.astro';
-import FavoritesBar from '../layouts/FavoritesBar.astro';
-import Sidebar from '../layouts/sidebar.astro';
-import { engineController, engineCore } from '../utils/build.js';
+import BrowserShell from '../layouts/BrowserShell.astro';
 ---
 
 <!doctype html>
@@ -12,35 +9,10 @@ import { engineController, engineCore } from '../utils/build.js';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script is:inline src={engineCore()} defer></script>
-    <script is:inline src={engineController()} defer></script>
     <script src="../utils/index"></script>
   </head>
   <body class="bg-bg-default text-text-default h-full font-sans text-[13px]">
-    <div class="flex h-full">
-      <Sidebar />
-      <main class="flex min-w-0 flex-1 flex-col">
-        <div class="bg-bg-overlay flex h-11" style="align-items: center; overflow: visible;">
-          <div class="w-1.5 flex-shrink-0"></div>
-          <div
-            id="tabs"
-            class="tabs scrollbar-hide flex flex-1 items-center overflow-x-auto px-1 select-none"
-            style="position: relative; z-index: 1;"
-          >
-          </div>
-          <button
-            class="new-tab text-text-subtle hover:bg-bg-hover hover:text-text-default flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-transparent transition-[background,color] duration-150"
-            aria-label="New tab"
-          >
-            <span data-lucide="plus" class="h-4 w-4" aria-hidden="true"></span>
-          </button>
-          <div class="w-3 flex-shrink-0"></div>
-        </div>
-        <Bar />
-        <FavoritesBar />
-        <div data-view class="tab-view flex min-h-0 w-full flex-1 flex-col"></div>
-      </main>
-    </div>
+    <BrowserShell />
     <Icons />
     <script src="../utils/sidebar"></script>
   </body>

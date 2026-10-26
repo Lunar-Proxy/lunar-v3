@@ -1,26 +1,236 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execSync } from 'node:child_process';
-import { resolveBuildSeed } from './buildConfig';
+import { spawn, type ChildProcess } from 'node:child_process';
 
 const SRC = path.resolve('src');
 const PAGES = path.join(SRC, 'pages');
 const BACKUP = path.resolve('node_modules/.routes-backup.json');
+let activeChild: ChildProcess | null = null;
+let interrupted = false;
+let interruptExitCode = 130;
 
-const ROUTES = ['new', 'browser', 'gm', 'music', 'calculator', 'ext', 'st'];
+const ROUTES = ['new', 'browser', 'games', 'chii', 'launcher'];
+
 
 const ROUTE_WORDS = [
-  'home', 'start', 'welcome', 'portal', 'window', 'stage', 'canvas',
-  'dashboard', 'console', 'library', 'collection', 'gallery',
-  'inbox', 'drive', 'docs', 'photos', 'notes', 'tasks',
-  'files', 'projects', 'teams', 'account', 'profile', 'explore', 'discover',
-  'search', 'read', 'learn', 'news', 'weather', 'maps',
-  'calendar', 'tools', 'math', 'desk', 'slate', 'login', 'signup', 'help', 'art',
-  'science', 'lessons', 'courses', 'class', 'kit', 'prefs', 'options',
-  'config', 'panel', 'lounge', 'harbor', 'garden', 'meadow', 'cove',
-  'ridge', 'trail', 'summit', 'bay', 'dune', 'reef', 'grove', 'exhibit',
-  'mural', 'studio', 'policy', 'terms', 'about', 'contact', 'support', 'feedback', 'privacy', 'legal', 'faq', 'status', 'updates', 'changelog', 'roadmap',
+  'home',
+  'index',
+  'start',
+  'welcome',
+  'main',
+  'about',
+  'info',
+  'overview',
+  'explore',
+  'discover',
+  'browse',
+  'directory',
+  'portal',
+  'hub',
+  'features',
+  'feature',
+  'products',
+  'product',
+  'services',
+  'solutions',
+  'platform',
+  'tools',
+  'resources',
+  'templates',
+  'examples',
+  'demo',
+  'preview',
+  'showcase',
+  'highlights',
+  'benefits',
+  'integrations',
+  'compare',
+  'comparison',
+  'use-cases',
+  'how-it-works',
+  'whats-new',
+  'get-started',
+  'pricing',
+  'plans',
+  'free',
+  'premium',
+  'pro',
+  'plus',
+  'business',
+  'enterprise',
+  'subscriptions',
+  'upgrade',
+  'membership',
+  'offers',
+  'learn',
+  'learning',
+  'guides',
+  'guide',
+  'tutorials',
+  'tutorial',
+  'documentation',
+  'docs',
+  'reference',
+  'knowledge',
+  'articles',
+  'blog',
+  'news',
+  'updates',
+  'announcements',
+  'insights',
+  'research',
+  'education',
+  'academy',
+  'courses',
+  'lessons',
+  'getting-started',
+  'quickstart',
+  'basics',
+  'introduction',
+  'help',
+  'support',
+  'faq',
+  'faqs',
+  'questions',
+  'answers',
+  'help-center',
+  'support-center',
+  'troubleshooting',
+  'common-questions',
+  'contact',
+  'feedback',
+  'status',
+  'uptime',
+  'maintenance',
+  'company',
+  'our-story',
+  'our-team',
+  'team',
+  'mission',
+  'vision',
+  'values',
+  'careers',
+  'jobs',
+  'hiring',
+  'partners',
+  'partnerships',
+  'press',
+  'newsroom',
+  'media-kit',
+  'brand',
+  'branding',
+  'testimonials',
+  'reviews',
+  'customers',
+  'success-stories',
+  'case-studies',
+  'privacy',
+  'privacy-policy',
+  'terms',
+  'terms-of-service',
+  'terms-and-conditions',
+  'legal',
+  'cookies',
+  'cookie-policy',
+  'accessibility',
+  'disclaimer',
+  'copyright',
+  'licenses',
+  'guidelines',
+  'policies',
+  'security',
+  'trust',
+  'compliance',
+  'transparency',
+  'changelog',
+  'roadmap',
+  'releases',
+  'release-notes',
+  'versions',
+  'history',
+  'milestones',
+  'progress',
+  'beta',
+  'early-access',
+  'coming-soon',
+  'planned',
+  'upcoming',
+  'latest',
+  'categories',
+  'topics',
+  'collections',
+  'popular',
+  'featured',
+  'recommended',
+  'trending',
+  'new',
+  'all',
+  'more',
+  'details',
+  'summary',
+  'general',
+  'options',
+  'settings',
+  'preferences',
+  'customize',
+  'appearance',
+  'themes',
+  'layout',
+  'navigation',
+  'sitemap',
+  'archive',
+  'calculator',
+  'converter',
+  'generator',
+  'checker',
+  'validator',
+  'formatter',
+  'playground',
+  'sandbox',
+  'utilities',
+  'toolkit',
+  'lab',
+  'workspace',
+  'dashboard',
+  'why-us',
+  'why-choose-us',
+  'what-we-do',
+  'who-we-are',
+  'our-work',
+  'our-approach',
+  'our-process',
+  'our-history',
+  'our-mission',
+  'our-values',
+  'our-services',
+  'our-solutions',
+  'our-products',
+  'what-is',
+  'how-to',
+  'start-here',
+  'learn-more',
+  'read-more',
+  'see-more',
+  'view-all',
+  'explore-more',
+  'discover-more',
+  'find-out-more',
+  'best-practices',
+  'tips',
+  'tips-and-tricks',
+  'resources-center',
+  'product-updates',
+  'site-updates',
+  'system-status',
+  'service-status',
+  'community-guidelines',
+  'acceptable-use',
+  'acceptable-use-policy',
+  'data-policy',
+  'cookie-settings',
+  'accessibility-statement',
+  'site-map',
 ];
 
 const RESERVED = new Set(['api', 'i', 'index', '404', 'app', 'assets', '_astro', 'chunks']);
@@ -52,92 +262,189 @@ function listSource(): string[] {
   return out;
 }
 
-async function main() {
-  const seed = resolveBuildSeed();
-  const used = new Set<string>();
-  const routeMap = new Map<string, string>();
-  for (const route of ROUTES) {
-    routeMap.set(route, pickAlias(seed, route, used));
-  }
-  console.log(
-    `[routes] ${[...routeMap.entries()].map(([from, to]) => `/${from}→/${to}`).join(' ')}`,
-  );
+type BuildBackup = {
+  snapshot: Array<[string, string]>;
+  renames: Array<[string, string]>;
+};
 
-  const snapshot = new Map<string, string>();
-  const renames: Array<[string, string]> = [];
-  const renameDests = new Set<string>();
-  try {
-    for (const [route, alias] of routeMap) {
-      const file = path.join(PAGES, `${route}.astro`);
-      if (fs.existsSync(file)) {
-        const dest = path.join(PAGES, `${alias}.astro`);
-        snapshot.set(file, fs.readFileSync(file, 'utf8'));
-        fs.renameSync(file, dest);
-        renames.push([file, dest]);
-        renameDests.add(dest);
-      }
-      const dir = path.join(PAGES, route);
-      if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) {
-        const dest = path.join(PAGES, alias);
-        fs.renameSync(dir, dest);
-        renames.push([dir, dest]);
-      }
-    }
+function restoreBackup(): void {
+  if (!fs.existsSync(BACKUP)) return;
+  const backup = JSON.parse(fs.readFileSync(BACKUP, 'utf8')) as BuildBackup;
+  const failures: string[] = [];
 
-    const pattern = new RegExp(
-      `(?<![\\w/.-])/(${[...routeMap.keys()].join('|')})(?![\\w-])`,
-      'g',
-    );
-    for (const file of listSource()) {
-      const code = fs.readFileSync(file, 'utf8');
-      const patched = code.replace(pattern, (_m, route: string) => `/${routeMap.get(route)}`);
-      if (patched !== code) {
-        if (!snapshot.has(file) && !renameDests.has(file)) snapshot.set(file, code);
-        fs.writeFileSync(file, patched);
-      }
-    }
-    fs.writeFileSync(
-      BACKUP,
-      JSON.stringify({ snapshot: [...snapshot.entries()], renames }),
-    );
-
-    const bin = (name: string): string => path.resolve('node_modules/.bin', name);
-    execSync(
-      `${bin('tsx')} server/plugins/syncGames.ts && ${bin('astro')} telemetry disable && ${bin('astro')} build && ${bin('tsx')} server/plugins/publicRename.ts && ${bin('tsx')} server/plugins/fontsub.ts && ${bin('tsx')} server/plugins/obfuscate.ts`,
-      { stdio: 'inherit' },
-    );
-  } finally {
-    for (let i = renames.length - 1; i >= 0; i--) {
-      const [from, to] = renames[i];
-      try {
-        if (fs.existsSync(to)) fs.renameSync(to, from);
-      } catch (err) {
-        console.error(`[routes] restore failed for ${to}: ${(err as Error).message}`);
-      }
-    }
-    let mismatched = 0;
-    for (const [file, content] of snapshot) {
-      try {
-        if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content) {
-          fs.writeFileSync(file, content);
-          mismatched++;
-        }
-      } catch (err) {
-        console.error(`[routes] restore failed for ${file}: ${(err as Error).message}`);
-      }
+  for (let i = backup.renames.length - 1; i >= 0; i--) {
+    const [source, destination] = backup.renames[i];
+    if (!fs.existsSync(destination)) continue;
+    if (fs.existsSync(source)) {
+      failures.push(`cannot restore ${source}: both source and build alias exist`);
+      continue;
     }
     try {
-      fs.rmSync(BACKUP, { force: true });
-    } catch {}
+      fs.mkdirSync(path.dirname(source), { recursive: true });
+      fs.renameSync(destination, source);
+    } catch (error) {
+      failures.push(`cannot restore ${source}: ${(error as Error).message}`);
+    }
+  }
+
+  for (const [file, contents] of backup.snapshot) {
+    try {
+      if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== contents) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, contents);
+      }
+    } catch (error) {
+      failures.push(`cannot restore ${file}: ${(error as Error).message}`);
+    }
+  }
+
+  if (failures.length) {
+    throw new AggregateError(failures, `Build source restore failed; backup retained at ${BACKUP}`);
+  }
+  fs.rmSync(BACKUP, { force: true });
+  console.log('[routes] source restored');
+}
+
+function runStep(command: string, args: string[]): Promise<void> {
+  if (interrupted) return Promise.reject(new Error('Build interrupted'));
+
+  return new Promise((resolve, reject) => {
+    const executable = path.resolve('node_modules/.bin', command);
+    const child = spawn(executable, args, {
+      cwd: process.cwd(),
+      stdio: 'inherit',
+      detached: process.platform !== 'win32',
+    });
+    activeChild = child;
+
+    child.once('error', error => {
+      activeChild = null;
+      reject(error);
+    });
+    child.once('close', (code, signal) => {
+      activeChild = null;
+      if (interrupted) {
+        reject(new Error('Build interrupted'));
+      } else if (code === 0) {
+        resolve();
+      } else {
+        reject(
+          new Error(
+            `${command} ${args.join(' ')} exited ${signal ? `on ${signal}` : `with code ${code}`}`,
+          ),
+        );
+      }
+    });
+  });
+}
+
+async function main() {
+  const handleSignal = (signal: NodeJS.Signals) => {
+    interrupted = true;
+    interruptExitCode = signal === 'SIGTERM' ? 143 : 130;
+    const pid = activeChild?.pid;
+    if (!pid) return;
+    try {
+      if (process.platform === 'win32') activeChild?.kill(signal);
+      else process.kill(-pid, signal);
+    } catch {
+      activeChild?.kill(signal);
+    }
+  };
+  const handleInterrupt = () => handleSignal('SIGINT');
+  const handleTerminate = () => handleSignal('SIGTERM');
+  process.on('SIGINT', handleInterrupt);
+  process.on('SIGTERM', handleTerminate);
+
+  try {
+    if (fs.existsSync(BACKUP)) {
+      console.warn('[routes] recovering source files from an interrupted build');
+      restoreBackup();
+    }
+
+    const seed = process.env.LUNAR_BUILD_SEED || crypto.randomBytes(32).toString('hex');
+    process.env.LUNAR_BUILD_SEED = seed;
+    const used = new Set([
+      ...ROUTES,
+      ...fs.readdirSync(PAGES).map(name => name.replace(/\.astro$/, '')),
+    ]);
+    const routeMap = new Map<string, string>();
+    for (const route of ROUTES) {
+      routeMap.set(route, pickAlias(seed, route, used));
+    }
     console.log(
-      mismatched
-        ? `[routes] source restored (${mismatched} files rewritten)`
-        : '[routes] source restored byte-identical',
+      `[routes] ${[...routeMap.entries()].map(([from, to]) => `/${from}→/${to}`).join(' ')}`,
     );
+
+    const snapshot = new Map(listSource().map(file => [file, fs.readFileSync(file, 'utf8')]));
+    const renames: Array<[string, string]> = [];
+    for (const [route, alias] of routeMap) {
+      const file = path.join(PAGES, `${route}.astro`);
+      const dir = path.join(PAGES, route);
+      const fileDest = path.join(PAGES, `${alias}.astro`);
+      const dirDest = path.join(PAGES, alias);
+      if (fs.existsSync(file) && fs.existsSync(fileDest)) {
+        throw new Error(`Route alias would overwrite ${fileDest}`);
+      }
+      if (fs.existsSync(dir) && fs.existsSync(dirDest)) {
+        throw new Error(`Route alias would overwrite ${dirDest}`);
+      }
+      if (fs.existsSync(file)) renames.push([file, fileDest]);
+      if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) renames.push([dir, dirDest]);
+    }
+
+    const temporaryBackup = `${BACKUP}.${process.pid}.tmp`;
+    fs.mkdirSync(path.dirname(BACKUP), { recursive: true });
+    fs.writeFileSync(temporaryBackup, JSON.stringify({ snapshot: [...snapshot], renames }));
+    fs.renameSync(temporaryBackup, BACKUP);
+
+    try {
+      for (const [source, destination] of renames) {
+        fs.renameSync(source, destination);
+      }
+
+      const pattern = new RegExp(
+        `(?<![\\w/.-])/(${[...routeMap.keys()].join('|')})(?![\\w-])`,
+        'g',
+      );
+      for (const file of listSource()) {
+        const code = fs.readFileSync(file, 'utf8');
+        const patched = code.replace(pattern, (_m, route: string) => `/${routeMap.get(route)}`);
+        if (patched !== code) fs.writeFileSync(file, patched);
+      }
+
+      const steps: Array<[string, string[]]> = [
+        ['tsx', ['server/plugins/syncGames.ts']],
+        ['astro', ['telemetry', 'disable']],
+        ['astro', ['build']],
+        ['tsx', ['server/plugins/publicRename.ts']],
+        ['tsx', ['server/plugins/fontsub.ts']],
+        ['tsx', ['server/plugins/obfuscate.ts']],
+      ];
+      for (const [command, args] of steps) {
+        await runStep(command, args);
+        if (command === 'astro' && args[0] === 'build') {
+          const manifestPath = path.resolve('dist/.lunar-build.json');
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<
+            string,
+            unknown
+          >;
+          manifest.routeAliases = Object.fromEntries(routeMap);
+          fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+        }
+      }
+    } finally {
+      restoreBackup();
+      process.off('SIGINT', handleInterrupt);
+      process.off('SIGTERM', handleTerminate);
+    }
+  } finally {
+    process.off('SIGINT', handleInterrupt);
+    process.off('SIGTERM', handleTerminate);
   }
 }
 
 main().catch(err => {
   console.error('[routes] build failed:', err);
-  process.exit(1);
+  process.exitCode = interrupted ? interruptExitCode : 1;
 });

@@ -1,54 +1,23 @@
 import { tabs } from './tabs/api';
-import { urls, currentId, onUrl } from './tabs/state';
-import { appendHost, host } from './shadow.js';
-import { open as openSettings } from './settings';
+import { currentId, onUrl, urls } from './tabs/state';
+import { appendHost, host } from './shadow';
+import sidebarCss from '../styles/sidebar.css?inline';
+import { ROUTE_ALIAS } from './tabs/types';
 
-const items: Record<string, { url: string; match: (u: string) => boolean }> = {
-  home: { url: '/new', match: u => u === '/new' },
-  games: { url: '/gm', match: u => u === '/gm' },
-  music: { url: '/music', match: u => u === '/music' },
-  settings: { url: '/st', match: u => u === '/st' },
+const items: Record<string, { url: string; descendants?: boolean }> = {
+  home: { url: '/new' },
+  g4m: { url: '/games' },
 };
 
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
 const tooltipEl = document.createElement('span');
-tooltipEl.style.cssText = [
-  'position:fixed',
-  'padding:6px 10px',
-  'border-radius:6px',
-  'background:var(--color-bg-surface)',
-  'color:var(--color-text-default)',
-  'font-size:12px',
-  'font-weight:500',
-  'white-space:nowrap',
-  'pointer-events:none',
-  'opacity:0',
-  'transform:translateY(-50%)',
-  'transition:opacity 0.12s ease',
-  'z-index:99999',
-  'border:1px solid var(--color-bg-hover)',
-  'box-shadow:0 10px 30px rgba(0,0,0,0.35)',
-].join(';');
+tooltipEl.className = 'lunar-sidebar-tooltip';
+tooltipEl.setAttribute('aria-hidden', 'true');
 appendHost(tooltipEl);
 
 const s = document.createElement('style');
-s.textContent = `
-[data-sidebar] {
-  transition: color 0.12s, background-color 0.12s;
-}
-[data-sidebar]:hover {
-  color: var(--color-text-default) !important;
-  background: var(--color-bg-hover);
-}
-[data-sidebar][data-active="true"] {
-  color: var(--color-text-default) !important;
-  background: var(--color-bg-active);
-}
-#sidebar [data-sidebar="home"] {
-  color: var(--color-blue) !important;
-}
-`;
+s.textContent = sidebarCss;
 appendHost(s);
 
 const root = host();
@@ -83,11 +52,6 @@ if (sidebar) {
     btns.set(key, btn);
 
     btn.addEventListener('click', () => {
-      if (key === 'settings') {
-        openSettings();
-        return;
-      }
-
       const item = items[key];
       if (!item) return;
       tabs.newTab(item.url);
@@ -96,15 +60,39 @@ if (sidebar) {
 
   function updateActive() {
     const id = currentId();
-    const url = id != null ? urls.get(id) : '';
+    const url = id == null ? '' : routePath(urls.get(id) ?? '');
     btns.forEach((btn, key) => {
       const item = items[key];
       if (!item) return;
-      const active = url ? item.match(url) : false;
+      const route = routePath(item.url);
+      const active =
+        !!url && (url === route || (item.descendants === true && url.startsWith(`${route}/`)));
       btn.dataset.active = String(active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
   }
 
   updateActive();
   onUrl(updateActive);
+}
+
+function routePath(raw: string): string {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.origin !== window.location.origin
+    )
+      return '';
+
+    const path =
+      parsed.protocol === 'lunar:' && parsed.hostname
+        ? `${ROUTE_ALIAS[parsed.hostname] ?? `/${parsed.hostname}`}${parsed.pathname}`
+        : parsed.pathname;
+    return path.replace(/\/+$/, '') || '/';
+  } catch {
+    return raw.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+  }
 }

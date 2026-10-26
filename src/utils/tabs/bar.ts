@@ -11,12 +11,11 @@ import {
   emit,
   replaceIcons,
 } from './state';
-import { appendHost, host } from '../shadow.js';
+import { appendHost, host } from '../shadow';
 import { INTERNAL_PROTOS } from './types';
 import { spinner } from './favicon';
 import { currentUrl, visit } from './navigation';
 import configAPI from '../config/config';
-import { open as openSettings } from '../settings';
 import { initBrowserMenu } from '../browserMenu';
 
 const back = host().querySelector('[data-nav="back"]');
@@ -40,8 +39,13 @@ function normalizeHistoryUrl(url: string) {
 
 function navAction(id: number, fn: () => void) {
   spinner(id, true);
-  fn();
-  setTimeout(() => spinner(id, false), 8000);
+  try {
+    fn();
+  } catch {
+    spinner(id, false);
+    return;
+  }
+  setTimeout(() => spinner(id, false), 12_000);
 }
 
 function canGoBack(id: number) {
@@ -67,10 +71,12 @@ function syncNavButtons() {
   if (id == null) {
     setNavEnabled(back, false);
     setNavEnabled(forward, false);
+    setNavEnabled(reload, false);
     return;
   }
   setNavEnabled(back, canGoBack(id));
   setNavEnabled(forward, canGoForward(id));
+  setNavEnabled(reload, frames.has(id));
 }
 
 function syncActiveControls() {
@@ -85,14 +91,23 @@ function recordTabHistory(id: number, url: string) {
   const normalizedUrl = normalizeHistoryUrl(url);
 
   if (pending) {
-    if (normalizeHistoryUrl(pending.targetUrl) !== normalizedUrl) return;
-    if (pending.direction === -1) {
-      if (index > 0) tabHistoryIndex.set(id, index - 1);
-    } else if (history.length && index < history.length - 1) {
-      tabHistoryIndex.set(id, index + 1);
+    if (normalizeHistoryUrl(pending.targetUrl) === normalizedUrl) {
+      if (pending.direction === -1) {
+        if (index > 0) tabHistoryIndex.set(id, index - 1);
+      } else if (history.length && index < history.length - 1) {
+        tabHistoryIndex.set(id, index + 1);
+      }
+      pendingHistoryMove.delete(id);
+      return;
     }
     pendingHistoryMove.delete(id);
-    return;
+    const redirectedIndex = history.findIndex(
+      entry => normalizeHistoryUrl(entry) === normalizedUrl,
+    );
+    if (redirectedIndex >= 0) {
+      tabHistoryIndex.set(id, redirectedIndex);
+      return;
+    }
   }
 
   if (index >= 0 && normalizeHistoryUrl(history[index]) === normalizedUrl) return;
@@ -114,6 +129,7 @@ function moveHistory(direction: -1 | 1) {
   const nextIndex = index + direction;
   const targetUrl = history[nextIndex];
   if (!targetUrl) return;
+  const previousUrl = urls.get(id);
 
   const iframe = frames.get(id);
   if (!iframe) return;
@@ -129,15 +145,9 @@ function moveHistory(direction: -1 | 1) {
       return;
     }
 
-    const frameObj = scramFrames.get(id);
-    if (frameObj) {
-      if (direction === -1) frameObj.back();
-      else frameObj.forward();
-      return;
-    }
-
     void visit(id, iframe, targetUrl).catch(() => {
       pendingHistoryMove.delete(id);
+      if (previousUrl) urls.set(id, previousUrl);
       syncNavButtons();
     });
   });
@@ -150,9 +160,10 @@ function moveHistory(direction: -1 | 1) {
       normalizeHistoryUrl(pending.targetUrl) === normalizeHistoryUrl(targetUrl)
     ) {
       pendingHistoryMove.delete(id);
+      if (previousUrl) urls.set(id, previousUrl);
       syncNavButtons();
     }
-  }, 1500);
+  }, 12_000);
 }
 
 back?.addEventListener('click', () => {
@@ -167,27 +178,26 @@ reload?.addEventListener('click', () => {
   const id = currentId();
   if (id == null) return;
   const scramFrame = scramFrames.get(id);
-  if (scramFrame) {
+  if (typeof scramFrame?.reload === 'function') {
     navAction(id, () => scramFrame.reload());
   } else {
     const iframe = frames.get(id);
-    if (iframe) {
-      navAction(id, () => {
-        try {
-          iframe.contentWindow?.location.reload();
-        } catch {}
-      });
-    }
+    if (!iframe) return;
+    const url = iframe.src && iframe.src !== 'about:blank' ? iframe.src : urls.get(id);
+    if (!url) return;
+    navAction(id, () => {
+      iframe.src = url;
+    });
   }
 });
 
 const bookmarkBtn = host().querySelector('[data-bookmark]') as HTMLElement | null;
 
-initBrowserMenu({ back, forward, reload, bookmarkBtn, openSettings });
+initBrowserMenu({ back, forward, reload, bookmarkBtn });
 
 const bmStyle = document.createElement('style');
 bmStyle.textContent =
-  '[data-bookmark].bm-filled { color: var(--color-iris) } [data-bookmark].bm-filled svg path { fill: var(--color-iris); stroke: var(--color-iris); }';
+  '[data-bookmark].bm-filled { color: var(--color-blue) } [data-bookmark].bm-filled svg path { fill: var(--color-blue); stroke: var(--color-blue); }';
 appendHost(bmStyle);
 
 function urlsMatch(a: string, b: string): boolean {
@@ -297,11 +307,11 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
 });
 
 const favoritesBar = host().querySelector('#favorites-bar') as HTMLElement | null;
+const favoritesRow = host().querySelector('#favorites-bar-row') as HTMLElement | null;
 
 type Favorite = { title: string; url: string; icon: string };
 
-// Built-in shortcuts live in the sidebar, so they never show as favorites.
-const HIDDEN_FAVORITES = new Set(['lunar://gm', 'lunar://music']);
+const HIDDEN_FAVORITES = new Set(['lunar://g4m']);
 
 const readFavorites = async () => (await configAPI.bookmarks.getItem<Favorite[]>('list')) || [];
 
@@ -338,7 +348,7 @@ function makeFavChip(bm: Favorite) {
 
   const del = document.createElement('span');
   del.setAttribute('role', 'button');
-  del.setAttribute('aria-label', 'Remove favorite');
+  del.dataset.removeFavorite = '';
   del.className =
     'text-text-subtle hover:bg-bg-active hover:text-text-default flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full opacity-0 transition-[opacity,background-color,color] duration-100 group-hover:opacity-100';
   del.innerHTML =
@@ -347,7 +357,7 @@ function makeFavChip(bm: Favorite) {
   chip.append(favoriteIcon(bm.icon), label, del);
 
   chip.addEventListener('click', async e => {
-    if (!(e.target as Element).closest('[aria-label="Remove favorite"]')) {
+    if (!(e.target as Element).closest('[data-remove-favorite]')) {
       favoriteGo(bm.url);
       return;
     }
@@ -362,10 +372,11 @@ function makeFavChip(bm: Favorite) {
 }
 
 async function renderFavorites() {
-  if (!favoritesBar) return;
+  if (!favoritesBar || !favoritesRow) return;
   const version = ++favoritesVersion;
   const list = (await readFavorites()).filter(bm => !HIDDEN_FAVORITES.has(bm.url));
   if (version !== favoritesVersion) return;
+  favoritesRow.hidden = list.length === 0;
   favoritesBar.replaceChildren(...list.map(makeFavChip));
   replaceIcons?.(favoritesBar);
   favoritesBar.scrollLeft = 0;

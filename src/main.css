@@ -19,6 +19,34 @@
   --color-rose: #ebbcba;
 }
 
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--color-bg-hover) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: var(--color-iris);
+  color: var(--color-bg-default);
+}
+
+.url-field::selection {
+  background: var(--color-bg-active);
+  color: var(--color-text-default);
+}
+
+.url-field::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 0.68;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;

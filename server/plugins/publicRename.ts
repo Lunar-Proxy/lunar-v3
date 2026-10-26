@@ -41,7 +41,6 @@ async function readPublicFiles(): Promise<Set<string>> {
     const listed = await listFiles(publicDir);
     for (const filePath of listed) {
       const rel = toPosix(path.relative(publicDir, filePath));
-      if (!rel.includes('/')) continue;
       publicFiles.add(rel);
     }
   }
@@ -54,7 +53,7 @@ function shouldSkip(rel: string, publicFiles: Set<string>): boolean {
   if (path.basename(rel).startsWith('txtd-')) return true;
   if (seededSw && rel === seededSw) return true;
   if (rel === 'entry.mjs' || rel === 'entry2.mjs') return true;
-  if (publicFiles.has(rel)) return true;
+  if (publicFiles.has(rel) && !rel.startsWith('a/space/')) return true;
   return false;
 }
 
@@ -69,9 +68,30 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
   const renameMap = new Map<string, string>();
   const usedNames = new Set<string>();
   const chunkPool = [
-    'main', 'vendor', 'runtime', 'client', 'polyfills', 'app', 'common', 'shared',
-    'module', 'core', 'utils', 'store', 'query', 'hooks', 'format', 'index',
-    'entry', 'bundle', 'chunk', 'page', 'layout', 'loader', 'helper', 'lib',
+    'main',
+    'vendor',
+    'runtime',
+    'client',
+    'polyfills',
+    'app',
+    'common',
+    'shared',
+    'module',
+    'core',
+    'utils',
+    'store',
+    'query',
+    'hooks',
+    'format',
+    'index',
+    'entry',
+    'bundle',
+    'chunk',
+    'page',
+    'layout',
+    'loader',
+    'helper',
+    'lib',
   ];
   let poolCursor = 0;
 
@@ -178,6 +198,15 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
         content = content.replaceAll(token, restored);
       }
 
+      const withoutExternalSourceMaps = content.replace(
+        /\/\/[#@]\s*sourceMappingURL=(?!data:)\S+/g,
+        '',
+      );
+      if (withoutExternalSourceMaps !== content) {
+        content = withoutExternalSourceMaps;
+        changed = true;
+      }
+
       if (changed) {
         await fs.writeFile(filePath, content, 'utf8');
       }
@@ -210,6 +239,11 @@ async function writeSeededSw(renameMap: Map<string, string>) {
   const content =
     `importScripts(${JSON.stringify(controllerSw)});\n` +
     `addEventListener('fetch', e => {\n` +
+    `  const requestPath = new URL(e.request.url).pathname;\n` +
+    `  if (requestPath.startsWith(${JSON.stringify(manifest.prefix)}) && requestPath.endsWith('/wasm.wasm.js')) {\n` +
+    `    e.respondWith(fetch(e.request));\n` +
+    `    return;\n` +
+    `  }\n` +
     `  if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e));\n` +
     `});\n` +
     `self.addEventListener('activate', event => {\n` +

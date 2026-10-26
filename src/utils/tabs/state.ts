@@ -2,28 +2,39 @@ let _UrlWatcherPlugin: any = null;
 
 async function getUrlWatcherPlugin() {
   if (!_UrlWatcherPlugin) {
+    await wrapper.init();
     const mod = await import('@mercuryworkshop/scramjet-utils');
     _UrlWatcherPlugin = mod.UrlWatcherPlugin;
   }
   return _UrlWatcherPlugin;
 }
 
-import { host } from '../shadow.js';
+import { host } from '../shadow';
 import { wrapper } from '../backend';
+import { createScramjetErrorPagePlugin } from '../scramjetErrorPage';
+import { createGnMathHtmlMimePlugin } from './gnMathMime';
+import {
+  createLunarWindowOpenHandler,
+  openLinkInLunarTab,
+  scramjetLocationFor,
+} from './linkNavigation';
 
-let newTabHandler: ((url: string) => void) | null = null;
-export const setNewTabHandler = (fn: (url: string) => void) => {
+let newTabHandler: ((url: string) => WindowProxy | null) | null = null;
+export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
   newTabHandler = fn;
 };
 
 export async function framePlugins(id: number): Promise<any[]> {
-  const { EventHandlerPlugin, LinkHandlerPlugin } = await import('@mercuryworkshop/scramjet-utils');
-
+  await wrapper.init();
+  const { CatchEscapedLinksPlugin, EventHandlerPlugin, LinkHandlerPlugin } =
+    await import('@mercuryworkshop/scramjet-utils');
   class PageLinkHandler extends LinkHandlerPlugin {
-    private opener: (url: string) => void;
+    private opener: (url: string) => WindowProxy | null;
 
-    constructor(onNewTab: (url: string) => void) {
-      super(onNewTab);
+    constructor(onNewTab: (url: string) => WindowProxy | null) {
+      super(url => {
+        onNewTab(url);
+      });
       this.opener = onNewTab;
     }
 
@@ -35,27 +46,34 @@ export async function framePlugins(id: number): Promise<any[]> {
           const root = page.window?.document?.documentElement;
           if (!events || !root) return;
 
-          const handle = (e: MouseEvent, middle: boolean) => {
+          const pageWindow = page.window as Window;
+          const nativeOpen = pageWindow.open.bind(pageWindow);
+          const guardedOpen = createLunarWindowOpenHandler(
+            pageWindow.location.href,
+            this.opener,
+            nativeOpen as any,
+          );
+          try {
+            Object.defineProperty(pageWindow, 'open', {
+              configurable: true,
+              writable: true,
+              value: guardedOpen,
+            });
+          } catch {
+            try {
+              (pageWindow as any).open = guardedOpen;
+            } catch {}
+          }
+
+          const handle = (e: MouseEvent, button: 0 | 1) => {
             const a = (e.target as Element | null)?.closest?.(
               'a[href]',
             ) as HTMLAnchorElement | null;
-            if (!a || !/^https?:/i.test(a.href)) return;
-            if (!(middle || a.target === '_blank' || e.ctrlKey || e.metaKey)) return;
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            this.opener(a.href);
+            if (!a || e.button !== button || a.hasAttribute('download')) return;
+            openLinkInLunarTab(e, a.href, this.opener, { button, target: a.target });
           };
-          events.addEventListener(
-            root,
-            'click',
-            (e: MouseEvent) => e.button === 0 && handle(e, false),
-          );
-          events.addEventListener(
-            root,
-            'auxclick',
-            (e: MouseEvent) => e.button === 1 && handle(e, true),
-          );
+          events.addEventListener(root, 'click', (e: MouseEvent) => handle(e, 0));
+          events.addEventListener(root, 'auxclick', (e: MouseEvent) => handle(e, 1));
         },
         { after: ['event-handler'] },
       );
@@ -65,12 +83,20 @@ export async function framePlugins(id: number): Promise<any[]> {
   const plugins: any[] = [];
   const watcher = watchers.get(id);
   if (watcher) plugins.push(watcher);
-  plugins.push(new EventHandlerPlugin(), new PageLinkHandler(url => newTabHandler?.(url)));
+  plugins.push(
+    new EventHandlerPlugin(),
+    await createGnMathHtmlMimePlugin(),
+    new PageLinkHandler(url => newTabHandler?.(url) ?? null),
+    new CatchEscapedLinksPlugin(url => {
+      const { prefix, codec } = wrapper.getConfig();
+      return scramjetLocationFor(url, window.location.origin, prefix, value => codec.encode(value));
+    }),
+    await createScramjetErrorPagePlugin(),
+  );
   return plugins;
 }
 
 type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
-
 
 export const getShadowRoot = (): ShadowRoot | null => {
   const root = host();
@@ -124,9 +150,6 @@ export const emit = (id: number, url: string) => {
   refreshCbs.forEach(cb => cb(id, url));
 };
 
-// Some sites call history.pushState/replaceState(…, undefined) or similar. The proxy then
-// reports the literal string "undefined" resolved against the page (e.g. duckduckgo.com/undefined).
-// That isn't a real navigation, so keep the URL we already have.
 function isBogusNavigation(url: unknown): boolean {
   if (typeof url !== 'string' || !url) return true;
   try {
@@ -140,49 +163,48 @@ function isBogusNavigation(url: unknown): boolean {
 export function createWatcher(id: number): any {
   let plugin: any = null;
 
-  getUrlWatcherPlugin().then(Base => {
-    // Scramjet turns history.pushState/replaceState(state, title, undefined) into the URL
-    // "undefined" (e.g. duckduckgo.com/undefined). Pass the page's current URL instead so the
-    // call keeps the history entry where it is.
-    class Watcher extends Base {
-      constructor(onUrl: (url: string) => void) {
-        super(onUrl);
+  getUrlWatcherPlugin()
+    .then(Base => {
+      class Watcher extends Base {
+        constructor(onUrl: (url: string) => void) {
+          super(onUrl);
+        }
+
+        install(ctx: any) {
+          super.install(ctx);
+          this.tap(ctx.hooks.init.post, (page: any) => {
+            const proto = page.window.History?.prototype;
+            if (!proto) return;
+            for (const method of ['pushState', 'replaceState'] as const) {
+              const native = proto[method];
+              proto[method] = function (
+                this: History,
+                state: unknown,
+                title: string,
+                url?: string | URL | null,
+              ) {
+                return native.call(
+                  this,
+                  state,
+                  title,
+                  url === undefined ? page.client.url.href : url,
+                );
+              };
+            }
+          });
+        }
       }
 
-      install(ctx: any) {
-        super.install(ctx);
-        this.tap(ctx.hooks.init.post, (page: any) => {
-          const proto = page.window.History?.prototype;
-          if (!proto) return;
-          for (const method of ['pushState', 'replaceState'] as const) {
-            const native = proto[method];
-            proto[method] = function (
-              this: History,
-              state: unknown,
-              title: string,
-              url?: string | URL | null,
-            ) {
-              return native.call(
-                this,
-                state,
-                title,
-                url === undefined ? page.client.url.href : url,
-              );
-            };
-          }
-        });
-      }
-    }
-
-    plugin = new Watcher((url: string) => {
-      if (isBogusNavigation(url)) return;
-      urls.set(id, url);
-      const display = tryDecodeURI(url) ?? url;
-      if (display && !display.startsWith('about:')) {
-        emit(id, display);
-      }
-    });
-  });
+      plugin = new Watcher((url: string) => {
+        if (isBogusNavigation(url)) return;
+        urls.set(id, url);
+        const display = tryDecodeURI(url) ?? url;
+        if (display && !display.startsWith('about:')) {
+          emit(id, display);
+        }
+      });
+    })
+    .catch(() => {});
 
   return new Proxy(
     {},
@@ -193,6 +215,10 @@ export function createWatcher(id: number): any {
       },
     },
   );
+}
+
+export function ensureWatcher(id: number): void {
+  if (!watchers.has(id)) watchers.set(id, createWatcher(id));
 }
 
 export async function transport() {

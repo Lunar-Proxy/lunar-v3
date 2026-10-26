@@ -7,6 +7,7 @@
     "dev": "astro dev --host 0.0.0.0 --env-file .env",
     "build": "tsx server/plugins/routes.ts",
     "format": "prettier --write .",
+    "test": "node --import tsx --test tests/*.test.ts",
     "start": "tsx --env-file=.env index.ts"
   },
   "engines": {
@@ -24,9 +25,8 @@
     "@mercuryworkshop/scramjet-controller": "^0.0.14",
     "@mercuryworkshop/scramjet-utils": "^0.0.3",
     "@playform/compress": "^0.2.3",
-    "blowfish": "^1.0.1",
     "chalk": "^6.0.0",
-    "des.js": "^1.1.0",
+    "chii": "^1.15.5",
     "fastify": "^5.10.0",
     "localforage": "^1.10.0",
     "lucide": "^1.27.0",
@@ -35,11 +35,13 @@
     "prettier-plugin-astro": "^0.14.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "sharp": "^0.35.3",
-    "wawoff2": "^2.0.1"
+    "wawoff2": "^2.0.1",
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.1.2",
+    "@types/ws": "^8.18.2",
     "astro": "^7.1.4",
     "javascript-obfuscator": "^5.5.0",
     "playwright": "1.62.1",

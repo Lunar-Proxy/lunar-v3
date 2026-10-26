@@ -4,16 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const identifierAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const valueAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 const derive = (seed: string, label: string, length: number): number[] => {
   const output: number[] = [];
   for (let block = 0; output.length < length; block++) {
-    output.push(
-      ...createHmac('sha256', seed)
-        .update(`scramjet:${label}:${block}`)
-        .digest(),
-    );
+    output.push(...createHmac('sha256', seed).update(`scramjet:${label}:${block}`).digest());
   }
   return output.slice(0, length);
 };
@@ -21,7 +16,12 @@ const derive = (seed: string, label: string, length: number): number[] => {
 const pick = (seed: string, label: string, minimum: number, maximum: number): number =>
   minimum + (derive(seed, label, 1)[0] % (maximum - minimum + 1));
 
-const token = (seed: string, label: string, length: number, alphabet = identifierAlphabet): string =>
+const token = (
+  seed: string,
+  label: string,
+  length: number,
+  alphabet = identifierAlphabet,
+): string =>
   derive(seed, label, length)
     .map(byte => alphabet[byte % alphabet.length])
     .join('');
@@ -29,7 +29,12 @@ const token = (seed: string, label: string, length: number, alphabet = identifie
 const containsForbiddenWord = (value: string): boolean =>
   artifactWords.some(word => value.toLowerCase().includes(word));
 
-const safeToken = (seed: string, label: string, length: number, alphabet = identifierAlphabet): string => {
+const safeToken = (
+  seed: string,
+  label: string,
+  length: number,
+  alphabet = identifierAlphabet,
+): string => {
   for (let attempt = 0; attempt < 64; attempt++) {
     const candidate = token(seed, attempt === 0 ? label : `${label}#${attempt}`, length, alphabet);
     if (!containsForbiddenWord(candidate)) return candidate;
@@ -37,8 +42,13 @@ const safeToken = (seed: string, label: string, length: number, alphabet = ident
   throw new Error(`Unable to generate clean token for ${label}`);
 };
 
-const variableToken = (seed: string, label: string, minimum: number, maximum: number, alphabet = identifierAlphabet): string =>
-  safeToken(seed, label, pick(seed, `${label}:length`, minimum, maximum), alphabet);
+const variableToken = (
+  seed: string,
+  label: string,
+  minimum: number,
+  maximum: number,
+  alphabet = identifierAlphabet,
+): string => safeToken(seed, label, pick(seed, `${label}:length`, minimum, maximum), alphabet);
 
 const hexToken = (seed: string, label: string, bytes: number): string =>
   derive(seed, label, bytes)
@@ -173,7 +183,9 @@ export function createBuildConfig(seed: string): LunarBuildConfig {
         metadataOffset: pick(seed, 'network-metadata-offset', 1, headerLength - metadataLength),
         paddingMinimum,
         paddingMaximum: paddingMinimum + pick(seed, 'network-padding-range', 8, 31),
-        paddingPlacement: (['prefix', 'suffix', 'split'] as const)[pick(seed, 'network-padding-placement', 0, 2)],
+        paddingPlacement: (['prefix', 'suffix', 'split'] as const)[
+          pick(seed, 'network-padding-placement', 0, 2)
+        ],
         keyStride: pick(seed, 'network-key-stride', 1, 15),
         nonceStride: pick(seed, 'network-nonce-stride', 1, 7),
       },
@@ -213,12 +225,12 @@ export type LunarBuildManifest = {
   engineDir: string;
   engine: { core: string; wasm: string; controller: string; controllerSw: string; inject: string };
   sw: string;
+  routeAliases?: Record<string, string>;
 };
 
 export const MANIFEST_PATH = path.resolve('dist/.lunar-build.json');
-export const COMPAT_WISP_PATH = '/v1/socket/';
 
-export const FRAME_ENABLED = false;
+export const FRAME_ENABLED = true;
 
 function collisionFreeVocabulary(seed: string): Record<string, string> {
   for (let attempt = 0; attempt < 64; attempt++) {
@@ -235,7 +247,32 @@ export function getBuildManifest(): LunarBuildManifest {
   const config = getBuildConfig();
   const engine = (file: string) => `${config.engineDir}${file}`;
   const usedEngineNames = new Set<string>();
-  const enginePool = ['main', 'runtime', 'client', 'vendor', 'module'];
+  const enginePool = [
+    'main',
+    'vendor',
+    'runtime',
+    'client',
+    'polyfills',
+    'app',
+    'common',
+    'shared',
+    'module',
+    'core',
+    'utils',
+    'store',
+    'query',
+    'hooks',
+    'format',
+    'index',
+    'entry',
+    'bundle',
+    'chunk',
+    'page',
+    'layout',
+    'loader',
+    'helper',
+    'lib',
+  ];
   const engineName = (label: string, ext: string): string => {
     for (let salt = 0; ; salt++) {
       const base =

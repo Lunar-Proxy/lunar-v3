@@ -3,13 +3,17 @@ import path from 'path';
 import { pathToFileURL } from 'node:url';
 import opentypePkg from 'opentype.js';
 import { compress, decompress } from 'wawoff2';
-import { TO_CJK, TO_LATIN, FONT_FAMILY, FONT_FILE } from '../../src/utils/fontmap.js';
+import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../../src/utils/fontmap';
+import { loadBuildManifest } from './buildConfig';
+
+const buildId = loadBuildManifest()?.buildId ?? '';
+const { TO_CJK, TO_LATIN } = createFontMap(buildId);
+const FONT_FILE = fontFileForSeed(buildId);
 
 const distClient = path.resolve('dist/client');
 const UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
-const SOURCE_CSS =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap';
+const SOURCE_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap';
 
 const ot: any = (opentypePkg as any)?.parse ? opentypePkg : (opentypePkg as any)?.default;
 if (!ot?.parse || !ot?.Glyph || !ot?.Font || !ot?.Path) {
@@ -47,11 +51,18 @@ async function main() {
   const css = await (await fetch(SOURCE_CSS, { headers: { 'User-Agent': UA } })).text();
   const m = css.match(/\/\* latin \*\/\s*@font-face \{[^}]*?url\((https:[^)]+)\)/s);
   if (!m) throw new Error('[fontsub] no latin block for Inter 400');
-  const buf = Buffer.from(await (await fetch(m[1], { headers: { 'User-Agent': UA } })).arrayBuffer());
+  const buf = Buffer.from(
+    await (await fetch(m[1], { headers: { 'User-Agent': UA } })).arrayBuffer(),
+  );
   const ttf = Buffer.from(await decompress(new Uint8Array(buf)));
   const base = ot.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.byteLength));
 
-  const notdef = new ot.Glyph({ name: '.notdef', unicode: 0, advanceWidth: 500, path: new ot.Path() });
+  const notdef = new ot.Glyph({
+    name: '.notdef',
+    unicode: 0,
+    advanceWidth: 500,
+    path: new ot.Path(),
+  });
   const box = new ot.Path();
   box.moveTo(50, 0);
   box.lineTo(450, 0);
@@ -121,8 +132,7 @@ async function main() {
   );
 }
 
-const invokedAsScript =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const invokedAsScript = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invokedAsScript) {
   main().catch(err => {
     console.error(err);

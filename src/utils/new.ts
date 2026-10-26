@@ -38,8 +38,6 @@ const iconMap: Record<string, string> = {
     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>',
   sparkles:
     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
-  music:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
 };
 
 function iconHtml(bm: Bookmark): string {
@@ -61,7 +59,7 @@ function render(bookmarks: Bookmark[]) {
       <div class="relative rounded-xl bg-bg-overlay border border-bg-surface flex items-center justify-center text-text-muted hover:border-text-subtle transition-colors duration-150" style="width:56px;height:56px;">
         ${iconHtml(bm)}
       </div>
-      <span style="font-family:'Inter',sans-serif" class="text-[15px] text-text-subtle max-w-[80px] truncate">${bm.title}</span>
+      <span class="max-w-full truncate text-xs text-text-muted group-hover:text-text-default">${bm.title}</span>
     `;
     a.addEventListener('click', e => {
       e.preventDefault();

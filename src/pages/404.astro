@@ -1,6 +1,16 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
+
+// skidded from tadinthepole
+const messages = [
+  "this page doesn't exist :(",
+  "searching for a page that doesn't exist...",
+  'are you in the right place?',
+  'lost?',
+  "this page doesn't exist! D:",
+];
+const message = messages[Math.floor(Math.random() * messages.length)];
 ---
 
 <!doctype html>
@@ -8,64 +18,77 @@ import Icons from '../layouts/lucide.astro';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>404 Page Not Found</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="theme-color" content="#191724" />
+    <title>Not found — Lunar</title>
+    <style>
+      body {
+        min-height: 100%;
+        overflow: auto;
+      }
+      main {
+        display: flex;
+        min-height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 32px 24px;
+        text-align: center;
+      }
+      h1 {
+        color: var(--color-text-default);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1.5;
+      }
+      .code {
+        color: var(--color-text-subtle);
+        font-size: 14px;
+      }
+      .home-link {
+        display: inline-flex;
+        min-height: 36px;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+        padding: 0 14px;
+        border: 1px solid var(--color-bg-hover);
+        border-radius: 7px;
+        background: var(--color-bg-surface);
+        color: var(--color-text-default);
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        transition:
+          background-color 140ms ease,
+          border-color 140ms ease;
+      }
+      .home-link:hover {
+        border-color: var(--color-bg-active);
+        background: var(--color-bg-hover);
+      }
+      .home-link:focus-visible {
+        outline: 2px solid var(--color-iris);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .home-link {
+          transition: none;
+        }
+      }
+    </style>
   </head>
-  <body class="bg-bg-default text-text-default h-full" style="font-family:'Inter',sans-serif;">
-    <div class="relative flex h-full flex-col items-center justify-center px-8">
-      <a
-        href="/"
-        class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none"
-      >
-        Lunar
+  <body class="bg-bg-default text-text-default">
+    <main>
+      <h1>{message} <span class="code">(404)</span></h1>
+      <a id="home-link" href="/" class="home-link">
+        <i data-lucide="home" class="h-4 w-4"></i>Go home
       </a>
-
-      <div class="flex w-full max-w-[460px] flex-col items-center gap-6 text-center">
-        <div
-          class="bg-bg-overlay border-bg-hover text-text-subtle flex h-16 w-16 items-center justify-center rounded-2xl border"
-        >
-          <i data-lucide="moon" class="h-7 w-7"></i>
-        </div>
-
-        <div class="flex flex-col items-center gap-2">
-          <h1 class="text-text-default text-[64px] leading-none font-semibold tracking-tight">404</h1>
-          <p class="text-[17px] font-medium">Page not found</p>
-          <p class="text-text-subtle text-[14px] leading-relaxed">
-            The page you're looking for doesn't exist or may have moved.
-          </p>
-        </div>
-
-        <div class="mt-2 flex items-center gap-2">
-          <button
-            id="back"
-            class="bg-bg-overlay border-bg-hover hover:border-text-subtle text-text-default flex h-10 items-center gap-2 rounded-xl border px-4 text-[14px] font-medium transition-colors duration-150"
-          >
-            <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            Go back
-          </button>
-          <a
-            href="/"
-            class="bg-iris flex h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-medium text-[#191724] transition-opacity duration-150 hover:opacity-90"
-          >
-            <i data-lucide="home" class="h-4 w-4"></i>
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
-
+    </main>
     <Icons />
     <script>
-      document.getElementById('back')?.addEventListener('click', () => {
-        if (history.length > 1) history.back();
-        else window.location.href = '/';
-      });
+      const homeLink = document.getElementById('home-link');
+      if (homeLink && window.parent !== window) homeLink.setAttribute('href', '/new');
     </script>
-    <script src="../utils/fontsub"></script>
   </body>
 </html>

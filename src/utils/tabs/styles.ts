@@ -1,4 +1,4 @@
-import { host, prependHost } from '../shadow.js';
+import { host, prependHost } from '../shadow';
 
 const STYLE_ID = 'lunar-tab-styles';
 
@@ -15,10 +15,39 @@ export function inject() {
 @keyframes tab-spin {
   100% { transform: rotate(360deg); }
 }
+#navigation-progress {
+  position: absolute;
+  z-index: 60;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+#navigation-progress > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-iris);
+  transition: width 160ms linear;
+}
+#navigation-progress[data-state="loading"] {
+  opacity: 1;
+}
+#navigation-progress[data-state="complete"] {
+  opacity: 1;
+}
+#navigation-progress[data-state="complete"] > span {
+  width: 100%;
+}
 #tabs button[data-id] { position: relative; z-index: 0; }
 #tabs button[data-id] { width: 156px; min-width: 90px; height: 36px; flex-shrink: 0; }
 #tabs button[data-id][data-active="true"] { z-index: 1; }
 .tab-btn[data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
+.tab-btn[data-loading="true"] [data-tab-icon] svg { color: var(--color-iris); }
 [data-tab-favicon] { width:16px; height:16px; object-fit:contain; flex-shrink:0; border-radius:2px; display:block; }
 
 .url-bar {
@@ -52,18 +81,19 @@ export function inject() {
 }
 .tab-btn[data-active="true"] {
   background-color: var(--color-bg-surface) !important;
-  border-color: var(--color-bg-active) !important;
+  border-color: transparent !important;
 }
 .tab-btn[data-active="true"]:hover {
   background-color: var(--color-bg-surface) !important;
 }
 .tab-btn[data-active="false"] {
-  background-color: color-mix(in srgb, var(--color-bg-surface) 50%, var(--color-bg-overlay));
-  border-color: var(--color-bg-hover);
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-muted);
 }
 .tab-btn[data-active="false"]:hover {
   background-color: var(--color-bg-hover);
-  border-color: var(--color-bg-active);
+  border-color: transparent;
 }
 .tab-btn {
   line-height: 1;

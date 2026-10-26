@@ -1,4 +1,11 @@
-import { TO_CJK, TO_LATIN, FONT_FAMILY, FONT_FILE } from './fontmap.js';
+import { createFontMap, fontFileForSeed, FONT_FAMILY } from './fontmap';
+
+let buildSeed = '';
+try {
+  if (typeof __LUNAR_BUILD_ID__ === 'string') buildSeed = __LUNAR_BUILD_ID__;
+} catch {}
+const { TO_CJK, TO_LATIN } = createFontMap(buildSeed);
+const FONT_FILE = fontFileForSeed(buildSeed);
 
 const booted = (globalThis as any).__fontsub;
 (globalThis as any).__fontsub = true;
@@ -7,7 +14,23 @@ const FALLBACK_STACK = `'${FONT_FAMILY}','Inter',sans-serif`;
 (globalThis as any).fontsub = { encode, decode, family: FONT_FAMILY };
 const CJK_RE = /[\u3400-\u4DBF\u4E00-\u9FFF]/;
 
-const SKIP = new Set(['script', 'style', 'meta', 'title', 'link', 'noscript', 'code', 'pre', 'svg', 'select', 'option', 'input', 'textarea', 'video', 'audio']);
+const SKIP = new Set([
+  'script',
+  'style',
+  'meta',
+  'title',
+  'link',
+  'noscript',
+  'code',
+  'pre',
+  'svg',
+  'select',
+  'option',
+  'input',
+  'textarea',
+  'video',
+  'audio',
+]);
 
 function visible(el: Element | null): boolean {
   if (!el || el.nodeType !== 1) return false;
@@ -94,10 +117,7 @@ function processAttr(el: Element, attr: string): void {
 let placeholderRoots = new WeakSet<Document | ShadowRoot>();
 function ensurePlaceholderRule(scope?: Document | ShadowRoot | null): void {
   try {
-    const target: any =
-      !scope || scope === document
-        ? document.head
-        : scope;
+    const target: any = !scope || scope === document ? document.head : scope;
     if (!target || placeholderRoots.has(scope ?? document)) return;
     placeholderRoots.add(scope ?? document);
     const style = document.createElement('style');
@@ -252,7 +272,13 @@ function trapDOM(): void {
       Object.defineProperty(Node.prototype, 'textContent', {
         get: textContentDesc.get,
         set(this: Node, value: unknown) {
-          if (live && typeof value === 'string' && this.nodeType === 1 && visible(this as Element) && rootEnabled(this)) {
+          if (
+            live &&
+            typeof value === 'string' &&
+            this.nodeType === 1 &&
+            visible(this as Element) &&
+            rootEnabled(this)
+          ) {
             const next = encode(value);
             textContentDesc.set!.call(this, next);
             dress(this as Element);
@@ -271,7 +297,8 @@ function trapDOM(): void {
         get: innerHTMLDesc.get,
         set(this: Element, value: unknown) {
           innerHTMLDesc.set!.call(this, value as never);
-          if (live && typeof value === 'string' && rootEnabled(this)) setTimeout(() => processTree(this), 0);
+          if (live && typeof value === 'string' && rootEnabled(this))
+            setTimeout(() => processTree(this), 0);
         },
         configurable: true,
       });
@@ -296,7 +323,12 @@ function trapDOM(): void {
   try {
     const origSetAttr = Element.prototype.setAttribute;
     (Element.prototype as any).setAttribute = function (name: string, value: string) {
-      if (live && typeof value === 'string' && (name === 'title' || name === 'placeholder' || name === 'alt') && rootEnabled(this)) {
+      if (
+        live &&
+        typeof value === 'string' &&
+        (name === 'title' || name === 'placeholder' || name === 'alt') &&
+        rootEnabled(this)
+      ) {
         const tag = (this.tagName || '').toLowerCase();
         const isField = tag === 'input' || tag === 'textarea';
         if (!(isField && name === 'title')) {
@@ -305,7 +337,8 @@ function trapDOM(): void {
             value = next;
             if (isField) {
               try {
-                const root = ((this as Element).getRootNode?.() ?? document) as Document | ShadowRoot;
+                const root = ((this as Element).getRootNode?.() ?? document) as
+                  Document | ShadowRoot;
                 ensurePlaceholderRule(root);
               } catch {}
               try {

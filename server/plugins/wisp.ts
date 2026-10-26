@@ -1,11 +1,14 @@
-import { Mrrowisp } from 'mrrowisp/dist/index.js';
+import { Mrrowisp } from 'mrrowisp';
 import type { IncomingMessage } from 'http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { scramjetPath } from '@mercuryworkshop/scramjet/path';
-import { COMPAT_WISP_PATH, loadBuildManifest } from './buildConfig';
+import { getBuildConfig } from './buildConfig';
+import { createFramedWispRouter } from './framedWisp';
 import { routeUpgrade } from '../../src/utils/upgrade-router';
+import { createChiiUpgradeRouter } from './chii';
+import { exposeScramjetController, normalizeScramjetMarkers } from './scramjetMarkers';
 
 const require = createRequire(import.meta.url);
 const controllerPath = path.dirname(require.resolve('@mercuryworkshop/scramjet-controller'));
@@ -14,27 +17,36 @@ const engineFiles: Record<string, string> = {
   '/v1/engine/w.wasm': path.join(scramjetPath, 'scramjet.wasm'),
   '/v1/engine/core.js': path.join(scramjetPath, 'scramjet.js'),
   '/v1/engine/controller.js': path.join(controllerPath, 'controller.api.js'),
+  '/v1/engine/controller.api.js.map': path.join(controllerPath, 'controller.api.js.map'),
   '/v1/engine/controller.sw.js': path.join(controllerPath, 'controller.sw.js'),
   '/v1/engine/controller.inject.js': path.join(controllerPath, 'controller.inject.js'),
 };
 
 const mimeFor = (url: string): string => {
   if (url.endsWith('.wasm')) return 'application/wasm';
+  if (url.endsWith('.map')) return 'application/json';
   if (url.endsWith('.js')) return 'text/javascript';
   return 'application/octet-stream';
 };
 
 export function wispServer(): any {
-  const wisp = new Mrrowisp({ port: 6001 });
-  wisp.start();
+  const transformedEngine = new Map<string, Buffer>();
   const builds = () => {
-    const manifest = loadBuildManifest();
-    const paths = [...(manifest?.wispPaths ?? []), COMPAT_WISP_PATH];
-    return paths.map(path => ({ network: { path } }));
+    return [{ network: { path: getBuildConfig().network.path } }];
   };
   return {
     name: 'vite-wisp-server',
+    apply: 'serve',
     configureServer(server: any) {
+      const wisp = new Mrrowisp({ port: 6001 });
+      const started = wisp.start();
+      const routeFramedWisp = createFramedWispRouter(
+        () => (wisp as any).processPorts?.[0],
+        getBuildConfig().network.frame,
+      );
+      const routeChiiUpgrade = createChiiUpgradeRouter('/chii/');
+      server.httpServer?.once('close', () => wisp.stop());
+
       const handleEngine = (req: any, res: any, next: any) => {
         try {
           const url = String(req.url || '').split('?')[0];
@@ -42,6 +54,27 @@ export function wispServer(): any {
           if (file && fs.existsSync(file)) {
             res.setHeader('Content-Type', mimeFor(url));
             res.setHeader('Cache-Control', 'public, max-age=3600');
+            if (
+              url === '/v1/engine/core.js' ||
+              url === '/v1/engine/controller.js' ||
+              url === '/v1/engine/controller.sw.js'
+            ) {
+              let content = transformedEngine.get(url);
+              if (!content) {
+                let source = fs.readFileSync(file, 'utf8');
+                source = normalizeScramjetMarkers(source);
+                if (url === '/v1/engine/controller.sw.js') {
+                  source = exposeScramjetController(source).replace(
+                    /console\.log\("service worker activated, notifying clients to revive"\),/g,
+                    '',
+                  );
+                }
+                content = Buffer.from(source);
+                transformedEngine.set(url, content);
+              }
+              res.end(content);
+              return;
+            }
             fs.createReadStream(file).pipe(res);
             return;
           }
@@ -54,11 +87,16 @@ export function wispServer(): any {
         server.middlewares.use(handleEngine);
       }
       server.httpServer?.on('upgrade', (req: IncomingMessage, socket: any, head: any) => {
-        routeUpgrade(
-          req.url,
-          builds(),
-          () => wisp.route(req, socket, head),
-          () => {},
+        if (routeChiiUpgrade(req, socket, head)) return;
+        void started.then(
+          () =>
+            routeUpgrade(
+              req.url,
+              builds(),
+              () => routeFramedWisp(req, socket, head),
+              () => {},
+            ),
+          () => socket.destroy(),
         );
       });
     },

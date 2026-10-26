@@ -1,9 +1,4 @@
 declare module '@mercuryworkshop/wisp-js/server';
-declare module 'blowfish' {
-  const c: any;
-  export default c;
-}
-
 declare const VERSION: number;
 declare const HASH: string;
 declare const DEPLOYMENT: 'Self Hosting' | 'BYOD';
@@ -53,8 +48,6 @@ interface ScramjetControllerInstance {
 }
 
 interface ScramjetControllerGlobal {
-  shouldRoute(url: string): boolean;
-  route(url: string): string;
   Controller: ScramjetControllerClass;
 }
 

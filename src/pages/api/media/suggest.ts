@@ -29,10 +29,19 @@ function normalizeSuggestions(data: unknown): string[] {
 }
 
 async function loadSuggestions(q: string): Promise<string[]> {
-  const upstream = await fetch(`https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`);
-  if (!upstream.ok) return [];
-  const data = await upstream.json();
-  return normalizeSuggestions(data);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const upstream = await fetch(
+      `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
+      { signal: controller.signal },
+    );
+    if (!upstream.ok) return [];
+    const data = await upstream.json();
+    return normalizeSuggestions(data);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -40,7 +49,9 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     const body = await request.json();
-    q = String(body?.q || '').trim();
+    q = String(body?.q || '')
+      .trim()
+      .slice(0, 200);
   } catch {
     q = '';
   }

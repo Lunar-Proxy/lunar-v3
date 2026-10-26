@@ -1,0 +1,254 @@
+---
+import '@/main.css';
+import Icons from '../layouts/lucide.astro';
+import { gameSlug } from '../utils/gameCatalog';
+import { getGames } from '../../server/games';
+
+const wanted = Astro.url.searchParams.get('g') || '';
+const game = getGames().find(entry => gameSlug(entry.name) === wanted) ?? null;
+const hasLaunchRequest = Boolean(wanted);
+---
+
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#191724" />
+    <title>Art</title>
+    <style>
+      html,
+      body {
+        min-height: 100%;
+        overflow-y: auto;
+        scrollbar-color: var(--color-bg-hover) transparent;
+        scrollbar-width: thin;
+      }
+
+      body::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      body::-webkit-scrollbar-thumb {
+        border-radius: 3px;
+        background: var(--color-bg-hover);
+      }
+
+      .c-shell {
+        width: min(1100px, 100%);
+        margin: 0 auto;
+        padding: 24px 32px 40px;
+      }
+
+      .c-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 18px;
+        color: var(--color-text-muted);
+        font-size: 13px;
+        text-decoration: none;
+        transition: color 120ms ease;
+      }
+
+      .c-back:hover {
+        color: var(--color-text-default);
+      }
+
+      .c-header {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .c-icon {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 auto;
+        border: 1px solid var(--color-bg-hover);
+        border-radius: 8px;
+        background: var(--color-bg-overlay);
+        object-fit: cover;
+      }
+
+      .c-title {
+        overflow: hidden;
+        margin: 0;
+        color: var(--color-text-default);
+        font-size: 18px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .c-game-frame {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--color-bg-hover);
+        border-radius: 10px;
+        background: var(--color-bg-overlay);
+      }
+
+      .c-embed {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        background: var(--color-bg-overlay);
+      }
+
+      .c-loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: var(--color-bg-overlay);
+        color: var(--color-text-muted);
+        font-size: 13px;
+      }
+
+      .c-loading[hidden] {
+        display: none;
+      }
+
+      .c-loading[data-error='true'] {
+        color: var(--color-love);
+      }
+
+      .c-loading-indicator {
+        width: 15px;
+        height: 15px;
+        border: 2px solid var(--color-bg-hover);
+        border-top-color: var(--color-iris);
+        border-radius: 50%;
+        animation: c-spin 800ms linear infinite;
+      }
+
+      @keyframes c-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .c-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .c-ctrl {
+        display: inline-flex;
+        height: 34px;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 12px;
+        border: 1px solid var(--color-bg-hover);
+        border-radius: 7px;
+        background: var(--color-bg-surface);
+        color: var(--color-text-muted);
+        cursor: pointer;
+        font-size: 12px;
+        text-decoration: none;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+
+      .c-ctrl:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-default);
+      }
+
+      .c-ctrl svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .c-empty {
+        display: grid;
+        min-height: 280px;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        color: var(--color-text-muted);
+        text-align: center;
+      }
+
+      @media (max-width: 600px) {
+        .c-shell {
+          padding: 18px 14px 28px;
+        }
+
+        .c-embed {
+          min-height: 240px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .c-loading-indicator {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-bg-default text-text-default min-h-screen">
+    <main class="c-shell">
+      <a href="/games" class="c-back">
+        <i data-lucide="chevron-left"></i>
+        Games
+      </a>
+
+      {
+        game || hasLaunchRequest ? (
+          <>
+            <header class="c-header">
+              <img data-c-icon src={game?.icon} alt="" class="c-icon" />
+              <h1 data-c-name class="c-title">
+                {game?.name}
+              </h1>
+            </header>
+
+            <div class="c-game-frame">
+              <iframe data-c-embed title="Game" class="c-embed" allowfullscreen />
+              <div data-c-loading class="c-loading">
+                <span class="c-loading-indicator" aria-hidden="true" />
+                <span data-c-loading-text>Loading…</span>
+              </div>
+            </div>
+
+            <div class="c-actions">
+              <button data-c-copy type="button" class="c-ctrl">
+                <i data-lucide="link" />
+                <span data-c-copy-label>Copy Link</span>
+              </button>
+              <button data-c-fullscreen type="button" class="c-ctrl">
+                <i data-lucide="maximize" />
+                Fullscreen
+              </button>
+            </div>
+            {game && <script set:html={`window.__gameData = ${JSON.stringify(game)}`} />}
+          </>
+        ) : (
+          <div class="c-empty">
+            <i data-lucide="gamepad-2" class="text-text-subtle h-8 w-8" />
+            <p>Game not found.</p>
+            <a href="/games" class="c-ctrl">
+              <i data-lucide="chevron-left" />
+              Back to library
+            </a>
+          </div>
+        )
+      }
+    </main>
+
+    <Icons />
+    {(game || hasLaunchRequest) && <script src="../utils/launcher" />}
+    <script src="../utils/fontsub"></script>
+  </body>
+</html>

@@ -1,89 +1,150 @@
-import configAPI from './config/config';
 import { wrapper } from './backend';
+import { createGnMathHtmlMimePlugin } from './tabs/gnMathMime';
+import { gameSlug } from './gameCatalog';
+import { loadImageElement } from './imageCache';
+import { createScramjetErrorPagePlugin } from './scramjetErrorPage';
+import type { Game } from './gameCatalog';
 
-const store = configAPI.games;
-
-type Game = { name: string; url: string; icon: string; desc: string };
-
-const game: Game | null = (window as any).__gameData || null;
-if (game) {
-  const slug = game.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+function validGame(value: unknown): Game | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Partial<Game>;
+  if (typeof candidate.name !== 'string' || typeof candidate.url !== 'string') return null;
   try {
-    const data = JSON.parse(localStorage.getItem('rec') || '{}');
-    data[slug] = Date.now();
-    localStorage.setItem('rec', JSON.stringify(data));
-  } catch {}
+    const url = new URL(candidate.url, window.location.href);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  } catch {
+    return null;
+  }
+  return {
+    name: candidate.name,
+    url: candidate.url,
+    icon: typeof candidate.icon === 'string' ? candidate.icon : '',
+    desc: typeof candidate.desc === 'string' ? candidate.desc : '',
+  };
 }
 
-const embed = document.querySelector('[data-c-embed]') as HTMLIFrameElement | null;
-const btnFullscreen = document.querySelector<HTMLElement>('[data-c-fullscreen]');
-const btnCopy = document.querySelector<HTMLElement>('[data-c-copy]');
-const playedEl = document.querySelector<HTMLElement>('[data-c-time]');
-const visitEl = document.querySelector<HTMLElement>('[data-c-visits]');
+function launchGame(): Game | null {
+  const embedded = validGame((window as any).__gameData);
+  const wanted = new URLSearchParams(window.location.search).get('g') || '';
+  let stored: Game | null = null;
+  try {
+    stored = validGame(JSON.parse(sessionStorage.getItem('lunar:game-launch') || 'null'));
+    sessionStorage.removeItem('lunar:game-launch');
+  } catch {}
 
-if (game) {
-  (async () => {
-    if (embed && game.url) {
-      try {
-        await wrapper.init();
-        const controller = wrapper.instance;
-        if (controller) {
-          const frame = controller.createFrame(embed);
-          frame.go(game.url);
-        } else {
-          embed.src = game.url;
-        }
-      } catch {
-        embed.src = game.url;
-      }
+  if (embedded) return embedded;
+  return stored && wanted && gameSlug(stored.name) === wanted ? stored : null;
+}
+
+const game = launchGame();
+const embed = document.querySelector<HTMLIFrameElement>('[data-c-embed]');
+const loading = document.querySelector<HTMLElement>('[data-c-loading]');
+const loadingText = document.querySelector<HTMLElement>('[data-c-loading-text]');
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Game initialization timed out')), ms);
+    promise.then(
+      value => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function setLoading(message: string, error = false): void {
+  if (loadingText) loadingText.textContent = message;
+  if (loading) loading.dataset.error = String(error);
+  if (loading) loading.hidden = false;
+}
+
+if (game && embed) {
+  let gameNavigationStarted = false;
+  const finishLoading = () => {
+    loading?.setAttribute('hidden', '');
+  };
+  embed.addEventListener('load', () => {
+    if (gameNavigationStarted) finishLoading();
+  });
+  embed.addEventListener('error', () => {
+    if (gameNavigationStarted) setLoading('This game could not be loaded.', true);
+  });
+
+  void (async () => {
+    if (!game.url) {
+      setLoading('This game has no launch address.', true);
+      return;
     }
 
-    let allStats: Record<string, { visits: number; time: number }> = {};
     try {
-      allStats = (await store.getItem('stats')) || {};
-    } catch {}
-    const cur = allStats[game.name] || { visits: 0, time: 0 };
-    cur.visits += 1;
-    allStats[game.name] = cur;
-    const start = Date.now();
-    if (visitEl) visitEl.textContent = String(cur.visits);
+      const parentLauncher = (window.parent as any).lunarCreateScramjetFrame;
+      if (typeof parentLauncher === 'function') {
+        gameNavigationStarted = true;
+        await parentLauncher(embed, game.url);
+        return;
+      }
 
-    const persist = () => {
-      const mins = (Date.now() - start) / 60000;
-      allStats[game.name] = {
-        visits: cur.visits,
-        time: Math.round((cur.time + mins) * 10) / 10,
-      };
-      store.setItem('stats', allStats).catch(() => {});
-    };
-    window.addEventListener('pagehide', persist);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') persist();
-    });
-    setInterval(() => {
-      const mins = (Date.now() - start) / 60000;
-      const t = Math.floor(cur.time + mins);
-      if (playedEl && playedEl.textContent !== t + 'm') playedEl.textContent = t + 'm';
-    }, 10000);
+      const controller = await withTimeout(wrapper.init(), 10_000);
+      if (!controller) throw new Error('Browser runtime unavailable');
+      const frame = controller.createFrame(embed, {
+        plugins: [await createGnMathHtmlMimePlugin(), await createScramjetErrorPagePlugin()],
+      });
+      gameNavigationStarted = true;
+      frame.go(game.url);
+    } catch (error) {
+      gameNavigationStarted = true;
+      const reason = error instanceof Error ? error.message : 'Unknown runtime error';
+      setLoading(`Could not start this game in Lunar: ${reason}`, true);
+    }
   })();
 }
 
-if (btnFullscreen && embed) {
-  btnFullscreen.addEventListener('click', () => {
-    const anyEl = embed as any;
-    if (embed.requestFullscreen) embed.requestFullscreen();
-    else if (anyEl.webkitRequestFullscreen) anyEl.webkitRequestFullscreen();
-    else if (anyEl.msRequestFullscreen) anyEl.msRequestFullscreen();
-  });
+if (!game && loading && new URLSearchParams(window.location.search).has('g')) {
+  setLoading('Game not found.', true);
 }
 
-if (btnCopy && game) {
-  const copyLabel = btnCopy.querySelector('[data-c-copy-label]');
-  btnCopy.addEventListener('click', () => {
-    navigator.clipboard.writeText(game.url).catch(() => {});
-    if (copyLabel) copyLabel.textContent = 'Copied!';
-    setTimeout(() => {
-      if (copyLabel) copyLabel.textContent = 'Copy Link';
-    }, 1500);
-  });
+if (game) {
+  const title = document.querySelector<HTMLElement>('[data-c-name]');
+  const icon = document.querySelector<HTMLImageElement>('[data-c-icon]');
+  if (title) title.textContent = game.name;
+  if (icon && game.icon) loadImageElement(icon, game.icon);
 }
+
+if (game) {
+  const key = gameSlug(game.name);
+  try {
+    const recent = JSON.parse(localStorage.getItem('rec') || '{}') as Record<string, number>;
+    recent[key] = Date.now();
+    localStorage.setItem('rec', JSON.stringify(recent));
+  } catch {}
+}
+
+const fullscreen = document.querySelector<HTMLElement>('[data-c-fullscreen]');
+fullscreen?.addEventListener('click', () => {
+  if (!embed) return;
+  const legacy = embed as HTMLIFrameElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+    msRequestFullscreen?: () => Promise<void> | void;
+  };
+  const request =
+    embed.requestFullscreen ?? legacy.webkitRequestFullscreen ?? legacy.msRequestFullscreen;
+  if (request) void Promise.resolve(request.call(embed)).catch(() => {});
+});
+
+const copyButton = document.querySelector<HTMLElement>('[data-c-copy]');
+copyButton?.addEventListener('click', async () => {
+  if (!game?.url) return;
+  const label = copyButton.querySelector<HTMLElement>('[data-c-copy-label]');
+  try {
+    await navigator.clipboard.writeText(game.url);
+    if (label) label.textContent = 'Copied';
+    window.setTimeout(() => {
+      if (label) label.textContent = 'Copy Link';
+    }, 1500);
+  } catch {}
+});

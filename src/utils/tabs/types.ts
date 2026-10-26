@@ -9,38 +9,24 @@ export type TabId = number;
 
 export type UrlCallback = (id: TabId, url: string) => void;
 
-export type InternalRoute = '/new' | '/ext' | '/gm' | '/music' | '/st';
+export type InternalRoute = '/new' | '/games';
 
 export const INTERNAL_LABELS: Record<InternalRoute, string> = {
   '/new': 'New Tab',
-  '/ext': 'Extensions',
-  '/gm': 'Games',
-  '/music': 'Music',
-  '/st': 'Settings',
+  '/games': 'Games',
 };
 
 export const INTERNAL_PROTOS: Record<InternalRoute, string> = {
-  '/new': 'lunar://new',
-  '/ext': 'lunar://ext',
-  '/gm': 'lunar://gm',
-  '/music': 'lunar://music',
-  '/st': 'lunar://st',
+  '/new': '/new',
+  '/games': 'lunar://g4m',
 };
 
 export const INTERNAL_ROUTES: readonly string[] = Object.keys(INTERNAL_LABELS);
 
-// Real segment → aliased path. Keys stay bare (never match the slash-literal
-// rewrite); values are rewritten at build time, so lookups work identically
-// in dev (identity) and prod (aliases).
 export const ROUTE_ALIAS: Record<string, string> = {
   new: '/new',
-  ext: '/ext',
-  gm: '/gm',
-  music: '/music',
-  i: '/i',
-  st: '/st',
+  g4m: '/games',
   browser: '/browser',
-  calculator: '/calculator',
 };
 
 export function lunarForPath(path: string): string | null {

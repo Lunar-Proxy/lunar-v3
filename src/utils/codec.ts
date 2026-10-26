@@ -1,5 +1,3 @@
-// Arrow-function properties (not method shorthand) so the codec survives being
-// serialized with Function.prototype.toString() when it's injected into frames.
 export const codec = {
   encode: (url: string): string => {
     let result = '';

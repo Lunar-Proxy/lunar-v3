@@ -13,10 +13,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
-import { Mrrowisp } from 'mrrowisp/dist/index.js';
+import { Mrrowisp } from 'mrrowisp';
 import { randomBytes } from 'node:crypto';
-import { COMPAT_WISP_PATH, loadBuildManifest } from './server/plugins/buildConfig';
+import { getBuildConfig, loadBuildManifest } from './server/plugins/buildConfig';
+import { createFramedWispRouter } from './server/plugins/framedWisp';
+import { createChiiUpgradeRouter } from './server/plugins/chii';
 import { routeUpgrade } from './src/utils/upgrade-router';
+import { scramjetPath } from '@mercuryworkshop/scramjet/path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
@@ -95,7 +98,7 @@ const wisp = new Mrrowisp({
   whitelist: { hostnames: [], ports: [] },
 });
 
-wisp.start();
+await wisp.start();
 
 async function ensureBuild() {
   const distExists = fs.existsSync('dist');
@@ -117,6 +120,11 @@ async function ensureBuild() {
 await ensureBuild();
 
 const startupManifest = loadBuildManifest();
+const frameConfig = startupManifest?.frame ?? getBuildConfig().network.frame;
+const routeFramedWisp = createFramedWispRouter(() => (wisp as any).processPorts?.[0], frameConfig);
+const routeChiiUpgrade = createChiiUpgradeRouter(
+  startupManifest?.routeAliases?.chii ? `/${startupManifest.routeAliases.chii}/` : '/chii/',
+);
 
 const app = Fastify({
   ignoreDuplicateSlashes: true,
@@ -125,15 +133,18 @@ const app = Fastify({
     const server = createServer();
     const requestHandler = (req: any, res: any) => handler(req, res);
     const manifest = loadBuildManifest();
-    const builds = [...(manifest?.wispPaths ?? []), COMPAT_WISP_PATH].map(path => ({
+    const paths = manifest?.wispPaths ?? [getBuildConfig().network.path];
+    const builds = paths.map(path => ({
       network: { path },
     }));
-    if (manifest) console.log(`[wisp] realtime path: ${manifest.wispPaths[0]} (${manifest.provider} cover)`);
+    if (manifest)
+      console.log(`[wisp] realtime path: ${manifest.wispPaths[0]} (${manifest.provider} cover)`);
     const upgradeHandler = (req: any, socket: any, head: any) => {
+      if (routeChiiUpgrade(req, socket, head)) return;
       routeUpgrade(
         req.url,
         builds,
-        () => wisp.route(req, socket, head),
+        () => routeFramedWisp(req, socket, head),
         () => socket.destroy(),
       );
     };
@@ -188,7 +199,7 @@ await app.register(fastifyCompress, {
 });
 
 await app.register(fastifyHelmet, {
-  crossOriginEmbedderPolicy: true,
+  crossOriginEmbedderPolicy: { policy: 'credentialless' },
   crossOriginOpenerPolicy: true,
   contentSecurityPolicy: false,
   xPoweredBy: false,
@@ -196,7 +207,18 @@ await app.register(fastifyHelmet, {
 
 await app.register(fastifyMiddie);
 
-app.use((req: any, res: any, next: any) => {
+const virtualWasmScript = `self.WASM = '${fs.readFileSync(path.join(scramjetPath, 'scramjet.wasm')).toString('base64')}';`;
+const buildManifest = loadBuildManifest();
+if (buildManifest?.prefix) {
+  app.get(`${buildManifest.prefix}:controller/:frame/wasm.wasm.js`, (_request, reply) =>
+    reply
+      .type('application/javascript; charset=utf-8')
+      .header('Cache-Control', 'no-store')
+      .send(virtualWasmScript),
+  );
+}
+
+app.use((_req: any, res: any, next: any) => {
   const headers = coverHeaders();
   if (headers) {
     for (const [name, value] of Object.entries(headers)) {
@@ -211,7 +233,7 @@ app.use((req: any, res: any, next: any) => {
 const staticFileOptions: FastifyStaticOptions = {
   decorateReply: true,
   setHeaders(reply: FastifyReply, filePath: string) {
-    if (/\.(html?|astro)$/i.test(filePath)) {
+    if (/\.(?:html?|astro)$/i.test(filePath) || /\.m?js$/i.test(filePath)) {
       reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
     } else {
       const hashed = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i.test(
@@ -241,7 +263,11 @@ app.use(handler);
 
 app.setErrorHandler((err, req, reply) => {
   console.error('[err]', req.url, err);
-  reply.status(500).send({ statusCode: 500, error: 'Internal Server Error', message: err instanceof Error ? err.message : String(err) });
+  reply.status(500).send({
+    statusCode: 500,
+    error: 'Internal Server Error',
+    message: err instanceof Error ? err.message : String(err),
+  });
 });
 
 app.listen({ host: '0.0.0.0', port }, err => {

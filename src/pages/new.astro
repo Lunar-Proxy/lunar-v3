@@ -40,21 +40,10 @@ let Quotes =
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body class="bg-bg-default text-text-default h-full">
     <div class="relative flex h-full flex-col items-center justify-start px-8">
-      <h1
-        style="font-family:'Inter',sans-serif"
-        class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none"
-      >
-        Lunar
-      </h1>
+      <h1 class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none">Lunar</h1>
 
       <div class="flex w-full max-w-[720px] flex-col items-center gap-16 pt-[30vh]">
         <div
@@ -67,13 +56,13 @@ let Quotes =
             spellcheck="false"
             placeholder="Search"
             class="text-text-default placeholder:text-text-subtle h-full w-full border-none bg-transparent text-[17px] outline-none"
-            style="padding-left: 28px; padding-right: 28px; font-family: 'Inter', sans-serif; color: var(--color-text-default); caret-color: var(--color-text-default);"
+            style="padding-left: 28px; padding-right: 28px; color: var(--color-text-default); caret-color: var(--color-text-default);"
           />
         </div>
 
         <div class="flex justify-center gap-9" id="shortcuts"></div>
 
-        <p id="quote" style="font-family:'Inter',sans-serif" class="text-text-subtle text-center text-base select-none">
+        <p id="quote" class="text-text-subtle text-center text-base select-none">
           {Quotes}
         </p>
       </div>
@@ -83,7 +72,6 @@ let Quotes =
           href="https://github.com/lunar-proxy/lunar-v3"
           target="_blank"
           rel="noopener"
-          aria-label="GitHub"
           title="GitHub"
           class="text-text-muted hover:text-text-default flex h-6 w-6 items-center justify-center rounded-md transition-colors duration-150"
         >
@@ -98,7 +86,6 @@ let Quotes =
           href="https://discord.gg/fuPtWjYuf8"
           target="_blank"
           rel="noopener"
-          aria-label="Discord"
           title="Discord"
           class="text-text-muted hover:text-text-default flex h-6 w-6 items-center justify-center rounded-md transition-colors duration-150"
         >
@@ -111,14 +98,13 @@ let Quotes =
         <span class="text-text-subtle text-xs select-none">·</span>
         <button
           id="v-btn"
-          style="font-family:'Inter',sans-serif"
           class="text-text-muted hover:text-text-default cursor-pointer border-none bg-transparent text-xs font-medium tracking-tight transition-colors duration-150 outline-none select-none"
           >{VERSION}</button
         >
         <div
           id="v-panel"
           class="bg-bg-surface border-bg-hover absolute top-full left-0 mt-2 hidden w-[200px] max-w-[calc(100vw-40px)] overflow-hidden rounded-lg border shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
-          style="font-family:'Inter',sans-serif; z-index:100;"
+          style="z-index:100;"
         >
           <div class="px-3 py-3">
             <div class="text-text-muted text-[10px] font-semibold tracking-[0.08em] uppercase">Lunar</div>

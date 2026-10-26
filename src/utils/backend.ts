@@ -1,7 +1,14 @@
 import configAPI from './config/config';
 import { codec } from './codec';
 import { createFrameCodec, installWebSocketCodec } from './frame-codec';
-import { engineCore, engineInject, engineWasm, routePrefix, swScript } from './build';
+import {
+  engineController,
+  engineCore,
+  engineInject,
+  engineWasm,
+  routePrefix,
+  swScript,
+} from './build';
 
 function getController(): ScramjetControllerGlobal {
   return (window as any).$scramjetController as ScramjetControllerGlobal;
@@ -17,6 +24,8 @@ class ScramjetWrapper {
   private transport: any | null = null;
   private transportWisp: string | null = null;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
+  private runtimePromise: Promise<void> | null = null;
+  private serviceWorkerPromise: Promise<ServiceWorker> | null = null;
   private frameInstalled = false;
 
   getConfig(): ScramjetConfig {
@@ -26,13 +35,45 @@ class ScramjetWrapper {
   private ensureFrameCodec(): void {
     if (this.frameInstalled) return;
     try {
-      if (typeof __LUNAR_FRAME_ENABLED__ !== 'boolean' || !__LUNAR_FRAME_ENABLED__) return;
       const endpoint = new URL(__LUNAR_WISP_PATH__, location.origin);
       endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const target = endpoint.href;
       installWebSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
       this.frameInstalled = true;
     } catch {}
+  }
+
+  private async loadRuntimeScript(src: string): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement('script');
+      script.async = false;
+      script.src = src;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        script.remove();
+        reject(new Error(`Failed to load Scramjet runtime: ${src}`));
+      };
+      (document.head ?? document.documentElement).appendChild(script);
+    });
+  }
+
+  private async ensureRuntime(): Promise<void> {
+    if ((window as any).$scramjetController?.Controller) return;
+    if (!this.runtimePromise) {
+      this.runtimePromise = (async () => {
+        if (!(window as any).$scramjet) await this.loadRuntimeScript(engineCore());
+        if (!(window as any).$scramjetController?.Controller) {
+          await this.loadRuntimeScript(engineController());
+        }
+        if (!(window as any).$scramjetController?.Controller) {
+          throw new Error('Scramjet controller did not initialize');
+        }
+      })().catch(error => {
+        this.runtimePromise = null;
+        throw error;
+      });
+    }
+    await this.runtimePromise;
   }
 
   async getTransport(): Promise<any> {
@@ -48,26 +89,41 @@ class ScramjetWrapper {
     return transport;
   }
 
+  async prepareServiceWorker(): Promise<ServiceWorker> {
+    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+    if (!this.serviceWorkerPromise) {
+      this.serviceWorkerPromise = navigator.serviceWorker
+        .register(swScript(), { scope: '/', updateViaCache: 'none' })
+        .then(registration => this.waitForController(registration))
+        .catch(error => {
+          this.serviceWorkerPromise = null;
+          throw error;
+        });
+    }
+    return this.serviceWorkerPromise;
+  }
+
   private async waitForController(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
     if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
 
-    return new Promise<ServiceWorker>(resolve => {
-      navigator.serviceWorker.addEventListener(
-        'controllerchange',
-        () => {
-          if (navigator.serviceWorker.controller) resolve(navigator.serviceWorker.controller);
-        },
-        { once: true },
-      );
-
+    return new Promise<ServiceWorker>((resolve, reject) => {
+      let settled = false;
+      const finish = () => {
+        const controller = navigator.serviceWorker.controller;
+        if (!controller || settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve(controller);
+      };
+      const timeout = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error('Service worker did not take control'));
+      }, 5000);
+      navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
       const active = registration.active ?? registration.installing ?? registration.waiting;
-      if (!active) return;
-
-      active.addEventListener('statechange', function () {
-        if (this.state === 'activated' && navigator.serviceWorker.controller) {
-          resolve(navigator.serviceWorker.controller);
-        }
-      });
+      active?.addEventListener('statechange', finish);
+      finish();
     });
   }
 
@@ -76,10 +132,8 @@ class ScramjetWrapper {
     if (this.initPromise) return this.initPromise;
 
     this.initPromise = (async () => {
-      const registration = await navigator.serviceWorker.register(swScript(), {
-        scope: '/',
-      });
-      const sw = await this.waitForController(registration);
+      await this.ensureRuntime();
+      const sw = await this.prepareServiceWorker();
       const transport = await this.getTransport();
 
       const Controller = getController().Controller;

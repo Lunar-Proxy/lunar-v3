@@ -1,6 +1,6 @@
 import type { Tabs } from './types';
 import { currentId } from './state';
-import { host } from '../shadow.js';
+import { host } from '../shadow';
 import { focusTab, addTab, removeTab } from './components';
 import { enableTabDrag } from './drag';
 

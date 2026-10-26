@@ -2,6 +2,8 @@
   "extends": "./node_modules/astro/tsconfigs/strict",
   "compilerOptions": {
     "module": "esnext",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "paths": {
       "@/*": ["./src/*"]
     }

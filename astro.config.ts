@@ -12,12 +12,15 @@ import { getBuildManifest, lunarBuildManifest } from './server/plugins/buildConf
 import { wispServer } from './server/plugins/wisp';
 import { normalizePath } from 'vite';
 import { findProvider } from './server/index/cloud';
+import {
+  exposeScramjetController,
+  normalizeScramjetMarkers,
+} from './server/plugins/scramjetMarkers';
 
 const require = createRequire(import.meta.url);
 const controllerExternalPath = require.resolve('@mercuryworkshop/scramjet-controller');
 const controllerPath = path.dirname(controllerExternalPath);
 const version = require('./package.json').version;
-
 const buildManifest = getBuildManifest();
 const engineDest = buildManifest.engineDir.replace(/\/$/, '').replace(/^\//, '');
 
@@ -29,7 +32,7 @@ try {
 const deployment = findProvider(0) ? 'Self Hosting' : 'BYOD';
 const viteConfig = {
   server: {
-    allowedHosts: ['indiana-range-concentration-protecting.trycloudflare.com'],
+    allowedHosts: true,
   },
   build: {
     minify: 'terser',
@@ -38,20 +41,8 @@ const viteConfig = {
       compress: {
         drop_debugger: true,
         passes: 2,
-        // strip noisy consoles but keep warn/error so prod errors still surface
-        pure_funcs: [
-          'console.log',
-          'console.info',
-          'console.debug',
-          'console.trace',
-          'console.dir',
-          'console.table',
-          'console.group',
-          'console.groupEnd',
-          'console.groupCollapsed',
-          'console.time',
-          'console.timeEnd',
-        ],
+        drop_console: true,
+        pure_funcs: [],
       },
       mangle: {
         toplevel: true,
@@ -75,8 +66,6 @@ const viteConfig = {
           if (normalizedId.includes('node_modules/@mercuryworkshop/libcurl-transport')) {
             return 'client';
           }
-          // the URL codec is serialized (.toString()) into every proxied page,
-          // so it gets its own chunk with a self-contained obfuscation profile
           if (normalizedId.includes('src/utils/codec')) {
             return 'codec';
           }
@@ -95,6 +84,9 @@ const viteConfig = {
     VERSION: JSON.stringify(version),
     HASH: JSON.stringify(commitHash),
     DEPLOYMENT: JSON.stringify(deployment),
+    __LUNAR_WISP_PATH__: JSON.stringify(buildManifest.wispPaths[0]),
+    __LUNAR_FRAME__: JSON.stringify(buildManifest.frame),
+    __LUNAR_FRAME_ENABLED__: JSON.stringify(buildManifest.frameEnabled),
   },
   plugins: [
     tailwindcss(),
@@ -109,21 +101,25 @@ const viteConfig = {
           src: normalizePath(path.join(scramjetPath, 'scramjet.js')),
           dest: engineDest,
           rename: { name: path.basename(buildManifest.engine.core), stripBase: true },
+          transform: normalizeScramjetMarkers,
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.api.js')),
           dest: engineDest,
           rename: { name: path.basename(buildManifest.engine.controller), stripBase: true },
+          transform: content => exposeScramjetController(normalizeScramjetMarkers(content)),
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.sw.js')),
           dest: engineDest,
           rename: { name: path.basename(buildManifest.engine.controllerSw), stripBase: true },
+          transform: content => exposeScramjetController(normalizeScramjetMarkers(content)),
         },
         {
           src: normalizePath(path.join(controllerPath, 'controller.inject.js')),
           dest: engineDest,
           rename: { name: path.basename(buildManifest.engine.inject), stripBase: true },
+          transform: exposeScramjetController,
         },
       ],
     }),
@@ -143,7 +139,12 @@ export default defineConfig({
   integrations: [
     playformCompress({
       CSS: true,
-      JavaScript: true,
+      JavaScript: {
+        terser: {
+          ecma: 2020,
+          module: true,
+        },
+      },
       JSON: true,
       HTML: {
         'html-minifier-terser': {

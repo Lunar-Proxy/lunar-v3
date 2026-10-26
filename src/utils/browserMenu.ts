@@ -1,13 +1,13 @@
 import { currentId, frames } from './tabs/state';
-import { host } from './shadow.js';
+import { host } from './shadow';
 import { tabs } from './tabs/api';
+import { toggleChiiDevtools } from './chii';
 
 export function initBrowserMenu(options: {
   back: Element | null;
   forward: Element | null;
   reload: Element | null;
   bookmarkBtn: HTMLElement | null;
-  openSettings: () => void;
 }) {
   const menuBtn = host().querySelector('[data-action="menu"]') as HTMLButtonElement | null;
   const browserMenu = host().querySelector('#browser-menu') as HTMLElement | null;
@@ -16,7 +16,6 @@ export function initBrowserMenu(options: {
     '#browser-bookmark-label',
   ) as HTMLElement | null;
   const zoomByTab = new Map<number, number>();
-  const devtoolsOpen = new WeakMap<Window, boolean>();
 
   function sizeMenuIcons() {
     browserMenu?.querySelectorAll('svg').forEach(icon => {
@@ -95,32 +94,15 @@ export function initBrowserMenu(options: {
     } else if (action === 'refresh') {
       options.reload?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     } else if (action === 'fullscreen') {
-      const target = activeFrame() ?? document.documentElement;
+      const root = host();
+      const target = root instanceof ShadowRoot ? root.host : document.documentElement;
       if (document.fullscreenElement) void document.exitFullscreen();
       else void target.requestFullscreen();
     } else if (action === 'bookmark') {
       options.bookmarkBtn?.click();
       setTimeout(updateBookmarkLabel, 0);
     } else if (action === 'devtools') {
-      const targetWindow = activeFrame()?.contentWindow ?? window;
-      const w = targetWindow as any;
-      if (!w.eruda) {
-        const script = targetWindow.document.createElement('script');
-        script.src = 'https://eruda.liriliri.io/eruda.js';
-        script.onload = () => {
-          w.eruda?.init();
-          devtoolsOpen.set(targetWindow, true);
-        };
-        targetWindow.document.head.appendChild(script);
-      } else if (devtoolsOpen.get(targetWindow)) {
-        w.eruda.hide();
-        devtoolsOpen.set(targetWindow, false);
-      } else {
-        w.eruda.show();
-        devtoolsOpen.set(targetWindow, true);
-      }
-    } else if (action === 'settings') {
-      options.openSettings();
+      toggleChiiDevtools(activeFrame());
     }
   }
 
@@ -139,13 +121,20 @@ export function initBrowserMenu(options: {
     f: 'fullscreen',
     d: 'bookmark',
     i: 'devtools',
-    ',': 'settings',
     '=': 'zoom-in',
     '-': 'zoom-out',
   };
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') return hideBrowserMenu();
+    const typingTarget = e.composedPath().some(target => {
+      const element = target as Element;
+      return (
+        typeof element.matches === 'function' &&
+        element.matches('input, textarea, select, [contenteditable="true"]')
+      );
+    });
+    if (typingTarget) return;
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
     const action = SHORTCUTS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!action) return;

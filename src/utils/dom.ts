@@ -49,8 +49,8 @@ import {
   X,
   ZoomIn,
 } from 'lucide';
-import { setShadowHost } from './shadow.js';
-import './fontsub.js';
+import { setShadowHost } from './shadow';
+import './fontsub';
 
 const lucide: Record<string, any> = {
   ArrowLeft,
@@ -119,7 +119,6 @@ const ICON_ATTRS: Record<string, string> = {
   'data-lucide-ready': 'true',
 };
 
-const SKIP_TAGS = new Set(['META', 'LINK', 'TITLE', 'SCRIPT']);
 const icons = new Map<string, SVGSVGElement>();
 let app: HTMLDivElement;
 
@@ -165,14 +164,11 @@ export function replaceIcons(scope: ParentNode = app) {
 }
 
 async function boot() {
-  const response = fetch('/browser', { priority: 'high' } as any).catch(() => null);
-
   const shell = document.body.attachShadow({ mode: 'closed' });
-  const style = document.createElement('style');
   app = document.createElement('div');
   app.style.cssText =
     'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default);';
-  shell.append(style, app);
+  shell.append(app);
   setShadowHost(shell);
   Object.defineProperties(window, {
     replaceIcons: { value: replaceIcons, configurable: true },
@@ -196,38 +192,14 @@ async function boot() {
     }
   }
 
-  const html = await (await response)?.text();
-  if (!html) return;
+  await yieldToMain();
+  const template = document.querySelector<HTMLTemplateElement>('#browser-shell-template');
+  if (!template) throw new Error('Missing browser shell template');
+  app.append(template.content.cloneNode(true));
   await yieldToMain();
 
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  style.textContent = Array.from(doc.head.querySelectorAll('style'), s => s.textContent).join('\n');
-  doc.head
-    .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
-    .forEach(l => addLink(l.href));
-
-  const frag = document.createDocumentFragment();
-  for (const el of doc.body.children) {
-    if (!SKIP_TAGS.has(el.tagName)) frag.appendChild(document.importNode(el, true));
-  }
-  app.replaceChildren(frag);
-  await yieldToMain();
-
-  const loads: Promise<void>[] = [];
-  for (const old of [
-    ...doc.head.querySelectorAll('script'),
-    ...doc.body.querySelectorAll(':scope > script'),
-  ]) {
-    const s = document.createElement('script');
-    for (const { name, value } of old.attributes) s.setAttribute(name, value);
-    s.textContent = old.textContent;
-    if (s.src) {
-      s.async = false;
-      loads.push(new Promise(r => (s.onload = s.onerror = () => r())));
-    }
-    app.appendChild(s);
-  }
-  await Promise.all(loads);
+  await import('./index');
+  await import('./sidebar');
 
   replaceIcons();
 }
