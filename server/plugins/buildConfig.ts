@@ -119,6 +119,8 @@ export const artifactWords = [
   'proxy-transports',
   'bare',
   'proxy',
+  'settransport',
+  'workerconnection',
 ];
 
 export const caseSensitiveArtifactWords = new Set(['proxy']);
@@ -318,6 +320,10 @@ export function getBuildManifest(): LunarBuildManifest {
   return manifest;
 }
 
+export function getVirtualWasmPath(manifest: LunarBuildManifest = getBuildManifest()): string {
+  return `${path.basename(manifest.engine.wasm)}.js`;
+}
+
 export function getBuildDefines(): Record<string, string> {
   const manifest = getBuildManifest();
   return {
@@ -331,6 +337,7 @@ export function getBuildDefines(): Record<string, string> {
     __LUNAR_ENGINE_CONTROLLER__: JSON.stringify(manifest.engine.controller),
     __LUNAR_ENGINE_SW__: JSON.stringify(manifest.engine.controllerSw),
     __LUNAR_ENGINE_INJECT__: JSON.stringify(manifest.engine.inject),
+    __LUNAR_VIRTUAL_WASM__: JSON.stringify(getVirtualWasmPath(manifest)),
     __LUNAR_SW__: JSON.stringify(manifest.sw),
   };
 }

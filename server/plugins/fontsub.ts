@@ -11,9 +11,55 @@ const { TO_CJK, TO_LATIN } = createFontMap(buildId);
 const FONT_FILE = fontFileForSeed(buildId);
 
 const distClient = path.resolve('dist/client');
+const fontCacheDir = path.resolve('node_modules');
+const fontCacheFile = path.join(fontCacheDir, '.lunar-inter-latin.woff2');
+const fontCacheMeta = path.join(fontCacheDir, '.lunar-inter-latin.json');
+const FONT_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
 const UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const SOURCE_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap';
+
+async function fetchSourceFont(): Promise<{ buffer: Buffer; cached: boolean }> {
+  let cachedBuffer: Buffer | null = null;
+  let cacheIsFresh = false;
+
+  try {
+    const [font, meta] = await Promise.all([
+      fs.readFile(fontCacheFile),
+      fs.readFile(fontCacheMeta, 'utf8').then(JSON.parse),
+    ]);
+    if (typeof meta.url === 'string' && Number.isFinite(meta.savedAt)) {
+      cachedBuffer = font;
+      cacheIsFresh = Date.now() - meta.savedAt < FONT_CACHE_TTL;
+      if (cacheIsFresh) return { buffer: font, cached: true };
+    }
+  } catch {}
+
+  try {
+    const cssResponse = await fetch(SOURCE_CSS, { headers: { 'User-Agent': UA } });
+    if (!cssResponse.ok) throw new Error(`Font stylesheet returned HTTP ${cssResponse.status}`);
+    const css = await cssResponse.text();
+    const match = css.match(/\/\* latin \*\/\s*@font-face \{[^}]*?url\((https:[^)]+)\)/s);
+    if (!match) throw new Error('[fontsub] no latin block for Inter 400');
+
+    const fontResponse = await fetch(match[1], { headers: { 'User-Agent': UA } });
+    if (!fontResponse.ok) throw new Error(`Font file returned HTTP ${fontResponse.status}`);
+    const buffer = Buffer.from(await fontResponse.arrayBuffer());
+
+    await fs.mkdir(fontCacheDir, { recursive: true });
+    await Promise.all([
+      fs.writeFile(fontCacheFile, buffer),
+      fs.writeFile(fontCacheMeta, JSON.stringify({ url: match[1], savedAt: Date.now() })),
+    ]);
+    return { buffer, cached: false };
+  } catch (error) {
+    if (cachedBuffer) {
+      console.warn('[fontsub] using cached Inter font after refresh failed');
+      return { buffer: cachedBuffer, cached: true };
+    }
+    throw error;
+  }
+}
 
 const ot: any = (opentypePkg as any)?.parse ? opentypePkg : (opentypePkg as any)?.default;
 if (!ot?.parse || !ot?.Glyph || !ot?.Font || !ot?.Path) {
@@ -48,12 +94,7 @@ function pinTimestamps(ttf: Buffer): Buffer {
 }
 
 async function main() {
-  const css = await (await fetch(SOURCE_CSS, { headers: { 'User-Agent': UA } })).text();
-  const m = css.match(/\/\* latin \*\/\s*@font-face \{[^}]*?url\((https:[^)]+)\)/s);
-  if (!m) throw new Error('[fontsub] no latin block for Inter 400');
-  const buf = Buffer.from(
-    await (await fetch(m[1], { headers: { 'User-Agent': UA } })).arrayBuffer(),
-  );
+  const { buffer: buf, cached } = await fetchSourceFont();
   const ttf = Buffer.from(await decompress(new Uint8Array(buf)));
   const base = ot.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.byteLength));
 
@@ -108,13 +149,9 @@ async function main() {
   } catch {}
 
   const outTtf = pinTimestamps(Buffer.from(font.toArrayBuffer()));
-  const woff2 = Buffer.from(await compress(new Uint8Array(outTtf)));
-  const dest = path.join(distClient, FONT_FILE.replace(/^\//, ''));
-  await fs.mkdir(path.dirname(dest), { recursive: true });
-  await fs.writeFile(dest, woff2);
-
-  const raw = await decompress(new Uint8Array(woff2));
-  const check = ot.parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const check = ot.parse(
+    outTtf.buffer.slice(outTtf.byteOffset, outTtf.byteOffset + outTtf.byteLength),
+  );
   const famName = check.names?.fontFamily?.en ?? check.names?.windows?.fontFamily?.en;
   if (famName !== FONT_FAMILY) throw new Error(`[fontsub] family mismatch: ${famName}`);
   for (const [latin, cjk] of Object.entries(TO_CJK)) {
@@ -127,8 +164,13 @@ async function main() {
   if (Object.keys(TO_CJK).length !== Object.keys(TO_LATIN).length) {
     throw new Error('[fontsub] mapping directions diverge');
   }
+
+  const woff2 = Buffer.from(await compress(new Uint8Array(outTtf)));
+  const dest = path.join(distClient, FONT_FILE.replace(/^\//, ''));
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  await fs.writeFile(dest, woff2);
   console.log(
-    `[fontsub] ${FONT_FILE}: ${Object.keys(TO_CJK).length} glyphs, ${buf.length} → ${woff2.length} src bytes, ${outTtf.length} ttf`,
+    `[fontsub] ${FONT_FILE}: ${Object.keys(TO_CJK).length} glyphs, ${buf.length} → ${woff2.length} bytes${cached ? ' (cached source)' : ''}`,
   );
 }
 

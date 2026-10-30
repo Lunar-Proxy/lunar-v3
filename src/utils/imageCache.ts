@@ -1,8 +1,30 @@
+import { wrapper } from './backend';
+
 const DATABASE = 'lunar-image-cache';
 const STORE = 'images';
 const MAX_STORED_IMAGES = 96;
 const MAX_STORED_BYTES = 512 * 1024;
 const MAX_AGE = 30 * 24 * 60 * 60_000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const IMAGE_TYPES = new Set([
+  'image/avif',
+  'image/bmp',
+  'image/gif',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/x-icon',
+]);
+const IMAGE_TYPES_BY_EXTENSION: Record<string, string> = {
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  gif: 'image/gif',
+  ico: 'image/x-icon',
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
 
 type CacheEntry = { blob: Blob; usedAt: number };
 
@@ -144,16 +166,29 @@ export function getCachedImageBlob(url: string): Promise<Blob> {
       remember(url, stored);
       return stored;
     }
-    const response = await fetch('/api/media/img', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`Image request failed (${response.status})`);
-    const blob = await response.blob();
+    const target = new URL(url);
+    if (target.protocol !== 'https:' || target.username || target.password) {
+      throw new Error('Unsupported image URL');
+    }
+    const transport = await wrapper.getTransport();
+    const upstream = await transport.request(target, 'GET', null, [], AbortSignal.timeout(10_000));
+    if (upstream.status < 200 || upstream.status >= 300) {
+      throw new Error(`Image request failed (${upstream.status})`);
+    }
+
+    const response = new Response(upstream.body, { headers: upstream.headers });
+    const bytes = await response.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_BYTES) {
+      throw new Error('Image response is empty or too large');
+    }
+    const headerType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+    const extensionType =
+      IMAGE_TYPES_BY_EXTENSION[target.pathname.split('.').at(-1)?.toLowerCase() ?? ''];
+    const contentType = headerType && IMAGE_TYPES.has(headerType) ? headerType : extensionType;
+    if (!contentType) throw new Error('Unsupported image response type');
+    const blob = new Blob([bytes], { type: contentType });
     remember(url, blob);
-    if (response.headers.get('X-Lunar-Image-Fallback') !== 'true') await writeImage(url, blob);
+    await writeImage(url, blob);
     return blob;
   })().finally(() => {
     pending.delete(url);

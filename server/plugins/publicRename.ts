@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { loadBuildManifest } from './buildConfig';
+import { getVirtualWasmPath, loadBuildManifest } from './buildConfig';
 
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
@@ -106,7 +106,13 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
       if (shouldSkip(rel, publicFiles)) continue;
       const ext = path.extname(rel);
       const content = await fs.readFile(path.join(dir, rel));
-      const hash = crypto.createHash('sha256').update(content).digest('base64url').slice(0, 12);
+      const contentHash = crypto
+        .createHash('sha256')
+        .update(content)
+        .digest('base64url')
+        .slice(0, 8);
+      const buildHash = manifest?.buildId.slice(0, 8) ?? randomHash(8);
+      const hash = `${contentHash}${buildHash}`;
       let name: string;
       do {
         if (rel.startsWith(`${engineDir}/`)) {
@@ -236,12 +242,30 @@ async function writeSeededSw(renameMap: Map<string, string>) {
     if (oldRel === preRename) controllerSw = `/${newRel}`;
   }
   if (!controllerSw) return;
+  const virtualWasmPath = getVirtualWasmPath(manifest);
+  const preRenameWasm = manifest.engine.wasm.replace(/^\//, '');
+  let staticWasmPath = manifest.engine.wasm;
+  for (const [oldRel, newRel] of renameMap) {
+    if (oldRel === preRenameWasm) staticWasmPath = `/${newRel}`;
+  }
   const content =
     `importScripts(${JSON.stringify(controllerSw)});\n` +
     `addEventListener('fetch', e => {\n` +
     `  const requestPath = new URL(e.request.url).pathname;\n` +
-    `  if (requestPath.startsWith(${JSON.stringify(manifest.prefix)}) && requestPath.endsWith('/wasm.wasm.js')) {\n` +
-    `    e.respondWith(fetch(e.request));\n` +
+    `  if (requestPath.startsWith(${JSON.stringify(manifest.prefix)}) && requestPath.endsWith(${JSON.stringify(`/${virtualWasmPath}`)})) {\n` +
+    `    e.respondWith((async () => {\n` +
+    `      if (!self.__wasmPayload) {\n` +
+    `        const res = await fetch(${JSON.stringify(staticWasmPath)});\n` +
+    `        const bytes = new Uint8Array(await res.arrayBuffer());\n` +
+    `        let bin = '';\n` +
+    `        const step = 0x8000;\n` +
+    `        for (let i = 0; i < bytes.length; i += step) {\n` +
+    `          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));\n` +
+    `        }\n` +
+    `        self.__wasmPayload = 'self.WASM = ' + JSON.stringify(btoa(bin)) + ';';\n` +
+    `      }\n` +
+    `      return new Response(self.__wasmPayload, { status: 200, headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });\n` +
+    `    })());\n` +
     `    return;\n` +
     `  }\n` +
     `  if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e));\n` +
@@ -256,7 +280,7 @@ async function writeSeededSw(renameMap: Map<string, string>) {
     } catch {}
   }
   await fs.writeFile(path.join(distClient, swName), content);
-  console.log(`[rename] sw → ${manifest.sw} (imports ${controllerSw})`);
+  console.log(`[rename] sw → ${manifest.sw} (imports ${controllerSw}, wasm → ${staticWasmPath})`);
 }
 
 main().catch(console.error);

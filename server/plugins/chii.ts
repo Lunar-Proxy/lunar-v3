@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
+
 // no you cannot see everyone elses chii devtools, no sharing is for losers
 const require = createRequire(import.meta.url);
 const ChiiWebSocketServer = require('chii/server/lib/WebSocketServer') as new () => any;

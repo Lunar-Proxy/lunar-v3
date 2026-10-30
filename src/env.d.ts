@@ -12,6 +12,7 @@ declare const __LUNAR_ENGINE_WASM__: string;
 declare const __LUNAR_ENGINE_CONTROLLER__: string;
 declare const __LUNAR_ENGINE_SW__: string;
 declare const __LUNAR_ENGINE_INJECT__: string;
+declare const __LUNAR_VIRTUAL_WASM__: string;
 declare const __LUNAR_SW__: string;
 
 interface ScramjetControllerClass {

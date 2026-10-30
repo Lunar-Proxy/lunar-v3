@@ -8,6 +8,7 @@ import {
   engineWasm,
   routePrefix,
   swScript,
+  virtualWasmPath,
 } from './build';
 
 function getController(): ScramjetControllerGlobal {
@@ -23,6 +24,8 @@ class ScramjetWrapper {
   instance: ScramjetControllerInstance | null = null;
   private transport: any | null = null;
   private transportWisp: string | null = null;
+  private transportPromise: Promise<any> | null = null;
+  private transportPromiseWisp: string | null = null;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
   private runtimePromise: Promise<void> | null = null;
   private serviceWorkerPromise: Promise<ServiceWorker> | null = null;
@@ -80,13 +83,30 @@ class ScramjetWrapper {
     this.ensureFrameCodec();
     const wisp = (await configAPI.get('wisp')) as string;
     if (this.transport && this.transportWisp === wisp) return this.transport;
+    if (this.transportPromise && this.transportPromiseWisp === wisp) return this.transportPromise;
 
-    const { default: LibcurlClient } = await import('@mercuryworkshop/libcurl-transport');
-    const transport = new LibcurlClient({ wisp });
-    await transport.init();
-    this.transport = transport;
-    this.transportWisp = wisp;
-    return transport;
+    let promise!: Promise<any>;
+    promise = (async () => {
+      const { default: LibcurlClient } = await import('@mercuryworkshop/libcurl-transport');
+      const transport = new LibcurlClient({ wisp });
+      await transport.init();
+      if (this.transportPromise === promise) {
+        this.transport = transport;
+        this.transportWisp = wisp;
+        this.transportPromise = null;
+        this.transportPromiseWisp = null;
+      }
+      return transport;
+    })();
+    this.transportPromise = promise;
+    this.transportPromiseWisp = wisp;
+    promise.catch(() => {
+      if (this.transportPromise === promise) {
+        this.transportPromise = null;
+        this.transportPromiseWisp = null;
+      }
+    });
+    return promise;
   }
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
@@ -146,7 +166,7 @@ class ScramjetWrapper {
           scramjetPath: engineCore(),
           injectPath: engineInject(),
           wasmPath: engineWasm(),
-          virtualWasmPath: 'wasm.wasm.js',
+          virtualWasmPath: virtualWasmPath(),
         },
         scramjetConfig: {
           flags: {

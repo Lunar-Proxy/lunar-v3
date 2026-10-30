@@ -10,7 +10,19 @@ const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
 
 const manifest = loadBuildManifest();
-const SCRUB_WORDS = ['scramjet', 'scram'];
+
+const SCRUB_WORDS = [
+  'scramjet',
+  'scram',
+  'wisp',
+  'bare',
+  'libcurl',
+  'mercuryworkshop',
+  'settransport',
+  'workerconnection',
+];
+
+const SCRUB_EXCLUDED = ['proxy', 'rawproxy', 'epoxy', 'ultraviolet', 'proxy-transports'];
 
 function activeVocabulary(): Record<string, string> | null {
   if (!manifest) return null;
@@ -80,6 +92,32 @@ function legacyStripScramjet(code: string): string {
     .replaceAll('scramjet', ALIAS);
 }
 
+const ENCODED_RUN = /[A-Za-z0-9+/=]{48,}/g;
+const ENCODED_SIGNAL = /[0-9+/=]/;
+const MASK_CHAR = '~';
+
+function maskEncodedLiterals(code: string): {
+  masked: string;
+  restore: (value: string) => string;
+} {
+  const originals: string[] = [];
+  const masked = code.replace(ENCODED_RUN, full => {
+    if (!ENCODED_SIGNAL.test(full)) return full;
+    originals.push(full);
+    return MASK_CHAR.repeat(full.length);
+  });
+  return {
+    masked,
+    restore: (value: string) => {
+      let index = 0;
+      return value.replace(/~{48,}/g, full => {
+        const original = originals[index++];
+        return original === undefined ? full : original;
+      });
+    },
+  };
+}
+
 async function listFiles(dir: string): Promise<string[]> {
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -100,9 +138,10 @@ const MAX_APP_SIZE = 400_000;
 function stripArtifactText(code: string): string {
   const vocab = activeVocabulary();
   if (!vocab) return legacyStripScramjet(code);
-  const buf = Buffer.from(code, 'utf8');
+  const { masked, restore } = maskEncodedLiterals(code);
+  const buf = Buffer.from(masked, 'utf8');
   scrubBuffer(buf, vocab);
-  return buf.toString('utf8');
+  return restore(buf.toString('utf8'));
 }
 
 function stripArtifactBinary(buf: Buffer): Buffer | null {
@@ -126,8 +165,10 @@ function stripArtifactBinary(buf: Buffer): Buffer | null {
 }
 
 function assertArtifacts(files: string[]): void {
+  const strict = process.env.LUNAR_STRICT_ARTIFACTS === '1';
   const words = activeVocabulary() ? SCRUB_WORDS : ['scramjet', 'scram'];
   const hits = new Map<string, string[]>();
+  const excludedHits = new Map<string, string[]>();
   for (const filePath of files) {
     if (!/\.(?:m?js|wasm)$/i.test(filePath)) continue;
     let source: Buffer;
@@ -137,18 +178,37 @@ function assertArtifacts(files: string[]): void {
       continue;
     }
     const text = source.toString('latin1');
+    const code = maskEncodedLiterals(text).masked;
+    for (const word of SCRUB_EXCLUDED) {
+      if (!new RegExp(escapeRegExp(word), 'i').test(code)) continue;
+      if (!excludedHits.has(word)) excludedHits.set(word, []);
+      excludedHits.get(word)!.push(path.relative(distClient, filePath));
+    }
     for (const word of words) {
       const re = new RegExp(escapeRegExp(word), 'i');
-      if (re.test(text)) {
+      if (re.test(code)) {
         if (!hits.has(word)) hits.set(word, []);
         hits.get(word)!.push(path.relative(distClient, filePath));
       }
+      if (!re.test(code) && re.test(text)) {
+        console.log(
+          `[obfuscate] note: "${word}" appears only inside encoded data in ${path.relative(distClient, filePath)}`,
+        );
+      }
     }
   }
-  for (const [word, owners] of hits) {
+  for (const [word, owners] of excludedHits) {
     console.log(
-      `[obfuscate] warn: "${word}" remains in ${owners.length} file(s): ${owners.slice(0, 5).join(', ')}`,
+      `[obfuscate] note: "${word}" kept in ${owners.length} file(s) by policy (see SCRUB_EXCLUDED)`,
     );
+  }
+  for (const [word, owners] of hits) {
+    const detail = `${word} remains in ${owners.length} file(s): ${owners.slice(0, 5).join(', ')}`;
+    if (!strict) {
+      console.log(`[obfuscate] warn: ${detail}`);
+      continue;
+    }
+    throw new Error(`[obfuscate] strict artifact check failed: ${detail}`);
   }
   if (manifest && hits.size) {
     try {
@@ -215,30 +275,30 @@ const base: JavaScriptObfuscator.ObfuscatorOptions = {
 const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.2,
+  controlFlowFlatteningThreshold: 0.25,
   deadCodeInjection: false,
   numbersToExpressions: true,
   splitStrings: true,
-  splitStringsChunkLength: 20,
+  splitStringsChunkLength: 14,
   stringArray: true,
   stringArrayCallsTransform: true,
-  stringArrayCallsTransformThreshold: 0.3,
+  stringArrayCallsTransformThreshold: 0.35,
   stringArrayEncoding: ['base64'],
   stringArrayIndexShift: true,
   stringArrayRotate: true,
   stringArrayShuffle: true,
-  stringArrayWrappersCount: 1,
-  stringArrayWrappersChainedCalls: false,
-  stringArrayWrappersParametersMaxCount: 2,
+  stringArrayWrappersCount: 2,
+  stringArrayWrappersChainedCalls: true,
+  stringArrayWrappersParametersMaxCount: 3,
   stringArrayWrappersTypes: ['function'],
-  stringArrayThreshold: 0.3,
+  stringArrayThreshold: 0.4,
   transformObjectKeys: true,
 };
 
 const bigOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.1,
+  controlFlowFlatteningThreshold: 0.05,
   deadCodeInjection: false,
   numbersToExpressions: true,
   splitStrings: false,
