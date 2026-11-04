@@ -1,5 +1,6 @@
 import configAPI from './config/config';
 import { tryServer } from './config/ping';
+import { engineForUrl, engineIconUrl } from './searchEngines';
 
 interface Bookmark {
   title: string;
@@ -72,14 +73,39 @@ function render(bookmarks: Bookmark[]) {
 render(defaults);
 
 const input = document.getElementById('input') as HTMLInputElement | null;
+const searchSubmit = document.getElementById('search-submit');
+const engineIcon = document.getElementById('new-engine-icon') as HTMLImageElement | null;
+const syncSearchEngine = (url: string) => {
+  const engine = engineForUrl(url);
+  if (input) input.placeholder = `Search with ${engine.name} or enter a URL`;
+  if (engineIcon) {
+    engineIcon.src = engineIconUrl(engine);
+    engineIcon.alt = `${engine.name} logo`;
+    engineIcon.onerror = () => {
+      engineIcon.removeAttribute('src');
+      engineIcon.alt = engine.name.slice(0, 1);
+    };
+  }
+};
+
+void configAPI.get('engine').then(value => {
+  syncSearchEngine(typeof value === 'string' ? value : '');
+});
+
+window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.data?.type !== 'lunar:search-engine-changed') return;
+  if (typeof event.data.engineUrl === 'string') syncSearchEngine(event.data.engineUrl);
+});
+
 if (input) {
+  const submit = () => {
+    const q = input.value.trim();
+    if (q) go(q);
+  };
   input.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      const q = input.value.trim();
-      if (!q) return;
-      go(q);
-    }
+    if (e.key === 'Enter') submit();
   });
+  searchSubmit?.addEventListener('click', submit);
 }
 
 const vBtn = document.getElementById('v-btn');

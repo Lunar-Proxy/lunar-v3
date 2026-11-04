@@ -1,6 +1,6 @@
 import configAPI from './config/config';
 import { codec } from './codec';
-import { createFrameCodec, installWebSocketCodec } from './frame-codec';
+import { createFrameCodec, installSocketCodec } from './frame-codec';
 import {
   engineController,
   engineCore,
@@ -41,7 +41,7 @@ class ScramjetWrapper {
       const endpoint = new URL(__LUNAR_WISP_PATH__, location.origin);
       endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const target = endpoint.href;
-      installWebSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
+      installSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
       this.frameInstalled = true;
     } catch {}
   }
@@ -110,7 +110,13 @@ class ScramjetWrapper {
   }
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
-    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+    const controller = navigator.serviceWorker.controller;
+    if (controller) {
+      void navigator.serviceWorker
+        .register(swScript(), { scope: '/', updateViaCache: 'none' })
+        .catch(() => {});
+      return controller;
+    }
     if (!this.serviceWorkerPromise) {
       this.serviceWorkerPromise = navigator.serviceWorker
         .register(swScript(), { scope: '/', updateViaCache: 'none' })
@@ -128,20 +134,27 @@ class ScramjetWrapper {
 
     return new Promise<ServiceWorker>((resolve, reject) => {
       let settled = false;
+      let timeout = 0;
+      const cleanup = () => {
+        window.clearTimeout(timeout);
+        navigator.serviceWorker.removeEventListener('controllerchange', finish);
+        active?.removeEventListener('statechange', finish);
+      };
       const finish = () => {
         const controller = navigator.serviceWorker.controller;
         if (!controller || settled) return;
         settled = true;
-        window.clearTimeout(timeout);
+        cleanup();
         resolve(controller);
       };
-      const timeout = window.setTimeout(() => {
+      const active = registration.active ?? registration.installing ?? registration.waiting;
+      timeout = window.setTimeout(() => {
         if (settled) return;
         settled = true;
+        cleanup();
         reject(new Error('Service worker did not take control'));
       }, 5000);
-      navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
-      const active = registration.active ?? registration.installing ?? registration.waiting;
+      navigator.serviceWorker.addEventListener('controllerchange', finish);
       active?.addEventListener('statechange', finish);
       finish();
     });

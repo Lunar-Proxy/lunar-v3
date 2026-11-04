@@ -140,12 +140,12 @@ export type FrameConfig = {
   tag: string;
   headerLength: number;
   nonceLength: number;
-  metadataOffset: number;
+  headerCursor: number;
   paddingMinimum: number;
   paddingMaximum: number;
-  paddingPlacement: 'prefix' | 'suffix' | 'split';
-  keyStride: number;
-  nonceStride: number;
+  padMode: 'prefix' | 'suffix' | 'split';
+  keyStep: number;
+  nonceStep: number;
 };
 
 export type LunarBuildConfig = {
@@ -182,14 +182,14 @@ export function createBuildConfig(seed: string): LunarBuildConfig {
         tag: hexToken(seed, 'network-tag', 4),
         headerLength,
         nonceLength,
-        metadataOffset: pick(seed, 'network-metadata-offset', 1, headerLength - metadataLength),
+        headerCursor: pick(seed, 'network-metadata-offset', 1, headerLength - metadataLength),
         paddingMinimum,
         paddingMaximum: paddingMinimum + pick(seed, 'network-padding-range', 8, 31),
-        paddingPlacement: (['prefix', 'suffix', 'split'] as const)[
+        padMode: (['prefix', 'suffix', 'split'] as const)[
           pick(seed, 'network-padding-placement', 0, 2)
         ],
-        keyStride: pick(seed, 'network-key-stride', 1, 15),
-        nonceStride: pick(seed, 'network-nonce-stride', 1, 7),
+        keyStep: pick(seed, 'network-key-stride', 1, 15),
+        nonceStep: pick(seed, 'network-nonce-stride', 1, 7),
       },
     },
   };

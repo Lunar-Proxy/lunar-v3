@@ -1,4 +1,5 @@
 import { wrapper } from '../backend';
+import { scramjetErrorDocument } from '../scramjetErrorPage';
 import { spinnerTimeout, fetchIcon } from './favicon';
 import {
   currentId,
@@ -12,19 +13,22 @@ import {
 } from './state';
 
 const WAIT_MS = 12_000;
-const inflight = new Map<number, { url: string; loaded: boolean }>();
+const inflight = new Map<number, { url: string; loaded: boolean; token: number }>();
 const timeouts = new Map<number, number>();
+const visitTokens = new Map<number, number>();
 
-function mark(id: number, url: string, frameEl: HTMLIFrameElement) {
-  inflight.set(id, { url, loaded: false });
+function mark(id: number, url: string, frameEl: HTMLIFrameElement, token: number) {
+  inflight.set(id, { url, loaded: false, token });
 
   const old = timeouts.get(id);
   if (old) window.clearTimeout(old);
 
   const timeout = window.setTimeout(() => {
     const entry = inflight.get(id);
-    if (entry) entry.loaded = true;
-    timeouts.delete(id);
+    if (entry?.token === token) {
+      entry.loaded = true;
+      timeouts.delete(id);
+    }
   }, WAIT_MS);
 
   timeouts.set(id, timeout);
@@ -36,13 +40,22 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement) {
       if (resolved) return;
       resolved = true;
       const entry = inflight.get(id);
-      if (entry) entry.loaded = true;
+      if (entry?.token !== token) return;
+      entry.loaded = true;
       const live = timeouts.get(id);
       if (live) window.clearTimeout(live);
       timeouts.delete(id);
     },
     { once: true },
   );
+}
+
+export function cancelVisit(id: number): void {
+  visitTokens.set(id, (visitTokens.get(id) ?? 0) + 1);
+  inflight.delete(id);
+  const timeout = timeouts.get(id);
+  if (timeout) window.clearTimeout(timeout);
+  timeouts.delete(id);
 }
 
 export async function waitForFrameController(frame: HTMLIFrameElement): Promise<void> {
@@ -57,13 +70,15 @@ export async function waitForFrameController(frame: HTMLIFrameElement): Promise<
     if (!alreadyProxied) {
       await new Promise<void>(resolve => {
         let finished = false;
+        let timeout = 0;
         const finish = () => {
           if (finished) return;
           finished = true;
           window.clearTimeout(timeout);
+          frame.removeEventListener('load', finish);
           resolve();
         };
-        const timeout = window.setTimeout(finish, 2_000);
+        timeout = window.setTimeout(finish, 2_000);
         frame.addEventListener('load', finish, { once: true });
         try {
           if (frameUrl.protocol === 'about:') frame.src = '/new';
@@ -78,15 +93,17 @@ export async function waitForFrameController(frame: HTMLIFrameElement): Promise<
 
     if (!serviceWorker) return;
     await new Promise<void>(resolve => {
-      const timeout = window.setTimeout(resolve, 2_000);
-      serviceWorker!.addEventListener(
-        'controllerchange',
-        () => {
-          window.clearTimeout(timeout);
-          resolve();
-        },
-        { once: true },
-      );
+      let finished = false;
+      let timeout = 0;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timeout);
+        serviceWorker?.removeEventListener('controllerchange', finish);
+        resolve();
+      };
+      timeout = window.setTimeout(finish, 2_000);
+      serviceWorker.addEventListener('controllerchange', finish);
     });
   } catch {}
 }
@@ -121,22 +138,39 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
   const pending = inflight.get(id);
   if (pending && !pending.loaded && pending.url === url) return;
-  mark(id, url, frameEl);
+  const token = (visitTokens.get(id) ?? 0) + 1;
+  visitTokens.set(id, token);
+  const isCurrent = () => visitTokens.get(id) === token && frames.get(id) === frameEl;
+  mark(id, url, frameEl, token);
   spinnerTimeout(id);
+  try {
+    new URL(url, 'http://lunar.invalid/');
+  } catch (error) {
+    if (isCurrent()) frameEl.srcdoc = scramjetErrorDocument(url, error);
+    return;
+  }
   const early = decodeUrl(url) ?? tryDecodeURI(url) ?? url;
   if (early.startsWith('http')) void fetchIcon(id, early);
 
-  await wrapper.init();
-  await waitForFrameController(frameEl);
-  ensureWatcher(id);
-  const controller = wrapper.instance;
-  if (!controller) return;
+  try {
+    await wrapper.init();
+    if (!isCurrent()) return;
+    await waitForFrameController(frameEl);
+    if (!isCurrent()) return;
+    ensureWatcher(id);
+    const controller = wrapper.instance;
+    if (!controller) throw new Error('Scramjet controller is not initialized');
 
-  let frameObj = scramFrames.get(id);
-  if (!frameObj) {
-    const plugins = await framePlugins(id);
-    frameObj = scramFrames.get(id) ?? controller.createFrame(frameEl, { plugins });
-    scramFrames.set(id, frameObj);
+    let frameObj = scramFrames.get(id);
+    if (!frameObj) {
+      const plugins = await framePlugins(id);
+      if (!isCurrent()) return;
+      frameObj = scramFrames.get(id) ?? controller.createFrame(frameEl, { plugins });
+      scramFrames.set(id, frameObj);
+    }
+    frameEl.removeAttribute('srcdoc');
+    frameObj.go(url);
+  } catch (error) {
+    if (isCurrent()) frameEl.srcdoc = scramjetErrorDocument(url, error);
   }
-  frameObj.go(url);
 }

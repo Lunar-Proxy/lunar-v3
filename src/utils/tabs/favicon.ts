@@ -8,6 +8,7 @@ import {
   findTab,
   replaceIcons,
   currentId,
+  decodeUrl,
 } from './state';
 import { host } from '../shadow';
 import { lunarForPath } from './types';
@@ -15,6 +16,7 @@ import { lunarForPath } from './types';
 const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
 const spinTimers = new Map<number, ReturnType<typeof setTimeout>>();
+let requestSeq = 0;
 let progressInterval: ReturnType<typeof setInterval> | null = null;
 let progressTimer: ReturnType<typeof setTimeout> | null = null;
 let progressTabId: number | null = null;
@@ -76,6 +78,15 @@ export function syncProgress(id: number): void {
 
 function isCurrent(id: number, req: number): boolean {
   return reqs.get(id) === req;
+}
+
+export function clearIconState(id: number): void {
+  reqs.delete(id);
+  origins.delete(id);
+  icons.delete(id);
+  const timer = spinTimers.get(id);
+  if (timer) clearTimeout(timer);
+  spinTimers.delete(id);
 }
 
 function applyIcon(id: number, html: string) {
@@ -147,7 +158,7 @@ export function spinnerTimeout(id: number) {
 }
 
 export async function fetchIcon(id: number, pageUrl: string) {
-  const req = (reqs.get(id) ?? 0) + 1;
+  const req = ++requestSeq;
   reqs.set(id, req);
 
   const done = () => {
@@ -155,7 +166,13 @@ export async function fetchIcon(id: number, pageUrl: string) {
   };
 
   try {
-    const origin = new URL(pageUrl).origin;
+    const destination = decodeUrl(pageUrl) ?? pageUrl;
+    const parsed = new URL(destination);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      done();
+      return;
+    }
+    const origin = parsed.origin;
     if (origins.get(id) !== origin) {
       origins.set(id, origin);
       icons.delete(id);
@@ -199,8 +216,12 @@ export async function fetchIcon(id: number, pageUrl: string) {
     })();
 
     jobs.set(origin, task);
-    const blobUrl = await task;
-    jobs.delete(origin);
+    let blobUrl: string | null;
+    try {
+      blobUrl = await task;
+    } finally {
+      if (jobs.get(origin) === task) jobs.delete(origin);
+    }
     if (!blobUrl || !isCurrent(id, req)) {
       done();
       return;

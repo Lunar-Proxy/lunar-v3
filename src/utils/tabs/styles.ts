@@ -44,7 +44,9 @@ export function inject() {
   width: 100%;
 }
 #tabs button[data-id] { position: relative; z-index: 0; }
-#tabs button[data-id] { width: 156px; min-width: 90px; height: 36px; flex-shrink: 0; }
+#tabs button[data-id] { width: 145px; min-width: 145px; height: 35px; flex: 0 0 145px; }
+.tab-btn[data-active="true"] [data-close] { opacity: 0.72; }
+.tab-btn[data-active="true"] [data-close]:hover { opacity: 1; }
 #tabs button[data-id][data-active="true"] { z-index: 1; }
 .tab-btn[data-loading="true"] [data-tab-icon] svg { animation: tab-spin 700ms linear infinite; }
 .tab-btn[data-loading="true"] [data-tab-icon] svg { color: var(--color-iris); }

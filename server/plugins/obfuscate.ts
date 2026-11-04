@@ -320,6 +320,14 @@ function isCodecScript(code: string): boolean {
   return code.includes('/.{1,2}/g');
 }
 
+function serializesInjectedFunctions(code: string): boolean {
+  return (
+    code.includes('yieldGetInjectScripts:') &&
+    code.includes('getWorkerInjectScripts:') &&
+    code.includes('.toString()')
+  );
+}
+
 function pickOpts(
   filePath: string,
   code: string,
@@ -366,6 +374,12 @@ async function main() {
     const scrubbed = stripArtifactText(code);
     if (scrubbed !== code) stripped++;
     code = fixRegex(scrubbed);
+
+    if (isEngineScript && serializesInjectedFunctions(code)) {
+      await fs.writeFile(filePath, code, 'utf8');
+      console.log(`[obfuscate] [serialized] ${label}`);
+      return true;
+    }
 
     const { opts, tier } = pickOpts(filePath, code);
 

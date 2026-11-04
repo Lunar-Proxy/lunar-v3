@@ -36,6 +36,9 @@ const MAX_CACHE_ENTRIES = 64;
 let panel: HTMLDivElement | null = null;
 let mask: HTMLElement | null = null;
 let engineUrl: string | null = null;
+window.addEventListener('lunar:search-engine-changed', () => {
+  engineUrl = null;
+});
 let suggestionsEnabled: boolean | null = null;
 export function resetEngineCache() {
   engineUrl = null;
@@ -53,6 +56,15 @@ let seq = 0;
 
 const displayUrls = new Map<number, string>();
 const cache = new Map<string, { ts: number; data: string[] }>();
+
+function displayAddress(raw: string): string {
+  const decoded = decodeUrl(raw) ?? tryDecodeURI(raw) ?? raw;
+  try {
+    const url = new URL(decoded);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+  } catch {}
+  return decoded;
+}
 
 function pruneCache(now = Date.now()): void {
   for (const [key, value] of cache) {
@@ -437,7 +449,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? protoMap[dk] ?? dk);
   } else {
     const routeLabel = lunarForPath(url);
-    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? tryDecodeURI(url) ?? url);
+    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? displayAddress(url));
   }
   hide(input);
   input.value = display;
@@ -485,12 +497,14 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
 
   if (!force && id != null && currentUrl === displayUrls.get(id)) return;
 
-  let decoded = '';
-  if (currentUrl) {
-    decoded = tryDecodeURI(currentUrl) ?? decodeUrl(currentUrl) ?? currentUrl;
-  }
+  const decoded = currentUrl ? displayAddress(currentUrl) : '';
 
-  const pathname = currentUrl ? new URL(currentUrl, window.location.origin).pathname : '';
+  let pathname = '';
+  if (currentUrl) {
+    try {
+      pathname = new URL(currentUrl, window.location.origin).pathname;
+    } catch {}
+  }
   const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
 
   const protoKey = firstSegment && (lunarForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);

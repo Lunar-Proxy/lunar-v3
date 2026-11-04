@@ -250,6 +250,7 @@ async function writeSeededSw(renameMap: Map<string, string>) {
   }
   const content =
     `importScripts(${JSON.stringify(controllerSw)});\n` +
+    `self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });\n` +
     `addEventListener('fetch', e => {\n` +
     `  const requestPath = new URL(e.request.url).pathname;\n` +
     `  if (requestPath.startsWith(${JSON.stringify(manifest.prefix)}) && requestPath.endsWith(${JSON.stringify(`/${virtualWasmPath}`)})) {\n` +

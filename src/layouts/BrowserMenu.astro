@@ -1,8 +1,9 @@
 <div class="relative">
   <button
     type="button"
-    class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
+    class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-[background,color,transform] duration-150 active:scale-95"
     data-action="menu"
+    title="Browser menu"
   >
     <span aria-hidden="true" class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
       <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
@@ -46,7 +47,7 @@
           <strong id="browser-zoom-label">100%</strong>
           <button type="button" data-browser-menu="zoom-in"><i data-lucide="plus"></i></button>
           <span class="browser-menu-zoom-divider" aria-hidden="true"></span>
-          <button type="button" data-browser-menu="fullscreen" title="Full screen" aria-label="Full screen"
+          <button type="button" data-browser-menu="fullscreen" title="Full screen"
             ><i data-lucide="maximize"></i></button
           >
         </div>
@@ -58,6 +59,9 @@
     <div class="browser-menu-section">
       <button class="browser-menu-item" data-browser-menu="bookmark"
         ><i data-lucide="bookmark"></i><span id="browser-bookmark-label">Bookmark this tab</span></button
+      >
+      <button class="browser-menu-item" data-browser-menu="settings"
+        ><i data-lucide="settings-2"></i><span>Settings</span></button
       >
       <button class="browser-menu-item" data-browser-menu="devtools"
         ><i data-lucide="bug"></i><span>DevTools</span></button
@@ -92,7 +96,7 @@
     border-radius: 6px;
     background: transparent;
     color: var(--color-text-muted);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     text-align: left;
     transition:
@@ -165,7 +169,7 @@
 
   .browser-menu-zoom strong {
     color: var(--color-text-default);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
   }

@@ -101,6 +101,8 @@ export function initBrowserMenu(options: {
     } else if (action === 'bookmark') {
       options.bookmarkBtn?.click();
       setTimeout(updateBookmarkLabel, 0);
+    } else if (action === 'settings') {
+      window.dispatchEvent(new CustomEvent('lunar:settings'));
     } else if (action === 'devtools') {
       toggleChiiDevtools(activeFrame());
     }

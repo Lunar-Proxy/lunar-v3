@@ -59,6 +59,7 @@ const esc = (s: string) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+const zw = (s: string) => Array.from(s).join('\u200B');
 
 const HEART_SVG =
   '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>';
@@ -80,7 +81,7 @@ function createCard(game: Game, idx: number): HTMLElement {
     '</div><span class="g-card-play" aria-hidden="true">' +
     '<i data-lucide="play"></i>' +
     '</span><div class="g-card-label">' +
-    esc(game.name) +
+    esc(zw(game.name)) +
     '</div><button class="g-fav" data-fav type="button" title="Favorite ' +
     esc(game.name) +
     '">' +

@@ -42,11 +42,12 @@ function requestAddress(request: any): string {
   return 'the requested page';
 }
 
-function isDocumentRequest(request: any): boolean {
+export function isDocumentRequest(request: any): boolean {
+  const destinations = [request?.destination, request?.rawDestination];
   return (
     request?.mode === 'navigate' ||
-    request?.destination === 'document' ||
-    request?.rawDestination === 'document'
+    destinations.includes('document') ||
+    destinations.includes('iframe')
   );
 }
 
@@ -192,10 +193,10 @@ export function scramjetErrorHtml(address: string, error: unknown, theme: ErrorP
       </svg>
       <h1>This page couldn’t load</h1>
     </div>
-    <p class="lead">Scramjet couldn’t load this site:</p>
+    <p class="lead">This address couldn’t be reached:</p>
     <span class="address">${safeAddress}</span>
     <p>The site may be unavailable. Select “Try again” to retry, or “Back” to return.</p>
-    <section class="details" aria-label="Error details">
+    <section class="details">
       <div class="details-title">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z" />
@@ -212,6 +213,10 @@ export function scramjetErrorHtml(address: string, error: unknown, theme: ErrorP
   </main>
 </body>
 </html>`;
+}
+
+export function scramjetErrorDocument(address: string, error: unknown): string {
+  return scramjetErrorHtml(address, error, lunarTheme());
 }
 
 export async function createScramjetErrorPagePlugin(): Promise<any> {

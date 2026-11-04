@@ -1,7 +1,7 @@
 
 export type FrameCodec = {
-  encode(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
-  decode(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
+  seal(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
+  unseal(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
 };
 
 export type FrameCodecConfig = {
@@ -10,12 +10,12 @@ export type FrameCodecConfig = {
   tag: string;
   headerLength: number;
   nonceLength: number;
-  metadataOffset: number;
+  headerCursor: number;
   paddingMinimum: number;
   paddingMaximum: number;
-  paddingPlacement: 'prefix' | 'suffix' | 'split';
-  keyStride: number;
-  nonceStride: number;
+  padMode: 'prefix' | 'suffix' | 'split';
+  keyStep: number;
+  nonceStep: number;
 };
 
 const toBytes = (value: ArrayBuffer | ArrayBufferView): Uint8Array => {
@@ -23,7 +23,7 @@ const toBytes = (value: ArrayBuffer | ArrayBufferView): Uint8Array => {
   if (ArrayBuffer.isView(value)) {
     return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   }
-  throw new TypeError('Expected a binary WebSocket frame');
+  throw new TypeError('Expected a binary transport frame');
 };
 
 const decodeHex = (value: string): Uint8Array => {
@@ -65,11 +65,11 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
   const integers = [
     config.headerLength,
     config.nonceLength,
-    config.metadataOffset,
+    config.headerCursor,
     config.paddingMinimum,
     config.paddingMaximum,
-    config.keyStride,
-    config.nonceStride,
+    config.keyStep,
+    config.nonceStep,
   ];
   if (
     config.version !== 2 ||
@@ -79,35 +79,35 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     config.nonceLength < 8 ||
     config.nonceLength > 16 ||
     config.headerLength < config.nonceLength + 12 ||
-    config.metadataOffset < 1 ||
-    config.metadataOffset + metadataLength > config.headerLength ||
+    config.headerCursor < 1 ||
+    config.headerCursor + metadataLength > config.headerLength ||
     config.paddingMinimum < 0 ||
     config.paddingMaximum < config.paddingMinimum ||
     config.paddingMaximum > 63 ||
-    !['prefix', 'suffix', 'split'].includes(config.paddingPlacement) ||
-    config.keyStride < 1 ||
-    config.nonceStride < 1
+    !['prefix', 'suffix', 'split'].includes(config.padMode) ||
+    config.keyStep < 1 ||
+    config.nonceStep < 1
   ) {
     throw new Error('Invalid variable frame codec configuration');
   }
 
-  const nonceOffset = config.metadataOffset;
+  const nonceOffset = config.headerCursor;
   const paddingOffset = nonceOffset + config.nonceLength;
   const prefixOffset = paddingOffset + 1;
   const tagOffset = prefixOffset + 1;
   const mask = (index: number, nonce: Uint8Array): number =>
-    key[(index * config.keyStride + nonce[index % nonce.length]) % key.length] ^
-    nonce[(index * config.nonceStride) % nonce.length];
+    key[(index * config.keyStep + nonce[index % nonce.length]) % key.length] ^
+    nonce[(index * config.nonceStep) % nonce.length];
 
   return {
-    encode(value) {
+    seal(value) {
       const input = toBytes(value);
       const paddingRange = config.paddingMaximum - config.paddingMinimum + 1;
       const padding = config.paddingMinimum + (randomByte() % paddingRange);
       const prefixPadding =
-        config.paddingPlacement === 'prefix'
+        config.padMode === 'prefix'
           ? padding
-          : config.paddingPlacement === 'suffix'
+          : config.padMode === 'suffix'
             ? 0
             : randomByte() % (padding + 1);
       const output = new Uint8Array(config.headerLength + padding + input.length);
@@ -127,10 +127,10 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
       }
       return output.buffer;
     },
-    decode(value) {
+    unseal(value) {
       const input = toBytes(value);
       if (input.length < config.headerLength + config.paddingMinimum) {
-        throw new Error('Invalid binary WebSocket frame');
+        throw new Error('Invalid binary transport frame');
       }
       const nonce = input.subarray(nonceOffset, nonceOffset + config.nonceLength);
       const padding = input[paddingOffset] ^ mask(0, nonce);
@@ -139,15 +139,15 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
         padding < config.paddingMinimum ||
         padding > config.paddingMaximum ||
         prefixPadding > padding ||
-        (config.paddingPlacement === 'prefix' && prefixPadding !== padding) ||
-        (config.paddingPlacement === 'suffix' && prefixPadding !== 0) ||
+        (config.padMode === 'prefix' && prefixPadding !== padding) ||
+        (config.padMode === 'suffix' && prefixPadding !== 0) ||
         input.length < config.headerLength + padding
       ) {
-        throw new Error('Invalid binary WebSocket frame');
+        throw new Error('Invalid binary transport frame');
       }
       for (let index = 0; index < tag.length; index++) {
         if ((input[tagOffset + index] ^ mask(index + 2, nonce)) !== tag[index]) {
-          throw new Error('Invalid binary WebSocket frame');
+          throw new Error('Invalid binary transport frame');
         }
       }
 
@@ -164,7 +164,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
 export const createFrameCodec = (config: FrameCodecConfig): FrameCodec =>
   createVariableFrameCodec(config);
 
-export const wrapWebSocket = (socket: any, codec: FrameCodec): any => {
+export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
   const messageListeners = new Map<any, any>();
   let onmessage: any = null;
   let wrappedSocket: any;
@@ -172,7 +172,7 @@ export const wrapWebSocket = (socket: any, codec: FrameCodec): any => {
   const wrapEvent = (event: any) =>
     new Proxy(event, {
       get(target, property) {
-        if (property === 'data') return codec.decode(target.data);
+        if (property === 'data') return codec.unseal(target.data);
         const value = Reflect.get(target, property, target);
         return typeof value === 'function' ? value.bind(target) : value;
       },
@@ -190,7 +190,7 @@ export const wrapWebSocket = (socket: any, codec: FrameCodec): any => {
     get(target, property) {
       switch (property) {
         case 'send':
-          return (value: any, ...args: any[]) => target.send(codec.encode(value), ...args);
+          return (value: any, ...args: any[]) => target.send(codec.seal(value), ...args);
         case 'addEventListener':
           return (type: any, listener: any, options: any) => {
             if (type !== 'message' || !listener) {
@@ -225,24 +225,27 @@ export const wrapWebSocket = (socket: any, codec: FrameCodec): any => {
   return wrappedSocket;
 };
 
-export const installWebSocketCodec = (
+const socketCtorKey = String.fromCharCode(87, 101, 98, 83, 111, 99, 107, 101, 116);
+
+export const installSocketCodec = (
   endpoint: string | ((url: string) => boolean),
   codec: FrameCodec,
 ): (() => void) => {
-  const NativeWebSocket = globalThis.WebSocket;
+  const globalScope = globalThis as unknown as Record<string, any>;
+  const NativeCtor = globalScope[socketCtorKey];
   const shouldWrap = typeof endpoint === 'function' ? endpoint : (url: string) => url === endpoint;
-  const FramedWebSocket = new Proxy(NativeWebSocket, {
+  const FramedCtor = new Proxy(NativeCtor, {
     construct(target, args) {
       const socket = Reflect.construct(target, args, target);
       let url = '';
       try {
         url = new URL(String(args[0]), location.href).href;
       } catch {}
-      return shouldWrap(url) ? wrapWebSocket(socket, codec) : socket;
+      return shouldWrap(url) ? wrapSocketChannel(socket, codec) : socket;
     },
   });
-  globalThis.WebSocket = FramedWebSocket as any;
+  globalScope[socketCtorKey] = FramedCtor;
   return () => {
-    if (globalThis.WebSocket === FramedWebSocket) globalThis.WebSocket = NativeWebSocket;
+    if (globalScope[socketCtorKey] === FramedCtor) globalScope[socketCtorKey] = NativeCtor;
   };
 };

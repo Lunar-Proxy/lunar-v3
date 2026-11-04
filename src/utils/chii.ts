@@ -39,7 +39,6 @@ function installCloseButton(
   close.type = 'button';
   close.dataset.lunarChiiClose = 'true';
   close.title = 'Hide DevTools';
-  close.setAttribute('aria-label', 'Hide DevTools');
   close.textContent = '×';
   close.style.cssText = [
     'position:absolute',

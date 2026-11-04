@@ -68,8 +68,7 @@ function processLeaf(el: Element): void {
   const tag = el.tagName.toLowerCase();
   const isField = tag === 'input' || tag === 'textarea';
   if (!visible(el) && !isField) return;
-  for (const attr of ['title', 'placeholder', 'alt']) {
-    if (isField && attr === 'title') continue;
+  for (const attr of ['placeholder', 'alt']) {
     processAttr(el, attr);
   }
   if (!isField) {
@@ -229,7 +228,7 @@ function observeRoot(root: Document | ShadowRoot): void {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['title', 'placeholder', 'alt'],
+    attributeFilter: ['placeholder', 'alt'],
   });
 }
 
@@ -326,25 +325,23 @@ function trapDOM(): void {
       if (
         live &&
         typeof value === 'string' &&
-        (name === 'title' || name === 'placeholder' || name === 'alt') &&
+        (name === 'placeholder' || name === 'alt') &&
         rootEnabled(this)
       ) {
         const tag = (this.tagName || '').toLowerCase();
         const isField = tag === 'input' || tag === 'textarea';
-        if (!(isField && name === 'title')) {
-          const next = encode(value);
-          if (next !== value) {
-            value = next;
-            if (isField) {
-              try {
-                const root = ((this as Element).getRootNode?.() ?? document) as
-                  Document | ShadowRoot;
-                ensurePlaceholderRule(root);
-              } catch {}
-              try {
-                origSetAttr.call(this, 'data-subph', '');
-              } catch {}
-            }
+        const next = encode(value);
+        if (next !== value) {
+          value = next;
+          if (isField) {
+            try {
+              const root = ((this as Element).getRootNode?.() ?? document) as
+                Document | ShadowRoot;
+              ensurePlaceholderRule(root);
+            } catch {}
+            try {
+              origSetAttr.call(this, 'data-subph', '');
+            } catch {}
           }
         }
       }
@@ -368,13 +365,7 @@ async function boot(): Promise<void> {
       const fonts = (document as any).fonts;
       if (!fonts?.load) return true;
       await Promise.race([
-        (async () => {
-          await fonts.load(`16px ${FONT_FAMILY}`);
-          try {
-            await fonts.ready;
-          } catch {}
-          await new Promise(r => setTimeout(r, 80));
-        })(),
+        fonts.load(`16px ${FONT_FAMILY}`),
         new Promise(r => setTimeout(r, 4000)),
       ]);
       return !!fonts.check?.(`16px ${FONT_FAMILY}`);

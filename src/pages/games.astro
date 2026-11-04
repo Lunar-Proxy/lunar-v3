@@ -1,11 +1,13 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
+import FontPreload from '../layouts/FontPreload.astro';
 import { gameSlug } from '../utils/gameCatalog';
 import { imageKey } from '../utils/imageCache';
 import { getGames } from '../../server/games';
 
 const sorted = getGames();
+const zw = (s: string) => Array.from(s).join('\u200B');
 ---
 
 <!doctype html>
@@ -14,6 +16,7 @@ const sorted = getGames();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#191724" />
+    <FontPreload />
     <meta name="description" content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus." />
     <title>SuperMath</title>
     <style is:global>
@@ -346,7 +349,7 @@ const sorted = getGames();
   <body class="bg-bg-default text-text-default">
     <main class="games-page mx-auto w-full max-w-[1180px] px-8 pt-7 pb-10">
       <header class="mb-6 flex items-baseline gap-3">
-        <h1 class="text-text-default text-lg font-semibold tracking-tight">Games</h1>
+        <h1 class="text-text-default text-lg font-semibold tracking-tight">{zw('Games')}</h1>
         <span id="game-count" class="text-text-subtle text-xs">{sorted.length} titles</span>
       </header>
 
@@ -355,7 +358,7 @@ const sorted = getGames();
           <i
             data-lucide="search"
             class="text-text-subtle pointer-events-none absolute top-1/2 left-3 h-[15px] w-[15px] -translate-y-1/2"></i>
-          <input id="search" type="text" placeholder="Search games" class="g-input" />
+          <input id="search" type="search" placeholder="Search games" class="g-input" />
         </div>
         <button id="az" type="button" class="g-btn g-btn-ghost shrink-0">
           <i data-lucide="arrow-up-down" class="h-[14px] w-[14px]"></i>
@@ -406,7 +409,7 @@ const sorted = getGames();
                 <span class="g-card-play" aria-hidden="true">
                   <i data-lucide="play" />
                 </span>
-                <div class="g-card-label">{game.name}</div>
+                <div class="g-card-label">{zw(game.name)}</div>
                 <button class="g-fav" data-fav type="button" title={`Favorite ${game.name}`}>
                   <svg
                     viewBox="0 0 24 24"

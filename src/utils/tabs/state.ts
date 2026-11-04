@@ -1,12 +1,20 @@
 let _UrlWatcherPlugin: any = null;
+let _urlWatcherPromise: Promise<any> | null = null;
 
-async function getUrlWatcherPlugin() {
-  if (!_UrlWatcherPlugin) {
-    await wrapper.init();
-    const mod = await import('@mercuryworkshop/scramjet-utils');
-    _UrlWatcherPlugin = mod.UrlWatcherPlugin;
+function getUrlWatcherPlugin(): Promise<any> {
+  if (_UrlWatcherPlugin) return Promise.resolve(_UrlWatcherPlugin);
+  if (!_urlWatcherPromise) {
+    _urlWatcherPromise = (async () => {
+      await wrapper.init();
+      const mod = await import('@mercuryworkshop/scramjet-utils');
+      _UrlWatcherPlugin = mod.UrlWatcherPlugin;
+      return _UrlWatcherPlugin;
+    })().catch(error => {
+      _urlWatcherPromise = null;
+      throw error;
+    });
   }
-  return _UrlWatcherPlugin;
+  return _urlWatcherPromise;
 }
 
 import { host } from '../shadow';
@@ -114,11 +122,24 @@ export const iconEndpoint =
 
 let seq = 1;
 let current: number | null = null;
+const currentListeners = new Set<(id: number | null) => void>();
 
 export const nextId = () => seq++;
 export const currentId = () => current;
+export const onCurrentChange = (cb: (id: number | null) => void) => {
+  currentListeners.add(cb);
+  return () => currentListeners.delete(cb);
+};
 export const setCurrent = (id: number | null) => {
+  if (current === id) return;
   current = id;
+  for (const cb of currentListeners) {
+    try {
+      cb(id);
+    } catch (error) {
+      console.error('[tabs] active-tab listener failed', error);
+    }
+  }
 };
 
 export const frames = new Map<number, HTMLIFrameElement>();
@@ -146,8 +167,20 @@ export const onRefresh = (cb: (id: number, url: string) => void) => {
 };
 
 export const emit = (id: number, url: string) => {
-  listeners.forEach(cb => cb(id, url));
-  refreshCbs.forEach(cb => cb(id, url));
+  for (const cb of listeners) {
+    try {
+      cb(id, url);
+    } catch (error) {
+      console.error('[tabs] URL listener failed', error);
+    }
+  }
+  for (const cb of refreshCbs) {
+    try {
+      cb(id, url);
+    } catch (error) {
+      console.error('[tabs] refresh listener failed', error);
+    }
+  }
 };
 
 function isBogusNavigation(url: unknown): boolean {

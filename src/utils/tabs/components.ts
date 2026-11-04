@@ -20,9 +20,10 @@ import {
   getViewContainer,
 } from './state';
 import { host } from '../shadow';
+import { scramjetErrorDocument } from '../scramjetErrorPage';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
-import { visit } from './navigation';
-import { spinner, fetchIcon, syncProgress } from './favicon';
+import { cancelVisit, visit } from './navigation';
+import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
 
 function isInternal(url: string | undefined): url is InternalRoute {
   return !!url && (INTERNAL_ROUTES as readonly string[]).includes(url);
@@ -125,7 +126,7 @@ export function makeTab(id: number): HTMLButtonElement {
   b.dataset.id = String(id);
   b.dataset.active = 'false';
   b.dataset.loading = 'false';
-  b.style.cssText = `height:36px; padding:0 9px; font-size:14px; min-width:90px; width:156px;`;
+  b.style.cssText = `height:35px; padding:0 9px; font-size:14px; min-width:145px; width:145px; flex:0 0 145px;`;
   b.className =
     'tab-btn group flex items-center gap-1.5 rounded-lg flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
@@ -133,8 +134,8 @@ export function makeTab(id: number): HTMLButtonElement {
   <span data-lucide="globe"></span>
   </span>
   <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[1px] mr-1" style="font-size:14px;font-weight:500;line-height:18px;">New Tab</span>
-  <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:22px;height:22px;">
-  <span data-lucide="x" style="width:16px;height:16px;"></span>
+  <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:20px;height:20px;">
+  <span data-lucide="x" style="width:14px;height:14px;"></span>
   </span>
   `;
 
@@ -145,18 +146,24 @@ export function makeTab(id: number): HTMLButtonElement {
 
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   const onTitleChange = () => {
-    if (!frames.has(id)) return;
-    if (urls.get(id) && isInternal(urls.get(id))) return;
-    const t = frameTitle(id, frame);
-    const prev = titles.get(id);
-    if (t && t !== 'New Tab' && t !== prev) {
-      titles.set(id, t);
-      setLabel(id, t);
-    }
+    if (!frames.has(id) || (urls.get(id) && isInternal(urls.get(id)))) return false;
+    let title = '';
+    try {
+      title = frame.contentDocument?.title?.trim() ?? '';
+    } catch {}
+    if (!title || title === 'New Tab') return false;
+    if (titles.get(id) !== title) setLabel(id, title);
+    return true;
   };
 
   const observer = new MutationObserver(onTitleChange);
-  let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+  let titlePoll: ReturnType<typeof setInterval> | null = null;
+  let attempts = 0;
+
+  const stopPolling = () => {
+    if (titlePoll) clearInterval(titlePoll);
+    titlePoll = null;
+  };
 
   const connect = () => {
     try {
@@ -168,25 +175,20 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
           characterData: true,
         });
       }
-      if (fallbackTimer) {
-        clearInterval(fallbackTimer);
-        fallbackTimer = null;
-      }
     } catch {
-      if (!fallbackTimer) {
-        fallbackTimer = setInterval(() => {
-          if (!frames.has(id)) {
-            clearInterval(fallbackTimer!);
-            fallbackTimer = null;
-            return;
-          }
-          onTitleChange();
-        }, 3000);
-      }
+      // Cross-origin frames cannot expose their document title.
     }
+    const foundTitle = onTitleChange();
+    if (foundTitle) stopPolling();
+    return foundTitle;
   };
 
-  connect();
+  if (!connect()) {
+    titlePoll = setInterval(() => {
+      attempts++;
+      if (!frames.has(id) || onTitleChange() || attempts >= 30) stopPolling();
+    }, 500);
+  }
   frame.addEventListener('load', connect);
 }
 
@@ -194,6 +196,8 @@ export function removeTab(bar: HTMLElement, id: number) {
   const b = findTab(id);
   if (!b) return;
   const wasActive = b.dataset.active === 'true';
+  cancelVisit(id);
+  clearIconState(id);
 
   const prevSep = b.previousElementSibling;
   const nextSep = b.nextElementSibling;
@@ -273,7 +277,27 @@ export function addTab(bar: HTMLElement, url = '/new') {
     }
     const t = frameTitle(id, frame);
     if (t) setLabel(id, t);
-    const frameUrl = frame.contentWindow?.location.href;
+    let frameUrl: string | undefined;
+    let crossOrigin = false;
+    try {
+      frameUrl = frame.contentWindow?.location.href;
+    } catch {
+      crossOrigin = true;
+    }
+    if (crossOrigin && tracked) {
+      const address = decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked;
+      try {
+        const destination = new URL(address);
+        if (destination.protocol === 'http:' || destination.protocol === 'https:') {
+          frame.srcdoc = scramjetErrorDocument(
+            address,
+            new Error('The connection to this page was refused.'),
+          );
+          spinner(id, false);
+          return;
+        }
+      } catch {}
+    }
     const effectiveUrl = frameUrl && !frameUrl.startsWith('about:') ? frameUrl : tracked;
     const display = effectiveUrl
       ? (decodeUrl(effectiveUrl) ?? tryDecodeURI(effectiveUrl) ?? effectiveUrl)

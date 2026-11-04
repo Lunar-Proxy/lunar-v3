@@ -1,6 +1,7 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
+import FontPreload from '../layouts/FontPreload.astro';
 import { gameSlug } from '../utils/gameCatalog';
 import { getGames } from '../../server/games';
 
@@ -15,6 +16,7 @@ const hasLaunchRequest = Boolean(wanted);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#191724" />
+    <FontPreload />
     <meta name="description" content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus." />
     <title>SuperMath</title>
     <style>

@@ -5,10 +5,12 @@ import configAPI from './config/config';
 import { host } from './shadow';
 import { toggleChiiDevtools } from './chii';
 import { wrapper } from './backend';
+import { initEnginePicker } from './enginePicker';
 
 void wrapper.prepareServiceWorker().catch(() => null);
 await configAPI.init();
 tabs.init();
+initEnginePicker();
 
 window.addEventListener('message', event => {
   const type = event.data?.type;

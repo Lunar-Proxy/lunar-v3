@@ -10,6 +10,7 @@ const list = [
   'kitty kitty car car',
   'Lightsped',
   'bearcar goes vrrooooooooooooooooom',
+  'Teamwoek is the dewamwoel',
   'Im on the private jet eatin popeyes chicken',
   'meow meow meow :3',
   'amplifyis.gay',
@@ -40,26 +41,52 @@ let Quotes =
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus." />
+    <meta
+      name="description"
+      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
+    />
     <title>SuperMath</title>
+    <style>
+      #input[type='search'] {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      #input[type='search']::-webkit-search-cancel-button,
+      #input[type='search']::-webkit-search-decoration,
+      #input[type='search']::-webkit-search-results-button,
+      #input[type='search']::-webkit-search-results-decoration {
+        display: none;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+    </style>
   </head>
   <body class="bg-bg-default text-text-default h-full">
     <div class="relative flex h-full flex-col items-center justify-start px-8">
       <h1 class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none">Lunar</h1>
 
-      <div class="flex w-full max-w-[720px] flex-col items-center gap-16 pt-[30vh]">
+      <div class="flex w-full max-w-[720px] flex-col items-center gap-16 pt-[32vh]">
         <div
-          class="bg-bg-overlay border-bg-hover focus-within:border-text-muted flex h-12 w-full items-center rounded-xl border"
+          class="bg-bg-overlay border-bg-hover focus-within:border-text-subtle flex h-12 w-full items-center rounded-xl border px-2 transition-colors"
         >
+          <img id="new-engine-icon" class="ml-2 h-5 w-5 shrink-0 rounded-sm" alt="" />
           <input
             id="input"
-            type="text"
+            type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Search"
-            class="text-text-default placeholder:text-text-subtle h-full w-full border-none bg-transparent text-[17px] outline-none"
-            style="padding-left: 28px; padding-right: 28px; color: var(--color-text-default); caret-color: var(--color-text-default);"
+            placeholder="Search with Brave or enter a URL"
+            class="text-text-default placeholder:text-text-subtle h-full min-w-0 flex-1 border-none bg-transparent text-[17px] outline-none"
+            style="padding-left: 14px; padding-right: 12px; color: var(--color-text-default); caret-color: var(--color-text-default);"
           />
+          <button
+            id="search-submit"
+            type="button"
+            class="bg-text-default text-bg-default mr-1 flex h-9 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-opacity hover:opacity-90"
+          >
+            <span>Search</span>
+            <span class="text-bg-default/60 text-xs" aria-hidden="true">↵</span>
+          </button>
         </div>
 
         <div class="flex justify-center gap-9" id="shortcuts"></div>

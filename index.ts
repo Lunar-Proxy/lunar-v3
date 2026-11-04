@@ -14,11 +14,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
 import { Mrrowisp } from 'mrrowisp';
-import { randomBytes } from 'node:crypto';
-import {
-  getBuildConfig,
-  loadBuildManifest,
-} from './server/plugins/buildConfig';
+import { randomBytes, randomInt } from 'node:crypto';
+import { getBuildConfig, loadBuildManifest } from './server/plugins/buildConfig';
 import { createFramedWispRouter } from './server/plugins/framedWisp';
 import { createChiiUpgradeRouter } from './server/plugins/chii';
 import { routeUpgrade } from './src/utils/upgrade-router';
@@ -160,8 +157,27 @@ const app = Fastify({
 
 const opaque = (bytes: number, encoding: BufferEncoding = 'base64url'): string =>
   randomBytes(bytes).toString(encoding).replace(/=+$/, '');
-const pickOf = <T>(list: T[]): T => list[randomBytes(1)[0] % list.length];
-const CF_POPS = ['EWR', 'LAX', 'LHR', 'FRA', 'SIN', 'IAD', 'AMS', 'CDG', 'NRT'];
+const pickOf = <T>(list: readonly T[]): T => list[randomInt(list.length)];
+const CF_POPS = [
+  'ATL',
+  'BOS',
+  'CDG',
+  'DFW',
+  'EWR',
+  'FRA',
+  'IAD',
+  'JFK',
+  'LAX',
+  'LHR',
+  'MIA',
+  'NRT',
+  'ORD',
+  'SEA',
+  'SIN',
+  'SYD',
+  'YYZ',
+] as const;
+const AWS_POPS = ['IAD79-P1', 'LAX50-C1', 'FRA56-P2', 'LHR62-C3', 'SIN2-C1', 'ORD58-P4'] as const;
 const coverHeaders = (): Record<string, string> | null => {
   const provider = startupManifest?.provider;
   switch (provider) {
@@ -169,28 +185,37 @@ const coverHeaders = (): Record<string, string> | null => {
       return {
         server: 'cloudflare',
         'cf-ray': `${opaque(8, 'hex')}-${pickOf(CF_POPS)}`,
-        'cf-cache-status': pickOf(['HIT', 'MISS', 'DYNAMIC']),
+        'cf-cache-status': pickOf(['HIT', 'MISS', 'DYNAMIC'] as const),
+        'alt-svc': 'h3=":443"; ma=86400',
       };
     case 'aws':
       return {
         server: 'AmazonS3',
         via: `1.1 ${opaque(16, 'hex')}.cloudfront.net (CloudFront)`,
-        'x-amz-cf-pop': pickOf(['IAD79-P1', 'LAX50-C1', 'FRA56-P2', 'LHR62-C3', 'SIN2-C1']),
-        'x-cache': pickOf(['Hit from cloudfront', 'Miss from cloudfront']),
+        'x-amz-cf-pop': pickOf(AWS_POPS),
+        'x-cache': pickOf(['Hit from cloudfront', 'Miss from cloudfront'] as const),
+        'x-amz-server-side-encryption': 'AES256',
       };
     case 'azure':
       return {
         server: 'Microsoft-IIS/10.0',
         'x-azure-ref': opaque(48),
-        'x-cache': pickOf(['TCP_HIT', 'TCP_MISS']),
+        'x-cache': pickOf(['TCP_HIT', 'TCP_MISS'] as const),
+        'x-content-type-options': 'nosniff',
       };
     case 'firebase':
       return {
         'x-served-by': `cache-${pickOf(CF_POPS).toLowerCase()}${opaque(2, 'hex')}`,
-        'x-cache': pickOf(['HIT', 'MISS']),
+        'x-cache': pickOf(['HIT', 'MISS'] as const),
+        'alt-svc': 'h3=":443"; ma=2592000',
       };
     case 'gcp':
-      return { server: 'Google Frontend', via: '1.1 google' };
+      return {
+        server: 'Google Frontend',
+        via: '1.1 google',
+        'alt-svc': 'h3=":443"; ma=2592000',
+        'x-content-type-options': 'nosniff',
+      };
     default:
       return null;
   }
