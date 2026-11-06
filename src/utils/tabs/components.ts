@@ -63,7 +63,6 @@ function adoptLoadedFrameUrl(id: number, frame: HTMLIFrameElement): void {
       emit(id, actual);
     }
   } catch {
-    // Cross-origin frame URLs cannot be inspected; keep the requested URL.
   }
 }
 
@@ -220,7 +219,6 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
         });
       }
     } catch {
-      // Cross-origin frames cannot expose their document title.
     }
     onTitleChange();
   };

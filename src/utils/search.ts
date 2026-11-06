@@ -464,8 +464,6 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   const frame = getTabFrame(id);
   if (!frame) return;
 
-  // Record the requested address before visit() waits on runtime/transport init.
-  // URL notifications from the outgoing frame can arrive during that wait.
   displayUrls.set(id, display);
 
   if (resolved.startsWith('/')) {
@@ -498,9 +496,6 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
     currentUrl = f?.src || '';
   }
 
-  // A frame can report the previous internal route while an external navigation
-  // is replacing it. Keep the requested destination in the bar until the frame
-  // reports the external URL instead of briefly showing the internal alias.
   const requestedDisplay = id != null ? displayUrls.get(id) : null;
   let staleInternalUrl =
     currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);

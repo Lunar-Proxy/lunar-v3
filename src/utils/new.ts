@@ -126,19 +126,13 @@ if (vBtn && vPanel && vArea) {
   });
 }
 
-// Open the external repo link without exposing its target in the DOM.
-// The anchor carries an encoded (reversed+base64) value in data-gh and has no
-// href attribute, so `a[href*="proxy"]`-style selectors and plain href reads
-// never see the destination at rest. Decode + open happens only on interaction.
 function openExternalFromData(el: HTMLElement): void {
   const raw = el.getAttribute('data-gh');
   if (!raw) return;
   try {
     const url = atob(raw).split('').reverse().join('');
     if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
-  } catch {
-    /* ignore malformed payloads */
-  }
+  } catch {}
 }
 const ghLink = document.querySelector<HTMLElement>('#v-area a[data-gh]');
 if (ghLink) {

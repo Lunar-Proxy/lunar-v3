@@ -1,4 +1,3 @@
-// TODO: use space v2 shit
 import fs from 'node:fs';
 import path from 'node:path';
 import { uniqueGames, type Game } from '../../src/utils/gameCatalog';

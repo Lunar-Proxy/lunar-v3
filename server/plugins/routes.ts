@@ -311,10 +311,6 @@ function runStep(command: string, args: string[]): Promise<void> {
 
   return new Promise((resolve, reject) => {
     const executable = path.resolve('node_modules/.bin', command);
-    // Build tools create caches and output files. If the route plugin was
-    // launched from a root shell (for example by an automation agent), keep
-    // those generated files owned by the workspace owner so the normal user
-    // can rebuild without EACCES on Vite's cache or dist artifacts.
     const owner = fs.statSync(process.cwd());
     const dropPrivileges = process.platform !== 'win32' && process.getuid?.() === 0;
     const child = spawn(executable, args, {

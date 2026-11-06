@@ -386,8 +386,6 @@ async function main() {
     try {
       const result = JavaScriptObfuscator.obfuscate(code, opts);
       const output = result.getObfuscatedCode();
-      // Engine scripts can be injected again after failed or concurrent startup.
-      // Scope generated lexical bindings so reinjection cannot redeclare them.
       await fs.writeFile(
         filePath,
         isEngineScript ? `(function(){${output}\n}).call(globalThis);` : output,
