@@ -17,12 +17,12 @@ const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
 const spinTimers = new Map<number, ReturnType<typeof setTimeout>>();
 let requestSeq = 0;
-let progressInterval: ReturnType<typeof setInterval> | null = null;
+const MAX_CACHED_ICONS = 64;
 let progressTimer: ReturnType<typeof setTimeout> | null = null;
 let progressTabId: number | null = null;
-let progressValue = 0;
+const tabProgress = new Map<number, number>();
 
-function setProgress(id: number, state: 'idle' | 'loading' | 'complete'): void {
+function setProgress(id: number, state: 'idle' | 'loading' | 'complete', value = 8): void {
   if (currentId() !== id) return;
   const bar = host().querySelector<HTMLElement>('#navigation-progress');
   if (!bar) return;
@@ -30,33 +30,24 @@ function setProgress(id: number, state: 'idle' | 'loading' | 'complete'): void {
   if (!fill) return;
 
   if (state === 'loading') {
-    if (progressTabId === id && bar.dataset.state === 'loading') return;
-    if (progressInterval) clearInterval(progressInterval);
     if (progressTimer) clearTimeout(progressTimer);
     progressTabId = id;
-    progressValue = 8;
     bar.dataset.state = 'loading';
-    fill.style.width = `${progressValue}%`;
-    progressInterval = setInterval(() => {
-      if (progressTabId !== id || currentId() !== id) return;
-      progressValue = Math.min(92, progressValue + Math.max(0.35, (92 - progressValue) * 0.08));
-      fill.style.width = `${progressValue}%`;
-    }, 180);
+    const next = Math.min(94, Math.max(tabProgress.get(id) ?? 0, value));
+    tabProgress.set(id, next);
+    fill.style.width = `${next}%`;
     return;
   }
 
-  if (progressInterval) clearInterval(progressInterval);
-  progressInterval = null;
   if (progressTimer) clearTimeout(progressTimer);
 
   if (state === 'complete' && progressTabId === id) {
-    progressValue = 100;
     progressTimer = setTimeout(() => {
       if (progressTabId === id && bar.dataset.state === 'complete') {
         bar.dataset.state = 'idle';
         fill.style.width = '0';
-        progressValue = 0;
         progressTabId = null;
+        tabProgress.delete(id);
       }
       progressTimer = null;
     }, 220);
@@ -66,24 +57,64 @@ function setProgress(id: number, state: 'idle' | 'loading' | 'complete'): void {
   }
 
   progressTabId = null;
-  progressValue = 0;
+  tabProgress.delete(id);
   bar.dataset.state = 'idle';
   fill.style.width = '0';
 }
 
+export function updateProgress(id: number, value: number): void {
+  setProgress(id, 'loading', value);
+}
+
+export function beginProgress(id: number): void {
+  tabProgress.set(id, 0);
+  setProgress(id, 'loading', 8);
+}
+
 export function syncProgress(id: number): void {
   const loading = findTab(id)?.dataset.loading === 'true';
-  setProgress(id, loading ? 'loading' : 'idle');
+  setProgress(id, loading ? 'loading' : 'idle', tabProgress.get(id) ?? 8);
 }
 
 function isCurrent(id: number, req: number): boolean {
   return reqs.get(id) === req;
 }
 
+function cacheIcon(origin: string, blobUrl: string): void {
+  store.delete(origin);
+  store.set(origin, blobUrl);
+  while (store.size > MAX_CACHED_ICONS) {
+    const oldest = store.keys().next().value as string | undefined;
+    if (!oldest) break;
+    const evicted = store.get(oldest);
+    store.delete(oldest);
+    if (evicted) releaseUnusedIcon(evicted);
+  }
+}
+
+function releaseUnusedIcon(blobUrl: string): void {
+  if (storeHasIcon(blobUrl) || Array.from(icons.values()).includes(blobUrl)) return;
+  URL.revokeObjectURL(blobUrl);
+}
+
+function storeHasIcon(blobUrl: string): boolean {
+  for (const cached of store.values()) if (cached === blobUrl) return true;
+  return false;
+}
+
+function setTabIcon(id: number, blobUrl: string): void {
+  const previous = icons.get(id);
+  icons.set(id, blobUrl);
+  if (previous && previous !== blobUrl) releaseUnusedIcon(previous);
+}
+
 export function clearIconState(id: number): void {
   reqs.delete(id);
   origins.delete(id);
+  tabProgress.delete(id);
+  const icon = icons.get(id);
   icons.delete(id);
+  if (icon) releaseUnusedIcon(icon);
   const timer = spinTimers.get(id);
   if (timer) clearTimeout(timer);
   spinTimers.delete(id);
@@ -115,6 +146,10 @@ function internalIcon(id: number): { icon: string; color: string } | null {
 export function spinner(id: number, on: boolean) {
   const b = findTab(id);
   if (!b) return;
+  if (!on) {
+    clearTimeout(spinTimers.get(id));
+    spinTimers.delete(id);
+  }
   const wasLoading = b.dataset.loading === 'true';
   if (on && wasLoading) {
     setProgress(id, 'loading');
@@ -136,7 +171,9 @@ export function spinner(id: number, on: boolean) {
     img.addEventListener(
       'error',
       () => {
+        const failed = icons.get(id);
         icons.delete(id);
+        if (failed) releaseUnusedIcon(failed);
         spinner(id, false);
       },
       { once: true },
@@ -173,15 +210,40 @@ export async function fetchIcon(id: number, pageUrl: string) {
       return;
     }
     const origin = parsed.origin;
+    const tracked = urls.get(id);
+    if (!tracked || tracked.startsWith('lunar://')) return;
+    const trackedAddress = decodeUrl(tracked) ?? tracked;
+    let trackedOrigin: string;
+    try {
+      trackedOrigin = new URL(trackedAddress, window.location.origin).origin;
+    } catch {
+      return;
+    }
+    if (trackedOrigin !== origin) return;
+
+    const stillOwnsOrigin = () => {
+      if (!isCurrent(id, req)) return false;
+      const current = urls.get(id);
+      if (!current || current.startsWith('lunar://')) return false;
+      try {
+        return new URL(decodeUrl(current) ?? current, window.location.origin).origin === origin;
+      } catch {
+        return false;
+      }
+    };
     if (origins.get(id) !== origin) {
       origins.set(id, origin);
+      const previous = icons.get(id);
       icons.delete(id);
+      if (previous) releaseUnusedIcon(previous);
     }
     const hit = store.get(origin);
 
     if (hit) {
-      if (!isCurrent(id, req)) return;
-      icons.set(id, hit);
+      if (!stillOwnsOrigin()) return;
+      store.delete(origin);
+      store.set(origin, hit);
+      setTabIcon(id, hit);
       done();
       return;
     }
@@ -189,11 +251,11 @@ export async function fetchIcon(id: number, pageUrl: string) {
     const wait = jobs.get(origin);
     if (wait) {
       const blobUrl = await wait;
-      if (!blobUrl || !isCurrent(id, req)) {
+      if (!blobUrl || !stillOwnsOrigin()) {
         done();
         return;
       }
-      icons.set(id, blobUrl);
+      setTabIcon(id, blobUrl);
       done();
       return;
     }
@@ -201,17 +263,22 @@ export async function fetchIcon(id: number, pageUrl: string) {
     const client = await transport();
 
     const task = (async (): Promise<string | null> => {
+      let timeout: ReturnType<typeof setTimeout> | undefined;
       const res = await Promise.race([
         client.request(new URL(`${iconEndpoint}${origin}`), 'GET', null, [], undefined),
-        new Promise<null>(r => setTimeout(() => r(null), 4000)),
-      ]);
+        new Promise<null>(resolve => {
+          timeout = setTimeout(() => resolve(null), 4000);
+        }),
+      ]).finally(() => {
+        if (timeout) clearTimeout(timeout);
+      });
 
       if (!res || res.status >= 400) return null;
       const blob = await new Response(res.body).blob();
       if (!blob.size) return null;
 
       const blobUrl = URL.createObjectURL(blob);
-      store.set(origin, blobUrl);
+      cacheIcon(origin, blobUrl);
       return blobUrl;
     })();
 
@@ -222,11 +289,11 @@ export async function fetchIcon(id: number, pageUrl: string) {
     } finally {
       if (jobs.get(origin) === task) jobs.delete(origin);
     }
-    if (!blobUrl || !isCurrent(id, req)) {
+    if (!blobUrl || !stillOwnsOrigin()) {
       done();
       return;
     }
-    icons.set(id, blobUrl);
+    setTabIcon(id, blobUrl);
     done();
   } catch {
     done();

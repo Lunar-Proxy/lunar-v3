@@ -20,13 +20,51 @@ import {
   getViewContainer,
 } from './state';
 import { host } from '../shadow';
-import { scramjetErrorDocument } from '../scramjetErrorPage';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
-import { cancelVisit, visit } from './navigation';
+import { cancelVisit, visit, visitHasDispatched } from './navigation';
 import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
+
+const titleWatchers = new Map<number, () => void>();
 
 function isInternal(url: string | undefined): url is InternalRoute {
   return !!url && (INTERNAL_ROUTES as readonly string[]).includes(url);
+}
+
+function normalizedPageUrl(value: string): string {
+  const decoded = decodeUrl(value) ?? tryDecodeURI(value) ?? value;
+  try {
+    const url = new URL(decoded, window.location.origin);
+    return `${url.origin}${url.pathname}${url.search}`;
+  } catch {
+    return decoded;
+  }
+}
+
+function frameMatchesTrackedUrl(id: number, frame: HTMLIFrameElement): boolean {
+  const tracked = urls.get(id);
+  if (!tracked || isInternal(tracked)) return !!tracked;
+  try {
+    const live = frame.contentWindow?.location.href;
+    if (!live || live === 'about:blank') return false;
+    return normalizedPageUrl(live) === normalizedPageUrl(tracked);
+  } catch {
+    return false;
+  }
+}
+
+function adoptLoadedFrameUrl(id: number, frame: HTMLIFrameElement): void {
+  if (!visitHasDispatched(id)) return;
+  try {
+    const live = frame.contentWindow?.location.href;
+    if (!live || live.startsWith('about:')) return;
+    const actual = decodeUrl(live) ?? tryDecodeURI(live) ?? live;
+    if (/^https?:\/\//i.test(actual) && actual !== urls.get(id)) {
+      urls.set(id, actual);
+      emit(id, actual);
+    }
+  } catch {
+    // Cross-origin frame URLs cannot be inspected; keep the requested URL.
+  }
 }
 
 onRefresh((id, url) => {
@@ -36,6 +74,16 @@ onRefresh((id, url) => {
     return;
   }
   const frame = frames.get(id);
+  if (frame && !frameMatchesTrackedUrl(id, frame)) {
+    const requested = tracked ? decodeUrl(tracked) ?? tracked : url;
+    try {
+      const address = new URL(requested, window.location.origin);
+      if (address.protocol === 'http:' || address.protocol === 'https:') {
+        setLabel(id, address.hostname);
+      }
+    } catch {}
+    return;
+  }
   if (frame) {
     const title = frameTitle(id, frame);
     if (title && title !== 'New Tab') setLabel(id, title);
@@ -147,6 +195,7 @@ export function makeTab(id: number): HTMLButtonElement {
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   const onTitleChange = () => {
     if (!frames.has(id) || (urls.get(id) && isInternal(urls.get(id)))) return false;
+    if (!frameMatchesTrackedUrl(id, frame)) return false;
     let title = '';
     try {
       title = frame.contentDocument?.title?.trim() ?? '';
@@ -157,15 +206,10 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
   };
 
   const observer = new MutationObserver(onTitleChange);
-  let titlePoll: ReturnType<typeof setInterval> | null = null;
-  let attempts = 0;
-
-  const stopPolling = () => {
-    if (titlePoll) clearInterval(titlePoll);
-    titlePoll = null;
-  };
 
   const connect = () => {
+    observer.disconnect();
+    adoptLoadedFrameUrl(id, frame);
     try {
       const doc = frame.contentDocument;
       if (doc) {
@@ -178,18 +222,15 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     } catch {
       // Cross-origin frames cannot expose their document title.
     }
-    const foundTitle = onTitleChange();
-    if (foundTitle) stopPolling();
-    return foundTitle;
+    onTitleChange();
   };
 
-  if (!connect()) {
-    titlePoll = setInterval(() => {
-      attempts++;
-      if (!frames.has(id) || onTitleChange() || attempts >= 30) stopPolling();
-    }, 500);
-  }
+  connect();
   frame.addEventListener('load', connect);
+  return () => {
+    frame.removeEventListener('load', connect);
+    observer.disconnect();
+  };
 }
 
 export function removeTab(bar: HTMLElement, id: number) {
@@ -198,6 +239,8 @@ export function removeTab(bar: HTMLElement, id: number) {
   const wasActive = b.dataset.active === 'true';
   cancelVisit(id);
   clearIconState(id);
+  titleWatchers.get(id)?.();
+  titleWatchers.delete(id);
 
   const prevSep = b.previousElementSibling;
   const nextSep = b.nextElementSibling;
@@ -275,43 +318,16 @@ export function addTab(bar: HTMLElement, url = '/new') {
       spinner(id, false);
       return;
     }
+    adoptLoadedFrameUrl(id, frame);
+    if (!frameMatchesTrackedUrl(id, frame)) return;
     const t = frameTitle(id, frame);
     if (t) setLabel(id, t);
-    let frameUrl: string | undefined;
-    let crossOrigin = false;
-    try {
-      frameUrl = frame.contentWindow?.location.href;
-    } catch {
-      crossOrigin = true;
-    }
-    if (crossOrigin && tracked) {
-      const address = decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked;
-      try {
-        const destination = new URL(address);
-        if (destination.protocol === 'http:' || destination.protocol === 'https:') {
-          frame.srcdoc = scramjetErrorDocument(
-            address,
-            new Error('The connection to this page was refused.'),
-          );
-          spinner(id, false);
-          return;
-        }
-      } catch {}
-    }
-    const effectiveUrl = frameUrl && !frameUrl.startsWith('about:') ? frameUrl : tracked;
-    const display = effectiveUrl
-      ? (decodeUrl(effectiveUrl) ?? tryDecodeURI(effectiveUrl) ?? effectiveUrl)
-      : null;
     spinner(id, false);
-    if (display) {
-      void fetchIcon(id, display);
-      emit(id, display);
-    }
   };
   frame.addEventListener('load', onFrameLoad);
   frame.addEventListener('pageshow', onFrameLoad);
 
-  watchTitle(id, frame);
+  titleWatchers.set(id, watchTitle(id, frame));
   focusTab(bar, id);
   replaceIcons?.(b);
 }

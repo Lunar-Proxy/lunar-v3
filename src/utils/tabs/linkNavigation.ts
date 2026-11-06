@@ -88,8 +88,6 @@ export function openLinkInLunarTab(
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
 
   event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
   openTab(url.href);
   return true;
 }

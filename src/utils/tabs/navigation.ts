@@ -1,6 +1,6 @@
 import { wrapper } from '../backend';
 import { scramjetErrorDocument } from '../scramjetErrorPage';
-import { spinnerTimeout, fetchIcon } from './favicon';
+import { spinnerTimeout, fetchIcon, beginProgress, updateProgress, spinner } from './favicon';
 import {
   currentId,
   tryDecodeURI,
@@ -13,12 +13,21 @@ import {
 } from './state';
 
 const WAIT_MS = 12_000;
-const inflight = new Map<number, { url: string; loaded: boolean; token: number }>();
+const inflight = new Map<number, { url: string; started: boolean; token: number }>();
 const timeouts = new Map<number, number>();
 const visitTokens = new Map<number, number>();
 
+function finishVisit(id: number, token: number): void {
+  if (inflight.get(id)?.token !== token) return;
+  inflight.delete(id);
+  const timeout = timeouts.get(id);
+  if (timeout) window.clearTimeout(timeout);
+  timeouts.delete(id);
+  spinner(id, false);
+}
+
 function mark(id: number, url: string, frameEl: HTMLIFrameElement, token: number) {
-  inflight.set(id, { url, loaded: false, token });
+  inflight.set(id, { url, started: false, token });
 
   const old = timeouts.get(id);
   if (old) window.clearTimeout(old);
@@ -26,13 +35,15 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement, token: number
   const timeout = window.setTimeout(() => {
     const entry = inflight.get(id);
     if (entry?.token === token) {
-      entry.loaded = true;
-      timeouts.delete(id);
+      if (frames.get(id) === frameEl) finishVisit(id, token);
+      else cancelVisit(id);
     }
   }, WAIT_MS);
 
   timeouts.set(id, timeout);
+}
 
+function watchNavigationLoad(id: number, frameEl: HTMLIFrameElement, token: number): void {
   let resolved = false;
   frameEl.addEventListener(
     'load',
@@ -41,10 +52,7 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement, token: number
       resolved = true;
       const entry = inflight.get(id);
       if (entry?.token !== token) return;
-      entry.loaded = true;
-      const live = timeouts.get(id);
-      if (live) window.clearTimeout(live);
-      timeouts.delete(id);
+      finishVisit(id, token);
     },
     { once: true },
   );
@@ -56,6 +64,11 @@ export function cancelVisit(id: number): void {
   const timeout = timeouts.get(id);
   if (timeout) window.clearTimeout(timeout);
   timeouts.delete(id);
+}
+
+export function visitHasDispatched(id: number): boolean {
+  const entry = inflight.get(id);
+  return !!entry?.started;
 }
 
 export async function waitForFrameController(frame: HTMLIFrameElement): Promise<void> {
@@ -113,7 +126,7 @@ export function currentUrl(): string | null {
   if (id == null) return null;
 
   const entry = inflight.get(id);
-  if (entry && !entry.loaded) return entry.url;
+  if (entry) return entry.url;
 
   const raw = urls.get(id) ?? '';
   if (!raw || raw === 'about:blank') return null;
@@ -137,16 +150,20 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
   const pending = inflight.get(id);
-  if (pending && !pending.loaded && pending.url === url) return;
+  if (pending?.url === url) return;
   const token = (visitTokens.get(id) ?? 0) + 1;
   visitTokens.set(id, token);
   const isCurrent = () => visitTokens.get(id) === token && frames.get(id) === frameEl;
   mark(id, url, frameEl, token);
+  beginProgress(id);
   spinnerTimeout(id);
   try {
     new URL(url, 'http://lunar.invalid/');
   } catch (error) {
-    if (isCurrent()) frameEl.srcdoc = scramjetErrorDocument(url, error);
+    if (isCurrent()) {
+      frameEl.srcdoc = scramjetErrorDocument(url, error);
+      finishVisit(id, token);
+    }
     return;
   }
   const early = decodeUrl(url) ?? tryDecodeURI(url) ?? url;
@@ -155,8 +172,10 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
   try {
     await wrapper.init();
     if (!isCurrent()) return;
+    updateProgress(id, 28);
     await waitForFrameController(frameEl);
     if (!isCurrent()) return;
+    updateProgress(id, 46);
     ensureWatcher(id);
     const controller = wrapper.instance;
     if (!controller) throw new Error('Scramjet controller is not initialized');
@@ -169,8 +188,16 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
       scramFrames.set(id, frameObj);
     }
     frameEl.removeAttribute('srcdoc');
+    watchNavigationLoad(id, frameEl, token);
+    updateProgress(id, 68);
+    const entry = inflight.get(id);
+    if (entry?.token === token) entry.started = true;
     frameObj.go(url);
+    updateProgress(id, 78);
   } catch (error) {
-    if (isCurrent()) frameEl.srcdoc = scramjetErrorDocument(url, error);
+    if (isCurrent()) {
+      frameEl.srcdoc = scramjetErrorDocument(url, error);
+      finishVisit(id, token);
+    }
   }
 }

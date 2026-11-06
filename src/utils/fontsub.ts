@@ -132,13 +132,6 @@ function processTree(root: Element): void {
   for (let i = 0; i < kids.length; i++) processTree(kids[i]);
 }
 
-function processExistingDOM(): void {
-  for (const root of roots) processRoot(root);
-  try {
-    document.body.classList.add('font-sub-ready');
-  } catch {}
-}
-
 function processRoot(root: Document | ShadowRoot): void {
   const scope: any = (root as Document).body || root;
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
@@ -222,7 +215,7 @@ function observeRoot(root: Document | ShadowRoot): void {
       }
     }
   });
-  const scope: any = (root as Document).body || root;
+  const scope: any = root instanceof Document ? root.documentElement || root : root;
   observer.observe(scope, {
     childList: true,
     subtree: true,
@@ -230,15 +223,6 @@ function observeRoot(root: Document | ShadowRoot): void {
     attributes: true,
     attributeFilter: ['placeholder', 'alt'],
   });
-}
-
-function observe(): void {
-  if (typeof MutationObserver === 'undefined') return;
-  for (const root of roots) {
-    try {
-      observeRoot(root);
-    } catch {}
-  }
 }
 
 function interceptCopy(): void {
@@ -386,21 +370,10 @@ async function boot(): Promise<void> {
   if (!landing) trackRoot(document);
   else documentEnabled = false;
   scanRoots();
-  observe();
   interceptCopy();
   try {
-    processExistingDOM();
+    document.body?.classList.add('font-sub-ready');
   } catch {}
-  const rerun = () => {
-    try {
-      scanRoots();
-      processExistingDOM();
-    } catch {}
-  };
-  document.addEventListener('astro:page-load', rerun);
-  document.addEventListener('astro:after-swap', rerun);
-  window.addEventListener('load', () => setTimeout(rerun, 300));
-  setTimeout(scanRoots, 1500);
 }
 
 if (!booted && typeof document !== 'undefined') {

@@ -58,6 +58,15 @@ export function inject() {
 }
 #suggestions {
   overscroll-behavior: contain;
+  scrollbar-color: var(--color-bg-active) transparent;
+  scrollbar-width: thin;
+}
+#suggestions::-webkit-scrollbar {
+  width: 6px;
+}
+#suggestions::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--color-bg-active);
 }
 .url-bar input:focus {
   outline: none;

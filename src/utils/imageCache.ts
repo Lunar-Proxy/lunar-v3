@@ -33,6 +33,7 @@ const memory = new Map<string, Blob>();
 const pending = new Map<string, Promise<Blob>>();
 let databasePromise: Promise<IDBDatabase | null> | null = null;
 let observer: MutationObserver | null = null;
+const observedRoots = new WeakSet<Node>();
 
 export function imageKey(url: string): string {
   let hash = 14_695_981_039_346_656_037n;
@@ -232,8 +233,10 @@ function hydrateTree(root: ParentNode): void {
 
 export function observeCachedImages(root: ParentNode = document): void {
   hydrateTree(root);
-  if (observer || !document.documentElement) return;
-  observer = new MutationObserver(records => {
+  if (typeof MutationObserver === 'undefined') return;
+  const target = root instanceof Document ? root.documentElement : (root as Node);
+  if (!target || observedRoots.has(target)) return;
+  observer ??= new MutationObserver(records => {
     for (const record of records) {
       record.addedNodes.forEach(node => {
         if (node instanceof HTMLImageElement && node.dataset.imageKey) void hydrate(node);
@@ -241,7 +244,8 @@ export function observeCachedImages(root: ParentNode = document): void {
       });
     }
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  observer.observe(target, { childList: true, subtree: true });
+  observedRoots.add(target);
 }
 
 export function loadImageElement(image: HTMLImageElement, url: string): void {

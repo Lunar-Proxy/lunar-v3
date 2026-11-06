@@ -22,6 +22,7 @@ import { spinnerTimeout } from './tabs/favicon';
 import { ROUTE_ALIAS, lunarForPath } from './tabs/types';
 
 const protoMap: Record<string, string> = {
+  new: '/new',
   g4m: 'lunar://g4m',
 };
 
@@ -112,7 +113,7 @@ function splitHost(v: string): { a: string; h: string; b: string } | null {
 }
 
 function items(): HTMLElement[] {
-  return panel ? (Array.from(panel.querySelectorAll('.row')) as HTMLElement[]) : [];
+  return panel ? (Array.from(panel.querySelectorAll('.suggestion-row')) as HTMLElement[]) : [];
 }
 
 function paint(input: HTMLInputElement): void {
@@ -172,14 +173,14 @@ function hide(input: HTMLInputElement): void {
 function row(r: Row, i: number): string {
   return `
   <div
-  class="row"
+  class="suggestion-row"
   data-i="${i}"
   data-url="${esc(r.url)}"
   data-value="${encodeURIComponent(r.value)}"
-  style="display:flex;align-items:center;gap:10px;padding:7px 10px;margin:0 4px;border-radius:6px;cursor:pointer;"
+  style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin:2px 6px;border-radius:8px;cursor:pointer;transition:background-color 120ms ease;"
   >
-  <i data-lucide="${esc(r.icon)}" style="width:16px;height:16px;color:var(--color-text-subtle);flex-shrink:0;"></i>
-  <span style="font-size:14px;color:var(--color-text-default);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">
+  <i data-lucide="${esc(r.icon)}" style="width:15px;height:15px;color:var(--color-text-subtle);flex-shrink:0;"></i>
+  <span style="font-size:13px;line-height:1.4;color:var(--color-text-default);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">
   ${esc(r.text)}
   </span>
   </div>`;
@@ -208,7 +209,7 @@ function show(rows: Row[], input: HTMLInputElement): void {
     if (r.section) {
       parts.push(divider());
       parts.push(
-        `<div style="font-size:11px;color:var(--color-text-subtle);padding:4px 14px 2px;font-weight:500;">${esc(r.section)}</div>`,
+        `<div style="font-size:10px;color:var(--color-text-subtle);padding:7px 16px 3px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;">${esc(r.section)}</div>`,
       );
       continue;
     }
@@ -220,7 +221,7 @@ function show(rows: Row[], input: HTMLInputElement): void {
   replaceIcons?.(panel);
 
   panel.onmousedown = e => {
-    const el = (e.target as HTMLElement).closest('.row') as HTMLElement | null;
+    const el = (e.target as HTMLElement).closest('.suggestion-row') as HTMLElement | null;
     if (!el) return;
     const url = el.dataset.url;
     if (!url) return;
@@ -234,7 +235,7 @@ function show(rows: Row[], input: HTMLInputElement): void {
   };
 
   panel.onmousemove = e => {
-    const el = (e.target as HTMLElement).closest('.row') as HTMLElement | null;
+    const el = (e.target as HTMLElement).closest('.suggestion-row') as HTMLElement | null;
     if (el) {
       input.dataset.idx = el.dataset.i!;
       preview(input, el);
@@ -345,7 +346,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
   if (text.startsWith('lunar://')) {
     for (const [key, protoUrl] of Object.entries(protoMap)) {
       if (protoUrl.startsWith(text)) {
-        const labels: Record<string, string> = { g4m: 'Games' };
+        const labels: Record<string, string> = { new: 'New Tab', g4m: 'Games' };
         const label = labels[key] || key;
         internal.push({ text: label, url: protoUrl, icon: 'file-code', value: protoUrl });
       }
@@ -463,6 +464,10 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   const frame = getTabFrame(id);
   if (!frame) return;
 
+  // Record the requested address before visit() waits on runtime/transport init.
+  // URL notifications from the outgoing frame can arrive during that wait.
+  displayUrls.set(id, display);
+
   if (resolved.startsWith('/')) {
     spinnerTimeout(id);
     frame.src = resolved;
@@ -475,8 +480,6 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     emit(id, resolved);
     await visit(id, frame, resolved);
   }
-  displayUrls.set(id, display);
-
   frame.focus();
 
   setTimeout(() => {
@@ -495,14 +498,33 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
     currentUrl = f?.src || '';
   }
 
+  // A frame can report the previous internal route while an external navigation
+  // is replacing it. Keep the requested destination in the bar until the frame
+  // reports the external URL instead of briefly showing the internal alias.
+  const requestedDisplay = id != null ? displayUrls.get(id) : null;
+  let staleInternalUrl =
+    currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
+  if (!staleInternalUrl && currentUrl) {
+    try {
+      staleInternalUrl = !!lunarForPath(new URL(currentUrl, window.location.origin).pathname);
+    } catch {}
+  }
+  if (
+    requestedDisplay &&
+    /^https?:\/\//i.test(requestedDisplay) &&
+    staleInternalUrl
+  ) {
+    return;
+  }
+
   if (!force && id != null && currentUrl === displayUrls.get(id)) return;
 
   const decoded = currentUrl ? displayAddress(currentUrl) : '';
 
   let pathname = '';
-  if (currentUrl) {
+  if (decoded) {
     try {
-      pathname = new URL(currentUrl, window.location.origin).pathname;
+      pathname = new URL(decoded, window.location.origin).pathname;
     } catch {}
   }
   const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
@@ -680,7 +702,9 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     .querySelector('.tabs')
     ?.addEventListener('click', () => setTimeout(onSyncForce, 0));
   onUrl((_id, _url) => {
-    if (_id === tabs.getActiveId() && host().activeElement !== input) onSyncForce();
+    if (_id !== tabs.getActiveId()) return;
+    displayUrls.set(_id, _url);
+    if (host().activeElement !== input) onSyncForce();
   });
 
   renderMask(input, wrap);
@@ -717,11 +741,12 @@ function boot(): void {
     'margin-top:0',
     'background:var(--color-bg-overlay)',
     'border:1px solid var(--color-bg-hover)',
-    'border-radius:0 0 12px 12px',
-    'box-shadow:0 12px 32px rgba(0,0,0,0.45)',
+    'border-radius:12px',
+    'box-shadow:0 14px 36px rgba(0,0,0,0.38)',
     'z-index:100',
-    'max-height:none',
-    'padding:4px 0',
+    'max-height:min(360px,60vh)',
+    'overflow-y:auto',
+    'padding:5px 0',
   ].join(';');
 
   wrap.appendChild(panel);

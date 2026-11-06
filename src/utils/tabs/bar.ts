@@ -13,7 +13,7 @@ import {
 } from './state';
 import { appendHost, host } from '../shadow';
 import { INTERNAL_PROTOS } from './types';
-import { spinner } from './favicon';
+import { spinnerTimeout, spinner } from './favicon';
 import { currentUrl, visit } from './navigation';
 import configAPI from '../config/config';
 import { initBrowserMenu } from '../browserMenu';
@@ -38,14 +38,13 @@ function normalizeHistoryUrl(url: string) {
 }
 
 function navAction(id: number, fn: () => void) {
-  spinner(id, true);
+  spinnerTimeout(id);
   try {
     fn();
   } catch {
     spinner(id, false);
     return;
   }
-  setTimeout(() => spinner(id, false), 12_000);
 }
 
 function canGoBack(id: number) {
@@ -259,7 +258,7 @@ async function updateBookmarkState() {
     return;
   }
   const requestVersion = ++bookmarkVersion;
-  const list = (await configAPI.bookmarks.getItem<any[]>('list')) || [];
+  const list = await readFavorites();
   if (requestVersion !== bookmarkVersion) return;
   applyBookmarkState(list.some(b => urlsMatch(b.url, url)));
 }
@@ -275,12 +274,13 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
   if (!url) return;
 
   const id = currentId();
-  const list = (await configAPI.bookmarks.getItem<any[]>('list')) || [];
+  const list = await readFavorites();
   const idx = list.findIndex(b => urlsMatch(b.url, url));
 
   if (idx >= 0) {
     list.splice(idx, 1);
     await configAPI.bookmarks.setItem('list', list);
+    bookmarkCache = list;
     applyBookmarkState(false);
   } else {
     const title = (id != null ? titles.get(id) : '') || url;
@@ -301,6 +301,7 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
     }
     list.push({ title, url, icon });
     await configAPI.bookmarks.setItem('list', list);
+    bookmarkCache = list;
     applyBookmarkState(true);
   }
   void renderFavorites();
@@ -313,19 +314,25 @@ type Favorite = { title: string; url: string; icon: string };
 
 const HIDDEN_FAVORITES = new Set(['lunar://g4m']);
 
-const readFavorites = async () => (await configAPI.bookmarks.getItem<Favorite[]>('list')) || [];
+let bookmarkCache: Favorite[] | null = null;
+async function readFavorites(): Promise<Favorite[]> {
+  if (bookmarkCache) return bookmarkCache;
+  const value = await configAPI.bookmarks.getItem<Favorite[]>('list');
+  bookmarkCache = Array.isArray(value) ? value : [];
+  return bookmarkCache;
+}
 
 function favoriteIcon(icon: string): HTMLElement {
   if (icon.startsWith('data:') || icon.startsWith('blob:')) {
     const img = document.createElement('img');
     img.src = icon;
     img.alt = '';
-    img.className = 'h-4 w-4 flex-shrink-0 rounded-sm';
+    img.className = 'h-3.5 w-3.5 flex-shrink-0 rounded-sm';
     return img;
   }
   const i = document.createElement('i');
   i.dataset.lucide = icon || 'globe';
-  i.className = 'h-4 w-4 flex-shrink-0';
+  i.className = 'h-3.5 w-3.5 flex-shrink-0';
   return i;
 }
 
@@ -340,17 +347,17 @@ function makeFavChip(bm: Favorite) {
   chip.type = 'button';
   chip.title = bm.title;
   chip.className =
-    'group text-text-muted hover:bg-bg-hover hover:text-text-default flex h-7 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md pr-1.5 pl-2.5 text-[12px] font-medium transition-colors duration-100';
+    'group text-text-muted hover:bg-bg-hover hover:text-text-default focus-visible:outline-iris flex h-6 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium leading-none transition-colors duration-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1';
 
   const label = document.createElement('span');
-  label.className = 'max-w-[140px] truncate select-none';
+  label.className = 'max-w-[128px] truncate select-none';
   label.textContent = bm.title;
 
   const del = document.createElement('span');
   del.setAttribute('role', 'button');
   del.dataset.removeFavorite = '';
   del.className =
-    'text-text-subtle hover:bg-bg-active hover:text-text-default flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full opacity-0 transition-[opacity,background-color,color] duration-100 group-hover:opacity-100';
+    'text-text-subtle hover:bg-bg-active hover:text-text-default flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full opacity-0 transition-[opacity,background-color,color] duration-100 group-hover:opacity-100 group-focus-visible:opacity-100';
   del.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
@@ -361,10 +368,9 @@ function makeFavChip(bm: Favorite) {
       favoriteGo(bm.url);
       return;
     }
-    await configAPI.bookmarks.setItem(
-      'list',
-      (await readFavorites()).filter(b => b.url !== bm.url),
-    );
+    const updated = (await readFavorites()).filter(b => b.url !== bm.url);
+    await configAPI.bookmarks.setItem('list', updated);
+    bookmarkCache = updated;
     void renderFavorites();
     void updateBookmarkState();
   });

@@ -73,6 +73,16 @@
 
 .url-bar[data-search-mode='address'] #engine-picker {
   cursor: text;
+  pointer-events: none;
+}
+
+.url-bar[data-search-mode='address'] #engine-picker:hover {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.url-bar[data-search-mode='address'] > div:nth-child(2) {
+  margin-left: 0;
 }
 
 .engine-picker-option:hover,

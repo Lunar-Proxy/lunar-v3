@@ -1,0 +1,12 @@
+---
+import { fontFileForSeed } from '../utils/fontmap';
+
+let buildSeed = '';
+try {
+  if (typeof __LUNAR_BUILD_ID__ === 'string') buildSeed = __LUNAR_BUILD_ID__;
+} catch {}
+
+const fontFile = fontFileForSeed(buildSeed);
+---
+
+<link rel="preload" href={fontFile} as="font" type="font/woff2" crossorigin="anonymous" />

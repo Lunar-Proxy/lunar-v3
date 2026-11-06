@@ -42,18 +42,12 @@ function requestAddress(request: any): string {
   return 'the requested page';
 }
 
-export function isDocumentRequest(request: any): boolean {
-  const destinations = [request?.destination, request?.rawDestination];
+export function isNavigationRequest(request: any): boolean {
+  const destination = request?.destination ?? request?.rawDestination;
   return (
-    request?.mode === 'navigate' ||
-    destinations.includes('document') ||
-    destinations.includes('iframe')
-  );
-}
-
-function isRateLimitResponse(response: Response): boolean {
-  return (
-    response.status === 429 || (response.status === 503 && response.headers.has('retry-after'))
+    request?.mode === 'navigate' &&
+    (!destination || destination === 'document' || destination === 'iframe') &&
+    (!request?.method || request.method === 'GET' || request.method === 'HEAD')
   );
 }
 
@@ -229,27 +223,8 @@ export async function createScramjetErrorPagePlugin(): Promise<any> {
 
     install(frame: any): void {
       super.install(frame);
-      this.tap(frame.hooks.fetch.response, (context: any, props: any) => {
-        const response = props.response;
-        if (
-          !isDocumentRequest(context.request) ||
-          response.status < 400 ||
-          isRateLimitResponse(response)
-        )
-          return;
-        response.body = scramjetErrorHtml(requestAddress(context), response.status, lunarTheme());
-        response.status = 200;
-        response.statusText = 'OK';
-        response.headers.set('content-type', 'text/html; charset=utf-8');
-        response.headers.set('cache-control', 'no-store');
-        response.headers.delete('content-length');
-        response.headers.delete('content-encoding');
-        response.headers.delete('content-security-policy');
-        response.headers.delete('content-security-policy-report-only');
-        response.headers.delete('x-frame-options');
-      });
       this.tap(frame.hooks.error.request, (context: any, props: any) => {
-        if (!isDocumentRequest(context.rawrequest)) return;
+        if (!isNavigationRequest(context.rawrequest)) return;
         props.suppressError = true;
         props.setResponse = {
           body: scramjetErrorHtml(requestAddress(context), context.error, lunarTheme()),

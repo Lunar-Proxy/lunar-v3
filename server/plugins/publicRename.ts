@@ -7,6 +7,7 @@ import { getVirtualWasmPath, loadBuildManifest } from './buildConfig';
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
 const publicDir = path.resolve('public');
+const RANDOMIZED_PUBLIC_DIRS = ['a/space/', 'icons/search-engines/'];
 
 const manifest = loadBuildManifest();
 const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/engine';
@@ -53,7 +54,11 @@ function shouldSkip(rel: string, publicFiles: Set<string>): boolean {
   if (path.basename(rel).startsWith('txtd-')) return true;
   if (seededSw && rel === seededSw) return true;
   if (rel === 'entry.mjs' || rel === 'entry2.mjs') return true;
-  if (publicFiles.has(rel) && !rel.startsWith('a/space/')) return true;
+  if (
+    publicFiles.has(rel) &&
+    !RANDOMIZED_PUBLIC_DIRS.some(directory => rel.startsWith(directory))
+  )
+    return true;
   return false;
 }
 
@@ -93,8 +98,6 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
     'helper',
     'lib',
   ];
-  let poolCursor = 0;
-
   for (const dir of [distClient, distServer]) {
     const files = await listFiles(dir);
     const entries = files.map(filePath => {
@@ -103,6 +106,7 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
     });
 
     for (const { rel } of entries) {
+      if (renameMap.has(rel)) continue;
       if (shouldSkip(rel, publicFiles)) continue;
       const ext = path.extname(rel);
       const content = await fs.readFile(path.join(dir, rel));
@@ -112,14 +116,16 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
         .digest('base64url')
         .slice(0, 8);
       const buildHash = manifest?.buildId.slice(0, 8) ?? randomHash(8);
-      const hash = `${contentHash}${buildHash}`;
+      const pathHash = crypto.createHash('sha256').update(rel).digest('base64url').slice(0, 4);
+      const hash = `${contentHash}${buildHash}${pathHash}`;
+      const poolIndex = [...pathHash].reduce((sum, char) => sum + char.charCodeAt(0), 0) % chunkPool.length;
+      const directory = rel.startsWith(`${engineDir}/`) ? engineDir : 'chunks';
       let name: string;
+      let collision = 0;
       do {
-        if (rel.startsWith(`${engineDir}/`)) {
-          name = `${engineDir}/${chunkPool[poolCursor++ % chunkPool.length]}.${hash}${ext}`;
-        } else {
-          name = `chunks/${chunkPool[poolCursor++ % chunkPool.length]}.${hash}${ext}`;
-        }
+        const poolName = chunkPool[(poolIndex + collision) % chunkPool.length];
+        name = `${directory}/${poolName}.${hash}${collision ? `_${collision}` : ''}${ext}`;
+        collision++;
       } while (usedNames.has(name));
       usedNames.add(name);
       renameMap.set(rel, name);
