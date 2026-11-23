@@ -19,6 +19,7 @@ import {
   tryDecodeURI,
   getViewContainer,
   disposeTabState,
+  onCurrentChange,
 } from './state';
 import { host } from '../shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
@@ -186,20 +187,35 @@ export function makeTab(id: number): HTMLButtonElement {
 
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   let observed: Document | null = null;
-  const onTitleChange = () => {
-    if (!frames.has(id) || isInternal(urls.get(id))) return false;
+  let pollTimer = 0;
+
+  const syncTitle = () => {
+    if (!frames.has(id) || isInternal(urls.get(id))) return;
     const doc = frame.contentDocument;
-    if (!doc || doc !== observed) return false;
-    const title = doc.title?.trim() ?? '';
-    if (!title || title === 'New Tab') return false;
+    if (!doc || doc !== observed) return;
+    const title = frameTitle(id, frame).replace(/\s+/g, ' ').trim();
+    if (!title || title === 'New Tab') return;
     if (titles.get(id) !== title) setLabel(id, title);
-    return true;
   };
 
-  const observer = new MutationObserver(onTitleChange);
+  const observer = new MutationObserver(syncTitle);
+
+  const updatePolling = (activeId: number | null) => {
+    if (activeId === id && !pollTimer) {
+      pollTimer = window.setInterval(syncTitle, 500);
+    } else if (activeId !== id && pollTimer) {
+      window.clearInterval(pollTimer);
+      pollTimer = 0;
+    }
+  };
+  const unsubscribeCurrent = onCurrentChange(updatePolling);
 
   const connect = () => {
     observer.disconnect();
+    if (observed) {
+      observed.removeEventListener('readystatechange', syncTitle);
+      observed.removeEventListener('DOMContentLoaded', syncTitle);
+    }
     adoptLoadedFrameUrl(id, frame);
     const doc = frame.contentDocument ?? null;
     observed = doc;
@@ -210,15 +226,24 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
           subtree: true,
           characterData: true,
         });
+        doc.addEventListener('readystatechange', syncTitle);
+        doc.addEventListener('DOMContentLoaded', syncTitle, { once: true });
       }
     } catch {}
-    onTitleChange();
+    syncTitle();
   };
 
+  updatePolling(currentId());
   connect();
   frame.addEventListener('load', connect);
   return () => {
     frame.removeEventListener('load', connect);
+    if (observed) {
+      observed.removeEventListener('readystatechange', syncTitle);
+      observed.removeEventListener('DOMContentLoaded', syncTitle);
+    }
+    if (pollTimer) window.clearInterval(pollTimer);
+    unsubscribeCurrent();
     observer.disconnect();
   };
 }
