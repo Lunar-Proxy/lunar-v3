@@ -178,3 +178,11 @@
   line-height: 1;
   padding-top: 1px;
 }
+
+.tab-btn[data-active="false"] {
+  color: var(--color-text-muted);
+}
+
+.tab-btn[data-active="false"]:hover {
+  color: var(--color-text-default);
+}

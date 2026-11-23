@@ -12,6 +12,7 @@ export type LinkActivationEvent = {
 export type LinkActivationOptions = {
   button?: 0 | 1;
   target?: string;
+  navigateCurrent?: (url: string) => void;
 };
 
 export type OpenWindow = (
@@ -34,16 +35,17 @@ export function createLunarWindowOpenHandler(
       return null;
     }
 
-    if (target === '_self') {
+    if (target === '_self' || target === '_top' || target === '_parent') {
       if (url && (url.protocol === 'http:' || url.protocol === 'https:')) {
-        return nativeOpen(rawUrl, rawTarget, features);
+        return nativeOpen(rawUrl, '_self', features);
       }
       return null;
     }
 
     if (!url || url.href === 'about:blank') return openInLunar('/new');
-    if (url.protocol === 'http:' || url.protocol === 'https:') return openInLunar(url.href);
-    return null;
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (target === '_blank') return openInLunar(url.href);
+    return nativeOpen(rawUrl, rawTarget, features);
   };
 }
 
@@ -68,15 +70,15 @@ export function openLinkInLunarTab(
 ): boolean {
   const button = options.button ?? 0;
   if (event.button !== button) return false;
-  if (event.defaultPrevented) return false;
 
   const target = options.target?.trim().toLowerCase() || '';
-  const targetsAnotherContext = target !== '' && target !== '_self';
   const requestsNewTab =
     button === 1 ||
-    targetsAnotherContext ||
+    target === '_blank' ||
     Boolean(event.ctrlKey || event.metaKey || event.shiftKey);
-  if (!requestsNewTab) return false;
+  const targetsTopLevel = target === '_top' || target === '_parent';
+  if (!requestsNewTab && !targetsTopLevel) return false;
+  if (event.defaultPrevented) return false;
 
   let url: URL;
   try {
@@ -88,6 +90,9 @@ export function openLinkInLunarTab(
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
 
   event.preventDefault();
-  openTab(url.href);
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  if (requestsNewTab) openTab(url.href);
+  else options.navigateCurrent?.(url.href);
   return true;
 }

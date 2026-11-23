@@ -1,6 +1,7 @@
 ---
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
+import Analytics from '../layouts/Analytics.astro';
 const messages = [
   "this page doesn't exist :(",
   "searching for a page that doesn't exist...",
@@ -14,6 +15,7 @@ const message = messages[Math.floor(Math.random() * messages.length)];
 <!doctype html>
 <html lang="en">
   <head>
+    <Analytics />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#191724" />

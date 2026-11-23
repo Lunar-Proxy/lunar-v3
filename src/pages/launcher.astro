@@ -2,6 +2,7 @@
 import '@/main.css';
 import Icons from '../layouts/lucide.astro';
 import FontPreload from '../layouts/FontPreload.astro';
+import Analytics from '../layouts/Analytics.astro';
 import { gameSlug } from '../utils/gameCatalog';
 import { getGames } from '../../server/games';
 
@@ -14,6 +15,7 @@ const hasLaunchRequest = Boolean(wanted);
 <!doctype html>
 <html lang="en" class="h-full">
   <head>
+    <Analytics />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#191724" />

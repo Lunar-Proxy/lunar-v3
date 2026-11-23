@@ -37,8 +37,15 @@
   color: var(--color-text-default);
 }
 
+.menu-item:focus-visible,
+.menu-zoom button:focus-visible {
+  outline: 2px solid var(--color-iris);
+  outline-offset: 1px;
+  color: var(--color-text-default);
+}
+
 .menu-item:active {
-  transform: scale(0.98);
+  background: var(--color-bg-active);
 }
 
 .menu-item svg,
@@ -73,7 +80,7 @@
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text-default);
   transition:
@@ -86,7 +93,7 @@
 }
 
 .menu-zoom button:active {
-  transform: scale(0.96);
+  background: var(--color-bg-active);
 }
 
 .menu-zoom button svg {

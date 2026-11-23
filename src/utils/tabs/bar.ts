@@ -15,7 +15,8 @@ import {
 import { appendHost, host } from '../shadow';
 import { INTERNAL_PROTOS } from './types';
 import { spinnerTimeout, spinner } from './favicon';
-import { currentUrl, visit } from './navigation';
+import { currentUrl, visit, visitHasDispatched } from './navigation';
+import { reconcileHistoryMove, stepFrameHistory } from './historyNavigation';
 import configAPI from '../config/config';
 import { initBrowserMenu } from '../browserMenu';
 
@@ -27,11 +28,21 @@ const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
 const MAX_HISTORY_ENTRIES = 50;
 const tabHistory = new Map<number, string[]>();
 const tabHistoryIndex = new Map<number, number>();
-const pendingHistoryMove = new Map<number, { direction: -1 | 1; targetUrl: string }>();
+type PendingHistoryMove = {
+  direction: -1 | 1;
+  targetUrl: string;
+  targetIndex: number;
+  previousIndex: number;
+  observed: boolean;
+  timeout?: number;
+};
+const pendingHistoryMove = new Map<number, PendingHistoryMove>();
 
 export function clearTabHistory(id: number): void {
   tabHistory.delete(id);
   tabHistoryIndex.delete(id);
+  const pending = pendingHistoryMove.get(id);
+  if (pending?.timeout) window.clearTimeout(pending.timeout);
   pendingHistoryMove.delete(id);
 }
 
@@ -100,23 +111,27 @@ function recordTabHistory(id: number, url: string) {
   const normalizedUrl = normalizeHistoryUrl(url);
 
   if (pending) {
-    if (normalizeHistoryUrl(pending.targetUrl) === normalizedUrl) {
-      if (pending.direction === -1) {
-        if (index > 0) tabHistoryIndex.set(id, index - 1);
-      } else if (history.length && index < history.length - 1) {
-        tabHistoryIndex.set(id, index + 1);
+    const reconciled = reconcileHistoryMove(history, pending.targetIndex, pending.direction, url);
+    tabHistory.set(id, reconciled.entries);
+    tabHistoryIndex.set(id, reconciled.index);
+    pending.targetIndex = reconciled.index;
+    pending.targetUrl = url;
+    pending.observed = true;
+    if (pending.timeout) window.clearTimeout(pending.timeout);
+    pending.timeout = window.setTimeout(() => {
+      if (pendingHistoryMove.get(id) === pending) {
+        pendingHistoryMove.delete(id);
+        if (id === currentId()) syncNavButtons();
       }
-      pendingHistoryMove.delete(id);
-      return;
-    }
-    pendingHistoryMove.delete(id);
-    const redirectedIndex = history.findIndex(
-      entry => normalizeHistoryUrl(entry) === normalizedUrl,
-    );
-    if (redirectedIndex >= 0) {
-      tabHistoryIndex.set(id, redirectedIndex);
-      return;
-    }
+    }, 900);
+    return;
+  }
+
+  if (visitHasDispatched(id) && index >= 0) {
+    const next = history.slice(0, index + 1);
+    next[index] = url;
+    tabHistory.set(id, next);
+    return;
   }
 
   if (index >= 0 && normalizeHistoryUrl(history[index]) === normalizedUrl) return;
@@ -139,16 +154,27 @@ function moveHistory(direction: -1 | 1) {
   const nextIndex = index + direction;
   const targetUrl = history[nextIndex];
   if (!targetUrl) return;
-  const previousUrl = urls.get(id);
-
   const iframe = frames.get(id);
   if (!iframe) return;
 
-  pendingHistoryMove.set(id, { direction, targetUrl });
+  const previousPending = pendingHistoryMove.get(id);
+  if (previousPending?.timeout) window.clearTimeout(previousPending.timeout);
+  const previousIndex = previousPending?.previousIndex ?? index;
+  const pending: PendingHistoryMove = {
+    direction,
+    targetUrl,
+    targetIndex: nextIndex,
+    previousIndex,
+    observed: previousPending?.observed ?? false,
+  };
+  pendingHistoryMove.set(id, pending);
+  tabHistoryIndex.set(id, nextIndex);
   syncNavButtons();
-  urls.set(id, targetUrl);
 
   navAction(id, () => {
+    const scramFrame = scramFrames.get(id);
+    if (stepFrameHistory(scramFrame, direction)) return;
+
     if (targetUrl.startsWith('/')) {
       iframe.src = targetUrl;
       emit(id, targetUrl);
@@ -156,21 +182,18 @@ function moveHistory(direction: -1 | 1) {
     }
 
     void visit(id, iframe, targetUrl).catch(() => {
-      pendingHistoryMove.delete(id);
-      if (previousUrl) urls.set(id, previousUrl);
+      if (pendingHistoryMove.get(id) === pending) {
+        pendingHistoryMove.delete(id);
+        if (!pending.observed) tabHistoryIndex.set(id, pending.previousIndex);
+      }
       syncNavButtons();
     });
   });
 
-  window.setTimeout(() => {
-    const pending = pendingHistoryMove.get(id);
-    if (
-      pending &&
-      pending.direction === direction &&
-      normalizeHistoryUrl(pending.targetUrl) === normalizeHistoryUrl(targetUrl)
-    ) {
+  pending.timeout = window.setTimeout(() => {
+    if (pendingHistoryMove.get(id) === pending) {
       pendingHistoryMove.delete(id);
-      if (previousUrl) urls.set(id, previousUrl);
+      if (!pending.observed) tabHistoryIndex.set(id, pending.previousIndex);
       syncNavButtons();
     }
   }, 12_000);

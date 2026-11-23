@@ -81,7 +81,13 @@ export async function framePlugins(id: number): Promise<any[]> {
               'a[href]',
             ) as HTMLAnchorElement | null;
             if (!a || e.button !== button || a.hasAttribute('download')) return;
-            openLinkInLunarTab(e, a.href, this.opener, { button, target: a.target });
+            openLinkInLunarTab(e, a.href, this.opener, {
+              button,
+              target: a.target,
+              navigateCurrent: url => {
+                pageWindow.location.href = url;
+              },
+            });
           };
           events.addEventListener(root, 'click', (e: MouseEvent) => handle(e, 0));
           events.addEventListener(root, 'auxclick', (e: MouseEvent) => handle(e, 1));
@@ -94,8 +100,12 @@ export async function framePlugins(id: number): Promise<any[]> {
   const plugins: any[] = [];
   const watcher = watchers.get(id);
   if (watcher) plugins.push(watcher);
+  const eventHandler = new EventHandlerPlugin();
+  eventHandler.addEventToCapture('click');
+  eventHandler.addEventToCapture('auxclick');
+
   plugins.push(
-    new EventHandlerPlugin(),
+    eventHandler,
     await createGnMathHtmlMimePlugin(),
     new PageLinkHandler(url => newTabHandler?.(url) ?? null),
     new CatchEscapedLinksPlugin(url => {

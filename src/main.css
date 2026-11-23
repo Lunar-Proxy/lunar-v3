@@ -7,8 +7,8 @@
   --color-bg-hover: #2a273f;
   --color-bg-active: #3b3754;
   --color-text-default: #e0def4;
-  --color-text-muted: #6e6a86;
-  --color-text-subtle: #908caa;
+  --color-text-muted: #a09bb2;
+  --color-text-subtle: #a6a1b8;
 
   --color-blue: #89b4fa;
   --color-iris: #c4a7e7;
@@ -128,6 +128,15 @@
   :where(button, input, select, textarea) {
     font: inherit;
   }
+
+  :where(button, input, select, textarea, a):focus-visible {
+    outline: 2px solid var(--color-iris);
+    outline-offset: 2px;
+  }
+
+  :where(button, a) {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @layer utilities {
@@ -159,6 +168,17 @@ body {
 
 body {
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .view-panel {

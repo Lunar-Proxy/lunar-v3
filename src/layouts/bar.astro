@@ -10,6 +10,7 @@ import BrowserMenu from './BrowserMenu.astro';
       class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-100 active:scale-95"
       data-nav="back"
       title="Previous page"
+      aria-label="Previous page"
     >
       <i data-lucide="chevron-left" class="h-5 w-5"></i>
     </button>
@@ -17,6 +18,7 @@ import BrowserMenu from './BrowserMenu.astro';
       class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-100 active:scale-95"
       data-nav="forward"
       title="Next page"
+      aria-label="Next page"
     >
       <i data-lucide="chevron-right" class="h-5 w-5"></i>
     </button>
@@ -24,6 +26,7 @@ import BrowserMenu from './BrowserMenu.astro';
       class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-100 active:scale-95"
       data-nav="reload"
       title="Refresh this page"
+      aria-label="Refresh this page"
     >
       <i
         data-lucide="refresh-cw"
@@ -75,6 +78,7 @@ import BrowserMenu from './BrowserMenu.astro';
         </div>
         <input
           id="address-field"
+          aria-label="Search or enter an address"
           name="url"
           type="text"
           autocomplete="off"
@@ -88,6 +92,7 @@ import BrowserMenu from './BrowserMenu.astro';
         class="text-text-muted hover:bg-bg-active hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-all duration-150 active:scale-95"
         data-bookmark
         title="Bookmark this tab"
+        aria-label="Bookmark this tab"
       >
         <i data-lucide="bookmark" class="h-[18px] w-[18px]"></i>
       </button>
