@@ -18,8 +18,7 @@ export function appendHost(node: Node): void {
   if (typeof document === 'undefined') return;
   const isHead =
     node instanceof HTMLStyleElement || (node instanceof HTMLLinkElement && node.rel !== 'icon');
-  const parent =
-    (isHead ? document.head : document.body) ?? document.documentElement;
+  const parent = (isHead ? document.head : document.body) ?? document.documentElement;
   parent.appendChild(node);
 }
 

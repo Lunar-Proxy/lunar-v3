@@ -1,4 +1,26 @@
-const CHII_CDN = 'https://chii.liriliri.io/playground/';
+const CHII_CDN = 'https://cdn.jsdelivr.net/npm/chii@1.15.5/public/';
+
+const CHII_CLOSE_CSS = `
+.chii-dock-close {
+  position: absolute;
+  z-index: 200001;
+  top: 6px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #908caa;
+  font: 22px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+`;
+
+const PREV_HEIGHT = 'data-dock-prev-height';
 
 function setPanelVisible(
   targetWindow: Window,
@@ -11,7 +33,7 @@ function setPanelVisible(
 
   panel.hidden = !visible;
   if (!visible) {
-    body.style.height = body.dataset.lunarChiiPreviousHeight ?? '';
+    body.style.height = body.getAttribute(PREV_HEIGHT) ?? '';
     return;
   }
 
@@ -27,36 +49,26 @@ function installCloseButton(
   targetDocument: Document,
   panel: HTMLElement,
 ): void {
-  if (panel.querySelector('[data-lunar-chii-close]')) return;
+  if (panel.querySelector('[data-dock-close]')) return;
+  if (!targetDocument.querySelector('style[data-dock-close]')) {
+    const style = targetDocument.createElement('style');
+    style.setAttribute('data-dock-close', '');
+    style.textContent = CHII_CLOSE_CSS;
+    (targetDocument.head ?? targetDocument.documentElement).appendChild(style);
+  }
   const restoreBodyHeight = () => {
     const body = targetDocument.body;
     if (panel.hidden && body) {
-      body.style.height = body.dataset.lunarChiiPreviousHeight ?? '';
+      body.style.height = body.getAttribute(PREV_HEIGHT) ?? '';
     }
   };
   targetWindow.addEventListener('resize', restoreBodyHeight, { passive: true });
   const close = targetDocument.createElement('button');
   close.type = 'button';
-  close.dataset.lunarChiiClose = 'true';
+  close.setAttribute('data-dock-close', '');
   close.title = 'Hide DevTools';
   close.textContent = '×';
-  close.style.cssText = [
-    'position:absolute',
-    'z-index:200001',
-    'top:6px',
-    'right:10px',
-    'width:28px',
-    'height:28px',
-    'display:grid',
-    'place-items:center',
-    'padding:0',
-    'border:0',
-    'border-radius:4px',
-    'background:transparent',
-    'color:#908caa',
-    'font:22px/1 system-ui,sans-serif',
-    'cursor:pointer',
-  ].join(';');
+  close.className = 'chii-dock-close';
   close.addEventListener('click', event => {
     event.stopPropagation();
     setPanelVisible(targetWindow, targetDocument, panel, false);
@@ -75,12 +87,12 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
       setPanelVisible(targetWindow, targetDocument, panel, Boolean(panel.hidden));
       return;
     }
-    if (targetDocument.querySelector('script[data-lunar-chii]')) return;
+    if (targetDocument.querySelector('script[data-dock-target]')) return;
 
     const chiiBase = new URL('/chii/', window.location.origin).href;
     targetWindow.ChiiServerUrl = chiiBase;
     if (targetDocument.body) {
-      targetDocument.body.dataset.lunarChiiPreviousHeight = targetDocument.body.style.height;
+      targetDocument.body.setAttribute(PREV_HEIGHT, targetDocument.body.style.height);
     }
 
     const observer = new MutationObserver(() => {
@@ -93,15 +105,15 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
     observer.observe(targetDocument.documentElement, { childList: true, subtree: true });
 
     const script = targetDocument.createElement('script');
-    script.dataset.lunarChii = 'true';
-    script.dataset.chiiState = 'loading';
+    script.setAttribute('data-dock-target', '');
+    script.setAttribute('data-dock-state', 'loading');
     script.setAttribute('embedded', 'true');
     script.setAttribute('cdn', CHII_CDN);
     script.src = `${CHII_CDN}target.js`;
     script.addEventListener(
       'load',
       () => {
-        script.dataset.chiiState = 'loaded';
+        script.setAttribute('data-dock-state', 'loaded');
       },
       { once: true },
     );

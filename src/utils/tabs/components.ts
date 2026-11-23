@@ -18,10 +18,11 @@ import {
   onRefresh,
   tryDecodeURI,
   getViewContainer,
+  disposeTabState,
 } from './state';
 import { host } from '../shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
-import { cancelVisit, visit, visitHasDispatched } from './navigation';
+import { cancelVisit, visit } from './navigation';
 import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
 
 const titleWatchers = new Map<number, () => void>();
@@ -53,28 +54,25 @@ function frameMatchesTrackedUrl(id: number, frame: HTMLIFrameElement): boolean {
 }
 
 function adoptLoadedFrameUrl(id: number, frame: HTMLIFrameElement): void {
-  if (!visitHasDispatched(id)) return;
   try {
     const live = frame.contentWindow?.location.href;
     if (!live || live.startsWith('about:')) return;
-    const actual = decodeUrl(live) ?? tryDecodeURI(live) ?? live;
-    if (/^https?:\/\//i.test(actual) && actual !== urls.get(id)) {
-      urls.set(id, actual);
-      emit(id, actual);
-    }
-  } catch {
-  }
+    const actual = decodeUrl(live);
+    if (!actual || !/^https?:\/\//i.test(actual) || actual === urls.get(id)) return;
+    urls.set(id, actual);
+    emit(id, actual);
+  } catch {}
 }
 
 onRefresh((id, url) => {
   const tracked = urls.get(id);
-  if (tracked && isInternal(tracked)) {
+  if (isInternal(tracked)) {
     setLabel(id, INTERNAL_LABELS[tracked]);
     return;
   }
   const frame = frames.get(id);
   if (frame && !frameMatchesTrackedUrl(id, frame)) {
-    const requested = tracked ? decodeUrl(tracked) ?? tracked : url;
+    const requested = tracked ? (decodeUrl(tracked) ?? tracked) : url;
     try {
       const address = new URL(requested, window.location.origin);
       if (address.protocol === 'http:' || address.protocol === 'https:') {
@@ -130,12 +128,6 @@ export function focusTab(bar: HTMLElement, id: number) {
     t.style.borderColor = '';
   });
 
-  bar.querySelectorAll<HTMLElement>('.separator').forEach(sep => {
-    const prev = sep.previousElementSibling as HTMLElement | null;
-    const next = sep.nextElementSibling as HTMLElement | null;
-    sep.dataset.hide = String(prev?.dataset?.active === 'true' || next?.dataset?.active === 'true');
-  });
-
   if (prevId != null && prevId !== id) {
     frames.get(prevId)?.style.setProperty('display', 'none');
   }
@@ -173,7 +165,8 @@ export function makeTab(id: number): HTMLButtonElement {
   b.dataset.id = String(id);
   b.dataset.active = 'false';
   b.dataset.loading = 'false';
-  b.style.cssText = `height:35px; padding:0 9px; font-size:14px; min-width:145px; width:145px; flex:0 0 145px;`;
+  b.style.padding = '0 9px';
+  b.style.fontSize = '14px';
   b.className =
     'tab-btn group flex items-center gap-1.5 rounded-lg flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
@@ -192,13 +185,12 @@ export function makeTab(id: number): HTMLButtonElement {
 }
 
 function watchTitle(id: number, frame: HTMLIFrameElement) {
+  let observed: Document | null = null;
   const onTitleChange = () => {
-    if (!frames.has(id) || (urls.get(id) && isInternal(urls.get(id)))) return false;
-    if (!frameMatchesTrackedUrl(id, frame)) return false;
-    let title = '';
-    try {
-      title = frame.contentDocument?.title?.trim() ?? '';
-    } catch {}
+    if (!frames.has(id) || isInternal(urls.get(id))) return false;
+    const doc = frame.contentDocument;
+    if (!doc || doc !== observed) return false;
+    const title = doc.title?.trim() ?? '';
     if (!title || title === 'New Tab') return false;
     if (titles.get(id) !== title) setLabel(id, title);
     return true;
@@ -209,17 +201,17 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
   const connect = () => {
     observer.disconnect();
     adoptLoadedFrameUrl(id, frame);
+    const doc = frame.contentDocument ?? null;
+    observed = doc;
     try {
-      const doc = frame.contentDocument;
       if (doc) {
-        observer.observe(doc.head ?? doc.documentElement, {
+        observer.observe(doc.documentElement ?? doc, {
           childList: true,
           subtree: true,
           characterData: true,
         });
       }
-    } catch {
-    }
+    } catch {}
     onTitleChange();
   };
 
@@ -238,25 +230,12 @@ export function removeTab(bar: HTMLElement, id: number) {
   cancelVisit(id);
   clearIconState(id);
   titleWatchers.get(id)?.();
-  titleWatchers.delete(id);
-
-  const prevSep = b.previousElementSibling;
-  const nextSep = b.nextElementSibling;
-
-  if (prevSep?.classList.contains('separator')) {
-    prevSep.remove();
-  } else if (nextSep?.classList.contains('separator')) {
-    nextSep.remove();
-  }
+  disposeTabState(id);
 
   frames.get(id)?.remove();
-  frames.delete(id);
-  icons.delete(id);
-  titles.delete(id);
-  urls.delete(id);
-  watchers.delete(id);
-  scramFrames.delete(id);
-  tabButtons.delete(id);
+  for (const map of [frames, icons, titles, urls, watchers, scramFrames, tabButtons])
+    map.delete(id);
+  titleWatchers.delete(id);
   b.remove();
 
   const remaining = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-id]'));
@@ -287,39 +266,26 @@ export function addTab(bar: HTMLElement, url = '/new') {
 
   const frame = document.createElement('iframe');
   frame.dataset.id = String(id);
-  frame.title = 'Tab content';
   frame.style.cssText =
     'width: 100%; flex: 1 1 auto; min-height: 0; border: 0; display: none; background: var(--color-bg-default);';
 
   const b = makeTab(id);
   b.style.animation = 'tab-pop 160ms ease-out';
-  const addButton = bar.querySelector('.new-tab');
+  const addButton = bar.querySelector('.open-tab');
 
-  if (bar.querySelector('button[data-id]')) {
-    const sep = document.createElement('div');
-    sep.className = 'separator';
-    sep.style.cssText =
-      'width:1px;height:18px;flex-shrink:0;margin:0 4px;background:var(--color-bg-hover);pointer-events:none;transition:opacity 140ms ease;align-self:center;';
-    if (addButton) bar.insertBefore(sep, addButton);
-    else bar.appendChild(sep);
-  }
-  if (addButton) bar.insertBefore(b, addButton);
-  else bar.appendChild(b);
+  bar.insertBefore(b, addButton);
   getViewContainer()?.appendChild(frame);
   frames.set(id, frame);
   urls.set(id, url);
 
   const onFrameLoad = () => {
     const tracked = urls.get(id);
-    if (tracked && isInternal(tracked)) {
+    if (isInternal(tracked)) {
       setLabel(id, INTERNAL_LABELS[tracked]);
       spinner(id, false);
       return;
     }
     adoptLoadedFrameUrl(id, frame);
-    if (!frameMatchesTrackedUrl(id, frame)) return;
-    const t = frameTitle(id, frame);
-    if (t) setLabel(id, t);
     spinner(id, false);
   };
   frame.addEventListener('load', onFrameLoad);

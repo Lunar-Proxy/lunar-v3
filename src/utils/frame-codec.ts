@@ -1,4 +1,3 @@
-
 export type FrameCodec = {
   seal(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
   unseal(value: ArrayBuffer | ArrayBufferView): ArrayBuffer;
@@ -40,22 +39,18 @@ const randomSource = (): RandomSource | null => {
 
 const fillRandom = (value: Uint8Array): Uint8Array => {
   const rng = randomSource();
-  for (let offset = 0; offset < value.length; offset += 65_536) {
-    const chunk = value.subarray(offset, offset + 65_536);
-    if (rng) rng.getRandomValues(chunk);
-    else for (let i = 0; i < chunk.length; i++) chunk[i] = (Math.random() * 256) | 0;
-  }
+  if (!rng) throw new Error('Secure randomness is unavailable');
+  for (let offset = 0; offset < value.length; offset += 65_536)
+    rng.getRandomValues(value.subarray(offset, offset + 65_536));
   return value;
 };
 
 const randomByte = (): number => {
   const rng = randomSource();
-  if (rng) {
-    const buf = new Uint8Array(1);
-    rng.getRandomValues(buf);
-    return buf[0];
-  }
-  return (Math.random() * 256) | 0;
+  if (!rng) throw new Error('Secure randomness is unavailable');
+  const buf = new Uint8Array(1);
+  rng.getRandomValues(buf);
+  return buf[0];
 };
 
 const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
@@ -99,6 +94,31 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     key[(index * config.keyStep + nonce[index % nonce.length]) % key.length] ^
     nonce[(index * config.nonceStep) % nonce.length];
 
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  const periodLength =
+    (key.length / gcd(config.keyStep, key.length)) *
+    (config.nonceLength / gcd(config.nonceStep, config.nonceLength));
+  const maskPeriod = (nonce: Uint8Array, start: number): Uint8Array => {
+    const period = new Uint8Array(periodLength);
+    for (let i = 0; i < periodLength; i++) period[i] = mask(start + i, nonce);
+    return period;
+  };
+  const xorBlock = (
+    output: Uint8Array,
+    outputOffset: number,
+    input: Uint8Array,
+    inputOffset: number,
+    length: number,
+    period: Uint8Array,
+  ): void => {
+    for (let done = 0; done < length; done += period.length) {
+      const chunk = Math.min(period.length, length - done);
+      for (let j = 0; j < chunk; j++) {
+        output[outputOffset + done + j] = input[inputOffset + done + j] ^ period[j];
+      }
+    }
+  };
+
   return {
     seal(value) {
       const input = toBytes(value);
@@ -122,9 +142,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
       }
 
       const payloadOffset = config.headerLength + prefixPadding;
-      for (let index = 0; index < input.length; index++) {
-        output[payloadOffset + index] = input[index] ^ mask(index + 6, nonce);
-      }
+      xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, 6));
       return output.buffer;
     },
     unseal(value) {
@@ -153,9 +171,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
 
       const output = new Uint8Array(input.length - config.headerLength - padding);
       const payloadOffset = config.headerLength + prefixPadding;
-      for (let index = 0; index < output.length; index++) {
-        output[index] = input[payloadOffset + index] ^ mask(index + 6, nonce);
-      }
+      xorBlock(output, 0, input, payloadOffset, output.length, maskPeriod(nonce, 6));
       return output.buffer;
     },
   };
@@ -165,7 +181,7 @@ export const createFrameCodec = (config: FrameCodecConfig): FrameCodec =>
   createVariableFrameCodec(config);
 
 export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
-  const messageListeners = new Map<any, any>();
+  const messageListeners = new WeakMap<object, any>();
   let onmessage: any = null;
   let wrappedSocket: any;
 
@@ -196,14 +212,18 @@ export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
             if (type !== 'message' || !listener) {
               return target.addEventListener(type, listener, options);
             }
-            const wrapped = wrapListener(listener);
-            messageListeners.set(listener, wrapped);
+            let wrapped = messageListeners.get(listener);
+            if (!wrapped) {
+              wrapped = wrapListener(listener);
+              messageListeners.set(listener, wrapped);
+            }
             return target.addEventListener(type, wrapped, options);
           };
         case 'removeEventListener':
           return (type: any, listener: any, options: any) => {
-            const wrapped = type === 'message' ? messageListeners.get(listener) || listener : listener;
-            messageListeners.delete(listener);
+            const wrapped =
+              type === 'message' ? messageListeners.get(listener) || listener : listener;
+            if (type === 'message' && listener) messageListeners.delete(listener);
             return target.removeEventListener(type, wrapped, options);
           };
         case 'onmessage':

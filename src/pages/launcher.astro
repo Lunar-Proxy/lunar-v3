@@ -7,6 +7,7 @@ import { getGames } from '../../server/games';
 
 const wanted = Astro.url.searchParams.get('g') || '';
 const game = getGames().find(entry => gameSlug(entry.name) === wanted) ?? null;
+const gameData = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
 const hasLaunchRequest = Boolean(wanted);
 ---
 
@@ -16,242 +17,80 @@ const hasLaunchRequest = Boolean(wanted);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#191724" />
-    <FontPreload />
-    <meta name="description" content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus." />
     <title>SuperMath</title>
-    <style>
-      html,
-      body {
-        min-height: 100%;
-        overflow-y: auto;
-        scrollbar-color: var(--color-bg-hover) transparent;
-        scrollbar-width: thin;
-      }
-
-      body::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      body::-webkit-scrollbar-thumb {
-        border-radius: 3px;
-        background: var(--color-bg-hover);
-      }
-
-      .c-shell {
-        width: min(1100px, 100%);
-        margin: 0 auto;
-        padding: 24px 32px 40px;
-      }
-
-      .c-back {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 18px;
-        color: var(--color-text-muted);
-        font-size: 13px;
-        text-decoration: none;
-        transition: color 120ms ease;
-      }
-
-      .c-back:hover {
-        color: var(--color-text-default);
-      }
-
-      .c-header {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 16px;
-      }
-
-      .c-icon {
-        width: 44px;
-        height: 44px;
-        flex: 0 0 auto;
-        border: 1px solid var(--color-bg-hover);
-        border-radius: 8px;
-        background: var(--color-bg-overlay);
-        object-fit: cover;
-      }
-
-      .c-title {
-        overflow: hidden;
-        margin: 0;
-        color: var(--color-text-default);
-        font-size: 18px;
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .c-game-frame {
-        position: relative;
-        overflow: hidden;
-        border: 1px solid var(--color-bg-hover);
-        border-radius: 10px;
-        background: var(--color-bg-overlay);
-      }
-
-      .c-embed {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        border: 0;
-        background: var(--color-bg-overlay);
-      }
-
-      .c-loading {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 9px;
-        background: var(--color-bg-overlay);
-        color: var(--color-text-muted);
-        font-size: 13px;
-      }
-
-      .c-loading[hidden] {
-        display: none;
-      }
-
-      .c-loading[data-error='true'] {
-        color: var(--color-love);
-      }
-
-      .c-loading-indicator {
-        width: 15px;
-        height: 15px;
-        border: 2px solid var(--color-bg-hover);
-        border-top-color: var(--color-iris);
-        border-radius: 50%;
-        animation: c-spin 800ms linear infinite;
-      }
-
-      @keyframes c-spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-
-      .c-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 10px;
-      }
-
-      .c-ctrl {
-        display: inline-flex;
-        height: 34px;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 0 12px;
-        border: 1px solid var(--color-bg-hover);
-        border-radius: 7px;
-        background: var(--color-bg-surface);
-        color: var(--color-text-muted);
-        cursor: pointer;
-        font-size: 12px;
-        text-decoration: none;
-        transition:
-          background-color 120ms ease,
-          color 120ms ease;
-      }
-
-      .c-ctrl:hover {
-        background: var(--color-bg-hover);
-        color: var(--color-text-default);
-      }
-
-      .c-ctrl svg {
-        width: 14px;
-        height: 14px;
-      }
-
-      .c-empty {
-        display: grid;
-        min-height: 280px;
-        place-content: center;
-        justify-items: center;
-        gap: 12px;
-        color: var(--color-text-muted);
-        text-align: center;
-      }
-
-      @media (max-width: 600px) {
-        .c-shell {
-          padding: 18px 14px 28px;
-        }
-
-        .c-embed {
-          min-height: 240px;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .c-loading-indicator {
-          animation: none;
-        }
-      }
+    <FontPreload />
+    <meta
+      name="description"
+      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
+    />
+    <style is:global>
+      @import '../styles/pages/launcher.css';
     </style>
   </head>
-  <body class="bg-bg-default text-text-default min-h-screen">
-    <main class="c-shell">
-      <a href="/games" class="c-back">
+  <body class="bg-bg-default text-text-default h-full">
+    <main class="lesson-shell">
+      <a href="/games" class="lesson-back">
         <i data-lucide="chevron-left"></i>
         Games
       </a>
 
-      {
-        game || hasLaunchRequest ? (
-          <>
-            <header class="c-header">
-              <img data-c-icon src={game?.icon} alt="" class="c-icon" />
-              <h1 data-c-name class="c-title">
-                {game?.name}
-              </h1>
-            </header>
+      <div class="lesson-content">
+        {
+          game || hasLaunchRequest ? (
+            <>
+              <header class="lesson-header">
+                <img data-lesson-icon src={game?.icon} alt="" class="lesson-icon" />
+                <h1 data-lesson-name class="lesson-title">
+                  {game?.name}
+                </h1>
+                <div class="lesson-actions">
+                  <button data-lesson-mark type="button" class="lesson-btn lesson-mark" title="Favorite">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                    <span data-lesson-mark-label>Favorite</span>
+                  </button>
+                  <button data-lesson-expand type="button" class="lesson-btn">
+                    <i data-lucide="maximize" />
+                    Fullscreen
+                  </button>
+                </div>
+              </header>
 
-            <div class="c-game-frame">
-              <iframe data-c-embed title="Game" class="c-embed" allowfullscreen />
-              <div data-c-loading class="c-loading">
-                <span class="c-loading-indicator" aria-hidden="true" />
-                <span data-c-loading-text>Loading…</span>
+              <div class="lesson-stage">
+                <iframe data-lesson-embed title="Game" class="lesson-embed" allowfullscreen />
+                <div data-lesson-loading class="lesson-loading">
+                  <span class="lesson-spinner" aria-hidden="true" />
+                  <span data-lesson-status>Loading…</span>
+                </div>
               </div>
+              {game && <script id="item-data" type="application/json" set:html={gameData} />}
+            </>
+          ) : (
+            <div class="lesson-empty">
+              <i data-lucide="gamepad-2" class="h-8 w-8" />
+              <p>Game not found.</p>
+              <a href="/games" class="lesson-btn">
+                <i data-lucide="chevron-left" />
+                Back to library
+              </a>
             </div>
-
-            <div class="c-actions">
-              <button data-c-copy type="button" class="c-ctrl">
-                <i data-lucide="link" />
-                <span data-c-copy-label>Copy Link</span>
-              </button>
-              <button data-c-fullscreen type="button" class="c-ctrl">
-                <i data-lucide="maximize" />
-                Fullscreen
-              </button>
-            </div>
-            {game && <script set:html={`window.__gameData = ${JSON.stringify(game)}`} />}
-          </>
-        ) : (
-          <div class="c-empty">
-            <i data-lucide="gamepad-2" class="text-text-subtle h-8 w-8" />
-            <p>Game not found.</p>
-            <a href="/games" class="c-ctrl">
-              <i data-lucide="chevron-left" />
-              Back to library
-            </a>
-          </div>
-        )
-      }
+          )
+        }
+      </div>
     </main>
 
     <Icons />
     {(game || hasLaunchRequest) && <script src="../utils/launcher" />}
-    <script src="../utils/fontsub"></script>
   </body>
 </html>

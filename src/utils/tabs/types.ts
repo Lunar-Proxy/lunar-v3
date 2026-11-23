@@ -29,7 +29,7 @@ export const ROUTE_ALIAS: Record<string, string> = {
   browser: '/browser',
 };
 
-export function lunarForPath(path: string): string | null {
+export function internalForPath(path: string): string | null {
   const seg = path.replace(/^\//, '').split('/')[0].split('?')[0];
   if (!seg) return null;
   return (INTERNAL_PROTOS as Record<string, string>)[`/${seg}`] ?? null;

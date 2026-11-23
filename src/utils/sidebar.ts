@@ -12,7 +12,7 @@ const items: Record<string, { url: string; descendants?: boolean }> = {
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
 const tooltipEl = document.createElement('span');
-tooltipEl.className = 'lunar-sidebar-tooltip';
+tooltipEl.className = 'sidebar-tooltip';
 tooltipEl.setAttribute('aria-hidden', 'true');
 appendHost(tooltipEl);
 

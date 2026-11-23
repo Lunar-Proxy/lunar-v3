@@ -10,12 +10,22 @@ import {
   ensureWatcher,
   scramFrames,
   frames,
+  onTabRemoved,
 } from './state';
 
 const WAIT_MS = 12_000;
 const inflight = new Map<number, { url: string; started: boolean; token: number }>();
 const timeouts = new Map<number, number>();
 const visitTokens = new Map<number, number>();
+
+onTabRemoved(id => {
+  cancelVisit(id);
+  visitTokens.delete(id);
+  const frameObject = scramFrames.get(id);
+  const controllerFrames = (wrapper.instance as any)?.frames as unknown[] | undefined;
+  const index = frameObject && controllerFrames ? controllerFrames.indexOf(frameObject) : -1;
+  if (controllerFrames && index >= 0) controllerFrames.splice(index, 1);
+});
 
 function finishVisit(id: number, token: number): void {
   if (inflight.get(id)?.token !== token) return;
@@ -59,7 +69,7 @@ function watchNavigationLoad(id: number, frameEl: HTMLIFrameElement, token: numb
 }
 
 export function cancelVisit(id: number): void {
-  visitTokens.set(id, (visitTokens.get(id) ?? 0) + 1);
+  visitTokens.delete(id);
   inflight.delete(id);
   const timeout = timeouts.get(id);
   if (timeout) window.clearTimeout(timeout);
@@ -158,7 +168,7 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
   beginProgress(id);
   spinnerTimeout(id);
   try {
-    new URL(url, 'http://lunar.invalid/');
+    new URL(url, 'http://internal.invalid/');
   } catch (error) {
     if (isCurrent()) {
       frameEl.srcdoc = scramjetErrorDocument(url, error);
@@ -184,8 +194,11 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     if (!frameObj) {
       const plugins = await framePlugins(id);
       if (!isCurrent()) return;
-      frameObj = scramFrames.get(id) ?? controller.createFrame(frameEl, { plugins });
-      scramFrames.set(id, frameObj);
+      frameObj = scramFrames.get(id);
+      if (!frameObj) {
+        frameObj = controller.createFrame(frameEl, { plugins });
+        scramFrames.set(id, frameObj);
+      }
     }
     frameEl.removeAttribute('srcdoc');
     watchNavigationLoad(id, frameEl, token);

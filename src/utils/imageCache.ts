@@ -1,11 +1,12 @@
 import { wrapper } from './backend';
 
-const DATABASE = 'lunar-image-cache';
+const DATABASE = '_im2c';
 const STORE = 'images';
 const MAX_STORED_IMAGES = 96;
 const MAX_STORED_BYTES = 512 * 1024;
 const MAX_AGE = 30 * 24 * 60 * 60_000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_SOURCES = 512;
 const IMAGE_TYPES = new Set([
   'image/avif',
   'image/bmp',
@@ -31,23 +32,66 @@ type CacheEntry = { blob: Blob; usedAt: number };
 const sources = new Map<string, string>();
 const memory = new Map<string, Blob>();
 const pending = new Map<string, Promise<Blob>>();
+const objectUrls = new Map<string, string>();
 let databasePromise: Promise<IDBDatabase | null> | null = null;
 let observer: MutationObserver | null = null;
 const observedRoots = new WeakSet<Node>();
 
 export function imageKey(url: string): string {
-  let hash = 14_695_981_039_346_656_037n;
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
   for (let i = 0; i < url.length; i++) {
-    hash ^= BigInt(url.charCodeAt(i));
-    hash = BigInt.asUintN(64, hash * 1_099_511_628_211n);
+    const code = url.charCodeAt(i);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ code, 0x85ebca6b);
   }
-  return hash.toString(36);
+  return `${(first >>> 0).toString(36)}-${(second >>> 0).toString(36)}`;
+}
+
+async function readImageBytes(response: Response): Promise<ArrayBuffer> {
+  if (!response.body) throw new Error('Image response has no body');
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_IMAGE_BYTES) {
+        await reader.cancel();
+        throw new Error('Image response is too large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (!size) throw new Error('Image response is empty');
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
 }
 
 export function registerImageUrl(url: string): string {
   if (!url) return '';
   const key = imageKey(url);
+  sources.delete(key);
   sources.set(key, url);
+  while (sources.size > MAX_IMAGE_SOURCES) {
+    const oldest = sources.keys().next().value as string | undefined;
+    if (!oldest) break;
+    sources.delete(oldest);
+    const objectUrl = objectUrls.get(oldest);
+    if (objectUrl) {
+      objectUrls.delete(oldest);
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
   return key;
 }
 
@@ -178,10 +222,7 @@ export function getCachedImageBlob(url: string): Promise<Blob> {
     }
 
     const response = new Response(upstream.body, { headers: upstream.headers });
-    const bytes = await response.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_BYTES) {
-      throw new Error('Image response is empty or too large');
-    }
+    const bytes = await readImageBytes(response);
     const headerType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
     const extensionType =
       IMAGE_TYPES_BY_EXTENSION[target.pathname.split('.').at(-1)?.toLowerCase() ?? ''];
@@ -206,16 +247,11 @@ async function hydrate(image: HTMLImageElement): Promise<void> {
   try {
     const blob = await getCachedImageBlob(url);
     if (!image.isConnected || image.dataset.imageKey !== key) return;
-    const objectUrl = URL.createObjectURL(blob);
-    image.addEventListener('load', () => URL.revokeObjectURL(objectUrl), { once: true });
-    image.addEventListener(
-      'error',
-      () => {
-        image.hidden = true;
-        URL.revokeObjectURL(objectUrl);
-      },
-      { once: true },
-    );
+    let objectUrl = objectUrls.get(url);
+    if (!objectUrl) {
+      objectUrl = URL.createObjectURL(blob);
+      objectUrls.set(url, objectUrl);
+    }
     image.src = objectUrl;
     image.dataset.cacheState = 'loaded';
   } catch {
@@ -225,10 +261,29 @@ async function hydrate(image: HTMLImageElement): Promise<void> {
 }
 
 function hydrateTree(root: ParentNode): void {
-  if (root instanceof HTMLImageElement && root.dataset.imageKey) void hydrate(root);
+  if (root instanceof HTMLImageElement && root.dataset.imageKey) observeWhenNear(root);
   root
     .querySelectorAll<HTMLImageElement>('img[data-image-key]')
-    .forEach(image => void hydrate(image));
+    .forEach(image => observeWhenNear(image));
+}
+
+let intersection: IntersectionObserver | null = null;
+function observeWhenNear(image: HTMLImageElement): void {
+  if (typeof IntersectionObserver === 'undefined') {
+    void hydrate(image);
+    return;
+  }
+  intersection ??= new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        intersection!.unobserve(entry.target);
+        void hydrate(entry.target as HTMLImageElement);
+      }
+    },
+    { rootMargin: '300px' },
+  );
+  intersection.observe(image);
 }
 
 export function observeCachedImages(root: ParentNode = document): void {
@@ -238,10 +293,10 @@ export function observeCachedImages(root: ParentNode = document): void {
   if (!target || observedRoots.has(target)) return;
   observer ??= new MutationObserver(records => {
     for (const record of records) {
-      record.addedNodes.forEach(node => {
-        if (node instanceof HTMLImageElement && node.dataset.imageKey) void hydrate(node);
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLImageElement && node.dataset.imageKey) observeWhenNear(node);
         else if (node instanceof Element) hydrateTree(node);
-      });
+      }
     }
   });
   observer.observe(target, { childList: true, subtree: true });
@@ -253,7 +308,6 @@ export function loadImageElement(image: HTMLImageElement, url: string): void {
     image.src = url;
     return;
   }
-  const key = registerImageUrl(url);
-  image.dataset.imageKey = key;
+  image.dataset.imageKey = registerImageUrl(url);
   void hydrate(image);
 }

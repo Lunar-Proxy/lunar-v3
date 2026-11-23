@@ -120,7 +120,7 @@ const ICON_ATTRS: Record<string, string> = {
 };
 
 const icons = new Map<string, SVGSVGElement>();
-let app: HTMLDivElement;
+let app: ParentNode = document;
 
 const origStop = Event.prototype.stopImmediatePropagation;
 Event.prototype.stopImmediatePropagation = function (this: Event, ...args: unknown[]) {
@@ -164,16 +164,34 @@ export function replaceIcons(scope: ParentNode = app) {
 }
 
 async function boot() {
+  const template = document.querySelector<HTMLTemplateElement>('#browser-shell-template');
+
+  if (!template) {
+    replaceIcons(document);
+    await import('./index');
+    return;
+  }
+
+  let showDecoy = false;
+  if (template.dataset.initialPageDelay && window.location.pathname === '/') {
+    const delayKey = '_i1d';
+    showDecoy = true;
+    try {
+      showDecoy = localStorage.getItem(delayKey) !== 'done';
+      if (showDecoy) localStorage.setItem(delayKey, 'done');
+    } catch {}
+  }
+
+  const shellFragment = template.content;
+  template.remove();
+
   const shell = document.body.attachShadow({ mode: 'closed' });
   app = document.createElement('div');
-  app.style.cssText =
+  const container = app as HTMLDivElement;
+  container.style.cssText =
     'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default);';
   shell.append(app);
   setShadowHost(shell);
-  Object.defineProperties(window, {
-    replaceIcons: { value: replaceIcons, configurable: true },
-  });
-
   const seen = new Set<string>();
   const addLink = (href: string) => {
     if (!href || seen.has(href)) return;
@@ -185,6 +203,7 @@ async function boot() {
   };
 
   for (const el of document.head.children) {
+    if (el.hasAttribute('data-shell-ignore')) continue;
     if (el instanceof HTMLStyleElement && el.textContent?.trim()) {
       shell.appendChild(el.cloneNode(true));
     } else if (el instanceof HTMLLinkElement && el.rel === 'stylesheet') {
@@ -192,11 +211,18 @@ async function boot() {
     }
   }
 
+  app.append(shellFragment.cloneNode(true));
   await yieldToMain();
-  const template = document.querySelector<HTMLTemplateElement>('#browser-shell-template');
-  if (!template) throw new Error('Missing browser shell template');
-  app.append(template.content.cloneNode(true));
-  await yieldToMain();
+
+  if (showDecoy) {
+    const decoy = document.createElement('div');
+    decoy.className = 'browser-decoy';
+    decoy.setAttribute('aria-hidden', 'true');
+    decoy.innerHTML = '<div class="browser-decoy-bar"></div><div class="browser-decoy-body"></div>';
+    shell.appendChild(decoy);
+    await new Promise(resolve => setTimeout(resolve, Number(template.dataset.initialPageDelay)));
+    decoy.remove();
+  }
 
   await import('./index');
   await import('./sidebar');

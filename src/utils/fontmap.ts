@@ -238,11 +238,18 @@ function seedHash(seed: string): number {
   return hash >>> 0 || 0x9e3779b9;
 }
 
-export function createFontMap(seed: string): {
+type FontMap = {
   TO_CJK: Record<string, string>;
   TO_LATIN: Record<string, string>;
-} {
+};
+
+const seededMaps = new Map<string, FontMap>();
+
+export function createFontMap(seed: string): FontMap {
   if (!seed) return { TO_CJK, TO_LATIN: invertMap(TO_CJK) };
+
+  const cached = seededMaps.get(seed);
+  if (cached) return cached;
 
   let state = seedHash(seed);
   const random = () => {
@@ -265,7 +272,9 @@ export function createFontMap(seed: string): {
     encoded[character] = glyphs[index];
     decoded[glyphs[index]] = character;
   });
-  return { TO_CJK: encoded, TO_LATIN: decoded };
+  const result = { TO_CJK: encoded, TO_LATIN: decoded };
+  seededMaps.set(seed, result);
+  return result;
 }
 
 export function fontFileForSeed(seed: string): string {

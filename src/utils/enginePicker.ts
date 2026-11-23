@@ -23,20 +23,20 @@ function favicon(engine: SearchEngine): HTMLImageElement {
 
 export function initEnginePicker(): void {
   const root = host();
-  const button = root.querySelector<HTMLButtonElement>('#engine-picker');
-  const toolbar = root.querySelector<HTMLElement>('.url-bar');
-  const menu = root.querySelector<HTMLElement>('#engine-picker-menu');
-  const placeholder = root.querySelector<HTMLInputElement>('.url-field');
-  const currentIcon = root.querySelector<HTMLElement>('#engine-picker-icon');
-  const searchIcon = root.querySelector<SVGElement>('#toolbar-search-icon');
+  const button = root.querySelector<HTMLButtonElement>('#engine');
+  const toolbar = root.querySelector<HTMLElement>('.address-bar');
+  const menu = root.querySelector<HTMLElement>('#engine-menu');
+  const placeholder = root.querySelector<HTMLInputElement>('.address-field');
+  const currentIcon = root.querySelector<HTMLElement>('#engine-icon');
+  const searchIcon = root.querySelector<SVGElement>('#search-icon');
   if (!button || !toolbar || !menu || !placeholder || !currentIcon || !searchIcon) return;
 
   let selectedEngine = SEARCH_ENGINES[0];
   let onNewTabPage = false;
   const setMode = (url: string) => {
     try {
-    const pathname = new URL(url, location.origin).pathname.replace(/\/$/, '') || '/';
-    onNewTabPage = pathname === '/new';
+      const pathname = new URL(url, location.origin).pathname.replace(/\/$/, '') || '/';
+      onNewTabPage = pathname === '/new';
     } catch {
       onNewTabPage = false;
     }
@@ -53,7 +53,7 @@ export function initEnginePicker(): void {
 
   const syncActiveTab = () => {
     const id = currentId();
-    setMode(id == null ? '' : urls.get(id) ?? '');
+    setMode(id == null ? '' : (urls.get(id) ?? ''));
   };
   onCurrentChange(syncActiveTab);
   onUrl((id, url) => {
@@ -73,10 +73,7 @@ export function initEnginePicker(): void {
       : 'Search or enter a URL';
     button.title = onNewTabPage ? `Search with ${engine.name}` : 'Search';
     for (const frame of frames.values()) {
-      frame.contentWindow?.postMessage(
-        { type: 'lunar:search-engine-changed', engineUrl: engine.url },
-        '*',
-      );
+      frame.contentWindow?.postMessage({ type: '_e1', engineUrl: engine.url }, '*');
     }
     menu.querySelectorAll<HTMLButtonElement>('[data-engine-url]').forEach(option => {
       option.setAttribute('aria-checked', String(option.dataset.engineUrl === engine.url));
@@ -100,13 +97,13 @@ export function initEnginePicker(): void {
       try {
         await configAPI.set('engine', engine.url);
         resetEngineCache();
-        window.dispatchEvent(new CustomEvent('lunar:search-engine-changed', { detail: engine.url }));
+        window.dispatchEvent(new CustomEvent('_e1', { detail: engine.url }));
         updateControls(engine);
         menu.classList.add('hidden');
         button.setAttribute('aria-expanded', 'false');
         button.focus();
       } catch (error) {
-        console.error('[engine-picker] failed to save search engine', error);
+        console.error('[engine] failed to save search engine', error);
       } finally {
         option.disabled = false;
       }
@@ -187,7 +184,7 @@ export function initEnginePicker(): void {
   }).observe(root, { childList: true, subtree: true });
 
   void configAPI.get('engine').then(value => {
-    const saved = typeof value === 'string' ? value : SEARCH_ENGINES[0].url;
-    updateControls(engineForUrl(saved));
+    const engineUrl = typeof value === 'string' ? value : SEARCH_ENGINES[0].url;
+    updateControls(engineForUrl(engineUrl));
   });
 }

@@ -4,30 +4,30 @@ import { imageTag, observeCachedImages, registerImageUrl } from './imageCache';
 const PAGE_SIZE = 100;
 
 const search = document.getElementById('search') as HTMLInputElement | null;
-const random = document.getElementById('random');
-const az = document.getElementById('az');
-const azLabel = document.getElementById('az-label');
+const shuffle = document.getElementById('shuffle');
+const sort = document.getElementById('sort');
+const azLabel = document.getElementById('sort-label');
 const recent = document.getElementById('recent');
-const favsBtn = document.getElementById('favs');
-const grid = document.getElementById('grid');
+const favsBtn = document.getElementById('pins');
+const itemsEl = document.getElementById('items');
 const empty = document.getElementById('empty');
 const noResults = document.getElementById('no-results');
-const pager = document.getElementById('pager');
-const pgPrev = document.getElementById('pg-prev') as HTMLButtonElement | null;
-const pgNext = document.getElementById('pg-next') as HTMLButtonElement | null;
-const pgInput = document.getElementById('pg-input') as HTMLInputElement | null;
-const pgTotal = document.getElementById('pg-total');
-const gameCount = document.getElementById('game-count');
+const pages = document.getElementById('pages');
+const pgPrev = document.getElementById('page-prev') as HTMLButtonElement | null;
+const pgNext = document.getElementById('page-next') as HTMLButtonElement | null;
+const pgInput = document.getElementById('page-input') as HTMLInputElement | null;
+const pgTotal = document.getElementById('page-total');
+const gameCount = document.getElementById('item-count');
 
-const payload = (window as any).__gameData;
+const payload = JSON.parse(document.getElementById('item-data')?.textContent || 'null');
 let all: Game[] = Array.isArray(payload) ? payload : [];
 all.slice(0, PAGE_SIZE).forEach(game => registerImageUrl(game.icon));
-observeCachedImages(grid ?? document);
+observeCachedImages(itemsEl ?? document);
 const cache = new Map<number, HTMLElement>();
 let lower: string[] = all.map(g => (g.name || '').toLowerCase());
 let slugs: string[] = all.map(g => gameSlug(g.name || ''));
 
-document.querySelectorAll<HTMLElement>('.g-card').forEach(el => {
+document.querySelectorAll<HTMLElement>('.lib-item').forEach(el => {
   const idx = parseInt(el.dataset.idx || '', 10);
   if (!Number.isNaN(idx)) cache.set(idx, el);
 });
@@ -65,24 +65,24 @@ const HEART_SVG =
   '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>';
 function createCard(game: Game, idx: number): HTMLElement {
   const div = document.createElement('div');
-  div.className = 'g-card';
+  div.className = 'lib-item';
   div.dataset.name = game.name;
   div.dataset.slug = gameSlug(game.name);
   div.dataset.idx = String(idx);
   div.tabIndex = 0;
   const art =
-    '<span class="g-card-fallback">' +
+    '<span class="lib-item-fallback">' +
     esc(game.name.trim().slice(0, 2).toUpperCase()) +
     '</span>' +
     imageTag(game.icon, 'alt="" loading="lazy" decoding="async" fetchpriority="low"');
   div.innerHTML =
-    '<div class="g-card-bg">' +
+    '<div class="lib-item-media">' +
     art +
-    '</div><span class="g-card-play" aria-hidden="true">' +
-    '<i data-lucide="play"></i>' +
-    '</span><div class="g-card-label">' +
+    '</div><span class="lib-item-open" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"></path></svg>' +
+    '</span><div class="lib-item-label">' +
     esc(zw(game.name)) +
-    '</div><button class="g-fav" data-fav type="button" title="Favorite ' +
+    '</div><button class="lib-mark" data-fav type="button" title="Favorite ' +
     esc(game.name) +
     '">' +
     HEART_SVG +
@@ -141,15 +141,15 @@ function ordered(): number[] {
 }
 
 function apply(initial = false) {
-  if (!grid) return;
-  const items = ordered();
-  const total = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  if (!itemsEl) return;
+  const order = ordered();
+  const total = Math.max(1, Math.ceil(order.length / PAGE_SIZE));
   page = Math.min(total - 1, Math.max(0, page));
   const start = page * PAGE_SIZE;
-  const slice = items.slice(start, start + PAGE_SIZE);
+  const slice = order.slice(start, start + PAGE_SIZE);
 
   if (initial) {
-    grid.querySelectorAll<HTMLElement>('.g-card').forEach(syncFav);
+    itemsEl.querySelectorAll<HTMLElement>('.lib-item').forEach(syncFav);
   } else {
     const frag = document.createDocumentFragment();
     slice.forEach(idx => {
@@ -157,14 +157,12 @@ function apply(initial = false) {
       syncFav(card);
       frag.appendChild(card);
     });
-    grid.replaceChildren(frag);
-    const lucide = (window as any).lucide;
-    if (lucide) lucide.createIcons({ icons: lucide.icons }, grid);
+    itemsEl.replaceChildren(frag);
   }
 
-  if (empty) empty.style.display = recentOnly && items.length === 0 ? 'block' : 'none';
+  if (empty) empty.style.display = recentOnly && order.length === 0 ? 'block' : 'none';
   if (noResults) {
-    const show = items.length === 0 && !recentOnly && (!!query() || favsOnly);
+    const show = order.length === 0 && !recentOnly && (!!query() || favsOnly);
     noResults.style.display = show ? 'block' : 'none';
     noResults.textContent = favsOnly
       ? 'No favorites yet. Tap a heart to add one.'
@@ -172,7 +170,7 @@ function apply(initial = false) {
         ? 'No recently played games yet.'
         : 'No games match your search.';
   }
-  if (pager) pager.style.display = total > 1 ? 'flex' : 'none';
+  if (pages) pages.style.display = total > 1 ? 'flex' : 'none';
   if (pgPrev) pgPrev.disabled = page === 0;
   if (pgNext) pgNext.disabled = page >= total - 1;
   if (pgInput) {
@@ -206,7 +204,7 @@ document.addEventListener('keydown', e => {
   }
 });
 
-az?.addEventListener('click', () => {
+sort?.addEventListener('click', () => {
   azAsc = !azAsc;
   page = 0;
   apply();
@@ -247,7 +245,7 @@ favsBtn?.addEventListener('click', () => {
 function gotoPage(delta: number) {
   page += delta;
   apply();
-  grid?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  itemsEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 pgPrev?.addEventListener('click', () => gotoPage(-1));
@@ -259,7 +257,7 @@ function enterPage() {
   const requested = Number.parseInt(pgInput.value, 10);
   page = Math.min(total, Math.max(1, Number.isFinite(requested) ? requested : 1)) - 1;
   apply();
-  grid?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  itemsEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 pgInput?.addEventListener('change', enterPage);
@@ -276,7 +274,7 @@ function navGame(card: HTMLElement) {
   const game = all[Number(card.dataset.idx)];
   if (!game) return;
   try {
-    sessionStorage.setItem('lunar:game-launch', JSON.stringify(game));
+    sessionStorage.setItem('_g7l', JSON.stringify(game));
   } catch {}
   window.location.href = '/launcher?g=' + encodeURIComponent(s);
 }
@@ -304,33 +302,33 @@ function mergeProviderGames(imported: Game[]) {
   apply();
 }
 
-random?.addEventListener('click', () => {
-  const items = ordered();
-  if (!items.length) return;
-  const index = Math.floor(Math.random() * items.length);
-  const pick = items[index];
+shuffle?.addEventListener('click', () => {
+  const order = ordered();
+  if (!order.length) return;
+  const index = Math.floor(Math.random() * order.length);
+  const pick = order[index];
   page = Math.floor(index / PAGE_SIZE);
   apply();
-  const card = grid?.querySelector<HTMLElement>('[data-idx="' + pick + '"]');
+  const card = itemsEl?.querySelector<HTMLElement>('[data-idx="' + pick + '"]');
   if (card) navGame(card);
 });
 
-grid?.addEventListener('click', e => {
+itemsEl?.addEventListener('click', e => {
   const favBtn = (e.target as HTMLElement).closest('[data-fav]') as HTMLElement | null;
   if (favBtn) {
-    const card = favBtn.closest<HTMLElement>('.g-card');
+    const card = favBtn.closest<HTMLElement>('.lib-item');
     if (card) toggleFav(card);
     return;
   }
-  const card = (e.target as HTMLElement).closest('.g-card') as HTMLElement | null;
+  const card = (e.target as HTMLElement).closest('.lib-item') as HTMLElement | null;
   if (card) navGame(card);
 });
 
-grid?.addEventListener('keydown', e => {
+itemsEl?.addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   const target = e.target as HTMLElement;
   if (target.closest('[data-fav]')) return;
-  const card = target.closest<HTMLElement>('.g-card');
+  const card = target.closest<HTMLElement>('.lib-item');
   if (!card) return;
   e.preventDefault();
   navGame(card);
@@ -343,7 +341,7 @@ window.addEventListener('space-games-updated', event => {
   if (Array.isArray(games)) mergeProviderGames(games);
 });
 
-grid?.addEventListener(
+itemsEl?.addEventListener(
   'error',
   event => {
     const image = event.target;

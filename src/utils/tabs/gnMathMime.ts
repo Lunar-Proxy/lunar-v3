@@ -1,6 +1,25 @@
 export type RawResponseHeaders = [string, string][];
 
 const GN_MATH_HTML = /^\/gn-math\/html\/.+\.html$/i;
+const MIME_BY_EXTENSION: Record<string, string> = {
+  css: 'text/css; charset=utf-8',
+  js: 'application/javascript; charset=utf-8',
+  mjs: 'application/javascript; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  wasm: 'application/wasm',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  mp4: 'video/mp4',
+  data: 'application/octet-stream',
+  unityweb: 'application/octet-stream',
+  bin: 'application/octet-stream',
+};
 
 function setContentType(headers: RawResponseHeaders, contentType: string): boolean {
   const existingType = headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? '';
@@ -47,26 +66,7 @@ export function gnMathAssetMime(urlValue: string | URL): string | null {
   if (url.hostname !== 'raw.githubusercontent.com') return null;
 
   const extension = url.pathname.split('.').at(-1)?.toLowerCase();
-  const types: Record<string, string> = {
-    css: 'text/css; charset=utf-8',
-    js: 'application/javascript; charset=utf-8',
-    mjs: 'application/javascript; charset=utf-8',
-    json: 'application/json; charset=utf-8',
-    wasm: 'application/wasm',
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    gif: 'image/gif',
-    webp: 'image/webp',
-    svg: 'image/svg+xml',
-    mp3: 'audio/mpeg',
-    ogg: 'audio/ogg',
-    mp4: 'video/mp4',
-    data: 'application/octet-stream',
-    unityweb: 'application/octet-stream',
-    bin: 'application/octet-stream',
-  };
-  return extension ? (types[extension] ?? null) : null;
+  return extension ? (MIME_BY_EXTENSION[extension] ?? null) : null;
 }
 
 export function rewriteGnMathAssetUrls(html: string): string {
@@ -91,9 +91,10 @@ export function rawGithubUrlFromJsdelivr(value: string | URL): string | null {
 }
 
 export async function createGnMathHtmlMimePlugin(): Promise<any> {
-  const [{ ManagedPlugin }, { BareResponse, ScramjetHeaders }] = await Promise.all([
+  const [{ ManagedPlugin }, { ScramjetHeaders }, { BareResponse }] = await Promise.all([
     import('@mercuryworkshop/scramjet-controller'),
     import('@mercuryworkshop/scramjet'),
+    import('@mercuryworkshop/proxy-transports'),
   ]);
 
   class GnMathHtmlMimePlugin extends ManagedPlugin {

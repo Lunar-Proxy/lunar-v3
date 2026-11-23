@@ -101,9 +101,7 @@ export function createFramedWispRouter(
 
       upstream.on('message', (data, isBinary) => {
         try {
-          const message = isBinary
-            ? Buffer.from(codec.seal(bytes(data)))
-            : bytes(data).toString();
+          const message = isBinary ? Buffer.from(codec.seal(bytes(data))) : bytes(data).toString();
           client.send(message, { binary: isBinary }, error => {
             if (error) upstream.terminate();
           });

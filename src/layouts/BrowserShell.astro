@@ -7,7 +7,10 @@ import FavoritesBar from './FavoritesBar.astro';
 <div class="flex h-full">
   <Sidebar />
   <main class="flex min-w-0 flex-1 flex-col">
-    <div class="bg-bg-overlay border-b border-[var(--color-bg-default)] flex h-11" style="align-items: center; overflow: visible;">
+    <div
+      class="bg-bg-overlay flex h-11 border-b border-[var(--color-bg-default)]"
+      style="align-items: center; overflow: visible;"
+    >
       <div
         id="tabs"
         class="tabs scrollbar-hide flex flex-1 items-center gap-px overflow-x-auto px-2 select-none"
@@ -16,7 +19,7 @@ import FavoritesBar from './FavoritesBar.astro';
         <button
           type="button"
           title="Start a new tab"
-          class="new-tab text-text-muted hover:bg-bg-hover hover:text-text-default ml-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-transparent transition-[background,color] duration-150"
+          class="open-tab text-text-muted hover:bg-bg-hover hover:text-text-default ml-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-transparent transition-[background,color] duration-150"
         >
           <span data-lucide="plus" class="h-4 w-4" aria-hidden="true"></span>
         </button>
@@ -24,6 +27,6 @@ import FavoritesBar from './FavoritesBar.astro';
     </div>
     <Bar />
     <FavoritesBar />
-    <div data-view class="tab-view flex min-h-0 w-full flex-1 flex-col"></div>
+    <div data-view class="view-panel flex min-h-0 w-full flex-1 flex-col"></div>
   </main>
 </div>

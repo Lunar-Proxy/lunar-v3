@@ -1,4 +1,4 @@
-import { currentId, frames } from './tabs/state';
+import { currentId, frames, onTabRemoved } from './tabs/state';
 import { host } from './shadow';
 import { tabs } from './tabs/api';
 import { toggleChiiDevtools } from './chii';
@@ -10,12 +10,11 @@ export function initBrowserMenu(options: {
   bookmarkBtn: HTMLElement | null;
 }) {
   const menuBtn = host().querySelector('[data-action="menu"]') as HTMLButtonElement | null;
-  const browserMenu = host().querySelector('#browser-menu') as HTMLElement | null;
-  const browserZoomLabel = host().querySelector('#browser-zoom-label') as HTMLElement | null;
-  const browserBookmarkLabel = host().querySelector(
-    '#browser-bookmark-label',
-  ) as HTMLElement | null;
+  const browserMenu = host().querySelector('#menu') as HTMLElement | null;
+  const browserZoomLabel = host().querySelector('#zoom-label') as HTMLElement | null;
+  const browserBookmarkLabel = host().querySelector('#pin-label') as HTMLElement | null;
   const zoomByTab = new Map<number, number>();
+  onTabRemoved(id => zoomByTab.delete(id));
 
   function sizeMenuIcons() {
     browserMenu?.querySelectorAll('svg').forEach(icon => {
@@ -85,7 +84,7 @@ export function initBrowserMenu(options: {
 
     hideBrowserMenu();
 
-    if (action === 'new-tab') {
+    if (action === 'open-tab') {
       tabs.newTab('/new');
     } else if (action === 'back') {
       options.back?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -102,7 +101,7 @@ export function initBrowserMenu(options: {
       options.bookmarkBtn?.click();
       setTimeout(updateBookmarkLabel, 0);
     } else if (action === 'settings') {
-      window.dispatchEvent(new CustomEvent('lunar:settings'));
+      window.dispatchEvent(new CustomEvent('_s1'));
     } else if (action === 'devtools') {
       toggleChiiDevtools(activeFrame());
     }
@@ -116,7 +115,7 @@ export function initBrowserMenu(options: {
   });
 
   const SHORTCUTS: Record<string, string> = {
-    t: 'new-tab',
+    t: 'open-tab',
     ArrowLeft: 'back',
     ArrowRight: 'forward',
     r: 'refresh',

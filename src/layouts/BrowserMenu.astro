@@ -13,40 +13,34 @@
   </button>
 
   <div
-    id="browser-menu"
+    id="menu"
     class="bg-bg-surface border-bg-hover absolute top-full right-0 z-50 mt-2 hidden w-[216px] overflow-hidden rounded-lg border p-1 shadow-[0_22px_60px_rgba(0,0,0,0.5)]"
   >
-    <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="new-tab"
-        ><i data-lucide="plus"></i><span>New tab</span></button
-      >
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="open-tab"><i data-lucide="plus"></i><span>New tab</span></button>
     </div>
 
-    <div class="browser-menu-separator"></div>
+    <div class="menu-separator"></div>
 
-    <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="back"
-        ><i data-lucide="chevron-left"></i><span>Back</span></button
-      >
-      <button class="browser-menu-item" data-browser-menu="forward"
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="back"><i data-lucide="chevron-left"></i><span>Back</span></button>
+      <button class="menu-item" data-browser-menu="forward"
         ><i data-lucide="chevron-right"></i><span>Forward</span></button
       >
-      <button class="browser-menu-item" data-browser-menu="refresh"
-        ><i data-lucide="refresh-cw"></i><span>Reload</span></button
-      >
+      <button class="menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Reload</span></button>
     </div>
 
-    <div class="browser-menu-separator"></div>
+    <div class="menu-separator"></div>
 
-    <div class="browser-menu-section">
-      <div class="browser-menu-zoom">
+    <div class="menu-section">
+      <div class="menu-zoom">
         <i data-lucide="zoom-in"></i>
         <span>Zoom</span>
-        <div class="browser-menu-zoom-ctl">
+        <div class="menu-stepper">
           <button type="button" data-browser-menu="zoom-out"><i data-lucide="minus"></i></button>
-          <strong id="browser-zoom-label">100%</strong>
+          <strong id="zoom-label">100%</strong>
           <button type="button" data-browser-menu="zoom-in"><i data-lucide="plus"></i></button>
-          <span class="browser-menu-zoom-divider" aria-hidden="true"></span>
+          <span class="menu-divider" aria-hidden="true"></span>
           <button type="button" data-browser-menu="fullscreen" title="Full screen"
             ><i data-lucide="maximize"></i></button
           >
@@ -54,123 +48,21 @@
       </div>
     </div>
 
-    <div class="browser-menu-separator"></div>
+    <div class="menu-separator"></div>
 
-    <div class="browser-menu-section">
-      <button class="browser-menu-item" data-browser-menu="bookmark"
-        ><i data-lucide="bookmark"></i><span id="browser-bookmark-label">Bookmark this tab</span></button
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="bookmark"
+        ><i data-lucide="bookmark"></i><span id="pin-label">Bookmark this tab</span></button
       >
-      <button class="browser-menu-item" data-browser-menu="devtools"
-        ><i data-lucide="terminal"></i><span>DevTools</span></button
+      <button class="menu-item" data-browser-menu="devtools"><i data-lucide="terminal"></i><span>DevTools</span></button
       >
-      <button class="browser-menu-item" data-browser-menu="settings"
+      <button class="menu-item" data-browser-menu="settings"
         ><i data-lucide="settings-2"></i><span>Settings</span></button
       >
     </div>
   </div>
 </div>
 
-<style>
-  .browser-menu-section {
-    display: grid;
-    gap: 2px;
-  }
-
-  .browser-menu-separator {
-    height: 1px;
-    margin: 4px 8px;
-    background: var(--color-bg-hover);
-  }
-
-  .browser-menu-item,
-  .browser-menu-zoom {
-    display: grid;
-    grid-template-columns: 18px 1fr auto;
-    column-gap: 9px;
-    align-items: center;
-    justify-items: start;
-    width: 100%;
-    min-height: 32px;
-    padding: 0 9px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--color-text-muted);
-    font-size: 14px;
-    font-weight: 500;
-    text-align: left;
-    transition:
-      background-color 150ms,
-      color 150ms,
-      transform 120ms;
-  }
-
-  .browser-menu-item:hover {
-    background: var(--color-bg-active);
-    color: var(--color-text-default);
-  }
-
-  .browser-menu-item:active {
-    transform: scale(0.98);
-  }
-
-  .browser-menu-item :global(svg),
-  .browser-menu-zoom :global(svg) {
-    width: 15px;
-    height: 15px;
-    justify-self: start;
-    stroke-width: 2;
-  }
-
-  .browser-menu-zoom {
-    padding-right: 2px;
-  }
-
-  .browser-menu-zoom-ctl {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .browser-menu-zoom-divider {
-    width: 1px;
-    height: 16px;
-    margin: 0 2px;
-    background: var(--color-bg-hover);
-  }
-
-  .browser-menu-zoom button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-text-default);
-    transition:
-      background-color 150ms,
-      transform 120ms;
-  }
-
-  .browser-menu-zoom button:hover {
-    background: var(--color-bg-active);
-  }
-
-  .browser-menu-zoom button:active {
-    transform: scale(0.96);
-  }
-
-  .browser-menu-zoom button :global(svg) {
-    width: 14px;
-    height: 14px;
-  }
-
-  .browser-menu-zoom strong {
-    color: var(--color-text-default);
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-  }
+<style is:global>
+  @import '../styles/components/menu.css';
 </style>

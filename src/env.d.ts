@@ -73,8 +73,6 @@ interface ScramjetConfig {
 }
 
 interface Window {
-  shadow: ShadowRoot;
-  replaceIcons: ((scope?: ParentNode) => void) | undefined;
   $scramjetController: ScramjetControllerGlobal;
-  __go: (path: string) => void;
+  $scramjet?: unknown;
 }

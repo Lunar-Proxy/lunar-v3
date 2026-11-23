@@ -1,3 +1,5 @@
+import { replaceIcons as renderIcons } from '../dom';
+
 let _UrlWatcherPlugin: any = null;
 let _urlWatcherPromise: Promise<any> | null = null;
 
@@ -21,6 +23,7 @@ import { host } from '../shadow';
 import { wrapper } from '../backend';
 import { createScramjetErrorPagePlugin } from '../scramjetErrorPage';
 import { createGnMathHtmlMimePlugin } from './gnMathMime';
+import { createSkipViewTransitionsPlugin } from './skipViewTransitions';
 import {
   createLunarWindowOpenHandler,
   openLinkInLunarTab,
@@ -100,22 +103,19 @@ export async function framePlugins(id: number): Promise<any[]> {
       return scramjetLocationFor(url, window.location.origin, prefix, value => codec.encode(value));
     }),
     await createScramjetErrorPagePlugin(),
+    await createSkipViewTransitionsPlugin(),
   );
   return plugins;
 }
-
-type ReplaceIcons = (scope?: ParentNode) => void | Promise<void>;
 
 export const getShadowRoot = (): ShadowRoot | null => {
   const root = host();
   return root instanceof ShadowRoot ? root : null;
 };
-export const getShadowHost = () => getShadowRoot()?.host as HTMLElement | null;
 export const getViewContainer = () =>
   host().querySelector<HTMLElement>('[data-view]') ??
   host().querySelector<HTMLElement>('.container');
-export const replaceIcons = (scope?: ParentNode) =>
-  ((globalThis as any).replaceIcons as ReplaceIcons | undefined)?.(scope);
+export const replaceIcons = (scope?: ParentNode) => renderIcons(scope);
 
 export const iconEndpoint =
   'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=64&url=';
@@ -149,6 +149,21 @@ export const titles = new Map<number, string>();
 export const urls = new Map<number, string>();
 export const watchers = new Map<number, any>();
 export const scramFrames = new Map<number, any>();
+
+const tabDisposers = new Set<(id: number) => void>();
+export const onTabRemoved = (cb: (id: number) => void) => {
+  tabDisposers.add(cb);
+  return () => tabDisposers.delete(cb);
+};
+export const disposeTabState = (id: number) => {
+  for (const cb of tabDisposers) {
+    try {
+      cb(id);
+    } catch (error) {
+      console.error('[tabs] tab cleanup failed', error);
+    }
+  }
+};
 
 export const store = new Map<string, string>();
 export const jobs = new Map<string, Promise<string | null>>();

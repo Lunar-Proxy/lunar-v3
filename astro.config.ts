@@ -41,8 +41,27 @@ const viteConfig = {
       compress: {
         drop_debugger: true,
         passes: 2,
-        drop_console: true,
-        pure_funcs: [],
+        drop_console: false,
+        pure_funcs: [
+          'console.log',
+          'console.info',
+          'console.debug',
+          'console.trace',
+          'console.dir',
+          'console.dirxml',
+          'console.table',
+          'console.group',
+          'console.groupCollapsed',
+          'console.groupEnd',
+          'console.count',
+          'console.countReset',
+          'console.time',
+          'console.timeEnd',
+          'console.timeLog',
+          'console.profile',
+          'console.profileEnd',
+          'console.clear',
+        ],
       },
       mangle: {
         toplevel: true,
@@ -68,9 +87,6 @@ const viteConfig = {
           }
           if (normalizedId.includes('src/utils/codec')) {
             return 'codec';
-          }
-          if (normalizedId.includes('node_modules')) {
-            return 'vendor';
           }
         },
       },

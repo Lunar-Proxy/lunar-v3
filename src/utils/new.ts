@@ -22,7 +22,7 @@ function go(url: string) {
   if (navigating) return;
   navigating = true;
   setTimeout(() => (navigating = false), 1500);
-  (window.parent as any).lunarGo?.(url);
+  window.parent.postMessage({ type: '_n1', url }, window.location.origin);
 }
 
 const iconMap: Record<string, string> = {
@@ -93,7 +93,7 @@ void configAPI.get('engine').then(value => {
 });
 
 window.addEventListener('message', event => {
-  if (event.source !== window.parent || event.data?.type !== 'lunar:search-engine-changed') return;
+  if (event.source !== window.parent || event.data?.type !== '_e1') return;
   if (typeof event.data.engineUrl === 'string') syncSearchEngine(event.data.engineUrl);
 });
 

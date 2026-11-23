@@ -8,7 +8,6 @@ import { normalizeScramjetMarkers } from './scramjetMarkers';
 
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
-
 const manifest = loadBuildManifest();
 
 const SCRUB_WORDS = [
@@ -260,7 +259,7 @@ const reservedStringsAll = manifest
 
 const base: JavaScriptObfuscator.ObfuscatorOptions = {
   compact: true,
-  disableConsoleOutput: true,
+  disableConsoleOutput: false,
   reservedNames: reservedNamesAll,
   reservedStrings: reservedStringsAll,
   debugProtection: false,
@@ -275,14 +274,14 @@ const base: JavaScriptObfuscator.ObfuscatorOptions = {
 const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   ...base,
   controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.25,
+  controlFlowFlatteningThreshold: 0.3,
   deadCodeInjection: false,
   numbersToExpressions: true,
   splitStrings: true,
-  splitStringsChunkLength: 14,
+  splitStringsChunkLength: 12,
   stringArray: true,
   stringArrayCallsTransform: true,
-  stringArrayCallsTransformThreshold: 0.35,
+  stringArrayCallsTransformThreshold: 0.5,
   stringArrayEncoding: ['base64'],
   stringArrayIndexShift: true,
   stringArrayRotate: true,
@@ -291,7 +290,7 @@ const appOpts: JavaScriptObfuscator.ObfuscatorOptions = {
   stringArrayWrappersChainedCalls: true,
   stringArrayWrappersParametersMaxCount: 3,
   stringArrayWrappersTypes: ['function'],
-  stringArrayThreshold: 0.4,
+  stringArrayThreshold: 0.55,
   transformObjectKeys: true,
 };
 

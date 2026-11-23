@@ -2,7 +2,8 @@ export const codec = {
   encode: (url: string): string => {
     let result = '';
     for (let i = 0; i < url.length; i++) {
-      result += url.charCodeAt(i).toString(16).padStart(2, '0');
+      const hex = url.charCodeAt(i).toString(16);
+      result += hex.length === 1 ? `0${hex}` : hex;
     }
     return result;
   },

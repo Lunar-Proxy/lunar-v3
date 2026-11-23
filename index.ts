@@ -265,6 +265,7 @@ const staticFileOptions: FastifyStaticOptions = {
         hashed ? 'public, max-age=31536000, immutable' : 'no-cache, no-store, must-revalidate',
       );
     }
+    if (filePath.endsWith('.sty')) reply.type('text/css; charset=utf-8');
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'SAMEORIGIN');
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');

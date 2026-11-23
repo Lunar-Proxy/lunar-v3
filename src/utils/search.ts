@@ -1,11 +1,9 @@
 import configAPI from './config/config';
-import { wrapper } from './backend';
 import { DEFAULT_ENGINE, resolve } from './url';
-import { createScramjetErrorPagePlugin } from './scramjetErrorPage';
-import { createGnMathHtmlMimePlugin } from './tabs/gnMathMime';
 import {
   tabs,
   getTabFrame,
+  frames,
   visit,
   decodeUrl,
   onUrl,
@@ -15,11 +13,12 @@ import {
   replaceIcons,
   tryDecodeURI,
   icons,
-  waitForFrameController,
+  onTabRemoved,
 } from './tabs';
 import { host } from './shadow';
 import { spinnerTimeout } from './tabs/favicon';
-import { ROUTE_ALIAS, lunarForPath } from './tabs/types';
+import { ROUTE_ALIAS, internalForPath } from './tabs/types';
+import { SEARCH_ENGINES } from './searchEngines';
 
 const protoMap: Record<string, string> = {
   new: '/new',
@@ -37,7 +36,7 @@ const MAX_CACHE_ENTRIES = 64;
 let panel: HTMLDivElement | null = null;
 let mask: HTMLElement | null = null;
 let engineUrl: string | null = null;
-window.addEventListener('lunar:search-engine-changed', () => {
+window.addEventListener('_e1', () => {
   engineUrl = null;
 });
 let suggestionsEnabled: boolean | null = null;
@@ -57,6 +56,8 @@ let seq = 0;
 
 const displayUrls = new Map<number, string>();
 const cache = new Map<string, { ts: number; data: string[] }>();
+
+onTabRemoved(id => displayUrls.delete(id));
 
 function displayAddress(raw: string): string {
   const decoded = decodeUrl(raw) ?? tryDecodeURI(raw) ?? raw;
@@ -261,16 +262,8 @@ async function engine(): Promise<string> {
 function engineLabel(value: string): string {
   try {
     const host = new URL(value).hostname.replace(/^www\./, '').toLowerCase();
-    const known: Record<string, string> = {
-      'search.brave.com': 'Brave',
-      'google.com': 'Google',
-      'bing.com': 'Bing',
-      'duckduckgo.com': 'DuckDuckGo',
-      'startpage.com': 'Startpage',
-      'search.yahoo.com': 'Yahoo',
-      'ecosia.org': 'Ecosia',
-    };
-    return known[host] || host.split('.')[0].replace(/^./, first => first.toUpperCase());
+    const known = SEARCH_ENGINES.find(engine => engine.domain === host)?.name;
+    return known || host.split('.')[0].replace(/^./, first => first.toUpperCase());
   } catch {
     return 'the web';
   }
@@ -446,10 +439,10 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
   let display: string;
   if (protoResolved) {
     const dk = protoResolved.slice(1);
-    const routeLabel = lunarForPath(`/${dk}`);
+    const routeLabel = internalForPath(`/${dk}`);
     display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? protoMap[dk] ?? dk);
   } else {
-    const routeLabel = lunarForPath(url);
+    const routeLabel = internalForPath(url);
     display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? displayAddress(url));
   }
   hide(input);
@@ -471,7 +464,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     frame.src = resolved;
     setTabUrl(id, resolved);
     icons.delete(id);
-    const proto = lunarForPath(resolved);
+    const proto = internalForPath(resolved);
     if (proto) emit(id, proto);
   } else {
     setTabUrl(id, resolved);
@@ -501,14 +494,10 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
     currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
   if (!staleInternalUrl && currentUrl) {
     try {
-      staleInternalUrl = !!lunarForPath(new URL(currentUrl, window.location.origin).pathname);
+      staleInternalUrl = !!internalForPath(new URL(currentUrl, window.location.origin).pathname);
     } catch {}
   }
-  if (
-    requestedDisplay &&
-    /^https?:\/\//i.test(requestedDisplay) &&
-    staleInternalUrl
-  ) {
+  if (requestedDisplay && /^https?:\/\//i.test(requestedDisplay) && staleInternalUrl) {
     return;
   }
 
@@ -524,7 +513,7 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   }
   const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
 
-  const protoKey = firstSegment && (lunarForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
+  const protoKey = firstSegment && (internalForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
   let display: string;
   if (protoKey) {
     display = protoKey === ROUTE_ALIAS.new ? '' : protoKey;
@@ -665,17 +654,25 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
   async function navigate(raw: string) {
     await go(resolveProto(raw) ?? (await resolve(raw)), input);
   }
-  (window as any).lunarGo = navigate;
-  (window as any).lunarCreateScramjetFrame = async (frameEl: HTMLIFrameElement, url: string) => {
-    const controller = await wrapper.init();
-    if (!controller) throw new Error('Browser runtime unavailable');
-    await waitForFrameController(frameEl);
-    const frame = controller.createFrame(frameEl, {
-      plugins: [await createGnMathHtmlMimePlugin(), await createScramjetErrorPagePlugin()],
-    });
-    frame.go(url);
-    return frame;
-  };
+  window.addEventListener('_n2', event => {
+    const url = (event as CustomEvent<unknown>).detail;
+    if (typeof url === 'string') void navigate(url);
+  });
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (
+      event.origin !== window.location.origin ||
+      data?.type !== '_n1' ||
+      typeof data.url !== 'string'
+    )
+      return;
+    for (const frame of frames.values()) {
+      if (frame.contentWindow === event.source) {
+        void navigate(data.url);
+        return;
+      }
+    }
+  });
 
   input.addEventListener('click', () => updateMask(input, wrap));
 
@@ -707,7 +704,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 }
 
 function boot(): void {
-  const input = host().querySelector('.url-field') as HTMLInputElement | null;
+  const input = host().querySelector('.address-field') as HTMLInputElement | null;
   const wrap = input?.parentElement as HTMLElement | null;
   mask = host().getElementById('host');
 
@@ -727,22 +724,6 @@ function boot(): void {
 
   panel = document.createElement('div');
   panel.id = 'suggestions';
-  panel.style.cssText = [
-    'display:none',
-    'position:absolute',
-    'left:0',
-    'right:0',
-    'top:100%',
-    'margin-top:0',
-    'background:var(--color-bg-overlay)',
-    'border:1px solid var(--color-bg-hover)',
-    'border-radius:12px',
-    'box-shadow:0 14px 36px rgba(0,0,0,0.38)',
-    'z-index:100',
-    'max-height:min(360px,60vh)',
-    'overflow-y:auto',
-    'padding:5px 0',
-  ].join(';');
 
   wrap.appendChild(panel);
   hook(input, wrap);

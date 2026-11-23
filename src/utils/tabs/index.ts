@@ -14,6 +14,8 @@ export {
   setTabUrl,
   replaceIcons,
   icons,
+  frames,
+  onTabRemoved,
 } from './state';
 export { host } from '../shadow';
 export { getTabFrame, currentUrl, visit, waitForFrameController } from './navigation';

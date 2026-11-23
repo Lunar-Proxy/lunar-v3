@@ -3,6 +3,7 @@ import fsSync from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { getVirtualWasmPath, loadBuildManifest } from './buildConfig';
+import { renderServiceWorker } from './serviceWorkerTemplate';
 
 const distClient = path.resolve('dist/client');
 const distServer = path.resolve('dist/server');
@@ -49,15 +50,12 @@ async function readPublicFiles(): Promise<Set<string>> {
 }
 
 function shouldSkip(rel: string, publicFiles: Set<string>): boolean {
-  if (rel.startsWith('_astro/')) return true;
+  if (rel.startsWith('_astro/') && !rel.endsWith('.css')) return true;
   if (rel === 'robots.txt') return true;
   if (path.basename(rel).startsWith('txtd-')) return true;
   if (seededSw && rel === seededSw) return true;
   if (rel === 'entry.mjs' || rel === 'entry2.mjs') return true;
-  if (
-    publicFiles.has(rel) &&
-    !RANDOMIZED_PUBLIC_DIRS.some(directory => rel.startsWith(directory))
-  )
+  if (publicFiles.has(rel) && !RANDOMIZED_PUBLIC_DIRS.some(directory => rel.startsWith(directory)))
     return true;
   return false;
 }
@@ -68,6 +66,8 @@ if (fsSync.existsSync(serverEngineDir)) {
   fsSync.rmSync(clientEngineDir, { recursive: true, force: true });
   fsSync.cpSync(serverEngineDir, clientEngineDir, { recursive: true });
 }
+
+export const cssFiles = new Set<string>();
 
 async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {
   const renameMap = new Map<string, string>();
@@ -118,7 +118,8 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
       const buildHash = manifest?.buildId.slice(0, 8) ?? randomHash(8);
       const pathHash = crypto.createHash('sha256').update(rel).digest('base64url').slice(0, 4);
       const hash = `${contentHash}${buildHash}${pathHash}`;
-      const poolIndex = [...pathHash].reduce((sum, char) => sum + char.charCodeAt(0), 0) % chunkPool.length;
+      const poolIndex =
+        [...pathHash].reduce((sum, char) => sum + char.charCodeAt(0), 0) % chunkPool.length;
       const directory = rel.startsWith(`${engineDir}/`) ? engineDir : 'chunks';
       let name: string;
       let collision = 0;
@@ -128,6 +129,10 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
         collision++;
       } while (usedNames.has(name));
       usedNames.add(name);
+      if (ext === '.css') {
+        name = name.replace(/\.css$/, '.sty');
+        cssFiles.add(name);
+      }
       renameMap.set(rel, name);
     }
   }
@@ -254,32 +259,13 @@ async function writeSeededSw(renameMap: Map<string, string>) {
   for (const [oldRel, newRel] of renameMap) {
     if (oldRel === preRenameWasm) staticWasmPath = `/${newRel}`;
   }
-  const content =
-    `importScripts(${JSON.stringify(controllerSw)});\n` +
-    `self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });\n` +
-    `addEventListener('fetch', e => {\n` +
-    `  const requestPath = new URL(e.request.url).pathname;\n` +
-    `  if (requestPath.startsWith(${JSON.stringify(manifest.prefix)}) && requestPath.endsWith(${JSON.stringify(`/${virtualWasmPath}`)})) {\n` +
-    `    e.respondWith((async () => {\n` +
-    `      if (!self.__wasmPayload) {\n` +
-    `        const res = await fetch(${JSON.stringify(staticWasmPath)});\n` +
-    `        const bytes = new Uint8Array(await res.arrayBuffer());\n` +
-    `        let bin = '';\n` +
-    `        const step = 0x8000;\n` +
-    `        for (let i = 0; i < bytes.length; i += step) {\n` +
-    `          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));\n` +
-    `        }\n` +
-    `        self.__wasmPayload = 'self.WASM = ' + JSON.stringify(btoa(bin)) + ';';\n` +
-    `      }\n` +
-    `      return new Response(self.__wasmPayload, { status: 200, headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });\n` +
-    `    })());\n` +
-    `    return;\n` +
-    `  }\n` +
-    `  if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e));\n` +
-    `});\n` +
-    `self.addEventListener('activate', event => {\n` +
-    `  event.waitUntil(self.clients.claim());\n` +
-    `});\n`;
+  const template = await fs.readFile(path.join(publicDir, 'sw.js'), 'utf8');
+  const content = renderServiceWorker(template, {
+    controllerScript: controllerSw,
+    prefix: manifest.prefix,
+    virtualWasm: virtualWasmPath,
+    wasmAsset: staticWasmPath,
+  });
   const swName = manifest.sw.replace(/^\//, '');
   for (const dir of [distClient, distServer]) {
     try {

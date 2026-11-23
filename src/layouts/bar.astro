@@ -33,26 +33,36 @@ import BrowserMenu from './BrowserMenu.astro';
 
   <div class="flex min-w-0 justify-center">
     <div
-      class="url-bar bg-bg-overlay border-bg-hover hover:border-text-subtle relative isolate z-20 flex h-9 w-full max-w-[760px] items-center rounded-xl border transition-colors duration-150"
+      class="address-bar bg-bg-overlay border-bg-hover hover:border-text-subtle relative isolate z-20 flex h-9 w-full max-w-[760px] items-center rounded-xl border transition-colors duration-150"
       data-search-mode="address"
     >
       <div class="relative ml-1 flex h-full shrink-0 items-center">
         <button
-          id="engine-picker"
+          id="engine"
           type="button"
           aria-haspopup="menu"
           aria-expanded="false"
           title="Choose search engine"
           class="text-text-muted hover:bg-bg-active flex h-8 w-9 items-center justify-center gap-1 rounded-lg transition-colors"
         >
-          <svg id="toolbar-search-icon" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-          <span id="engine-picker-icon" class="hidden h-[18px] w-[18px] items-center justify-center"></span>
-          <span class="engine-picker-chevron" aria-hidden="true"></span>
+          <svg
+            id="search-icon"
+            class="h-[18px] w-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg
+          >
+          <span id="engine-icon" class="hidden h-[18px] w-[18px] items-center justify-center"></span>
+          <span class="engine-chevron" aria-hidden="true"></span>
         </button>
         <div
-          id="engine-picker-menu"
+          id="engine-menu"
           role="menu"
-          class="engine-picker-menu bg-bg-surface border-bg-hover absolute top-full left-0 z-50 hidden max-h-[min(360px,70vh)] w-52 overflow-y-auto rounded-xl border p-1 shadow-xl"
+          class="engine-menu bg-bg-surface border-bg-hover absolute top-full left-0 z-50 hidden max-h-[min(360px,70vh)] w-52 overflow-y-auto rounded-xl border p-1 shadow-xl"
         >
         </div>
       </div>
@@ -64,10 +74,12 @@ import BrowserMenu from './BrowserMenu.astro';
         >
         </div>
         <input
+          id="address-field"
+          name="url"
           type="text"
           autocomplete="off"
           spellcheck="false"
-          class="url-field placeholder:text-text-subtle relative h-full flex-1 border-none bg-transparent text-[16px] outline-none"
+          class="address-field placeholder:text-text-subtle relative h-full flex-1 border-none bg-transparent text-[16px] outline-none"
           style="color: var(--color-text-default); z-index: 1; caret-color: var(--color-text-default);"
           placeholder="Search with Brave or type a URL"
         />
@@ -85,5 +97,5 @@ import BrowserMenu from './BrowserMenu.astro';
   <div class="relative z-10 flex h-full items-center justify-end">
     <BrowserMenu />
   </div>
-  <div id="navigation-progress" data-state="idle" aria-hidden="true"><span data-progress-fill></span></div>
+  <div id="load-progress" data-state="idle" aria-hidden="true"><span data-progress-fill></span></div>
 </div>

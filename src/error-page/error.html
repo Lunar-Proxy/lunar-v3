@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Site error</title>
+    __ERROR_PAGE_STYLE__
+  </head>
+  <body>
+    <main>
+      <div class="heading">
+        <svg
+          class="icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <path d="M14 2v6h6M9 13h.01M15 13h.01M8.5 18c1-1.2 2.3-1.8 3.5-1.8s2.5.6 3.5 1.8"></path>
+        </svg>
+        <h1>This page couldn’t load</h1>
+      </div>
+      <p class="lead">This address couldn’t be reached:</p>
+      <span class="address">__ADDRESS__</span>
+      <p>The site may be unavailable. Select “Try again” to retry, or “Back” to return.</p>
+      <section class="details">
+        <div class="details-title">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"></path>
+            <path d="M12 9v4m0 4h.01"></path>
+          </svg>
+          Error details
+        </div>
+        <code>__ERROR__</code>
+      </section>
+      <div class="actions">
+        <button type="button" onclick="parent.postMessage({ type: '_h1' }, location.origin)">Back</button>
+        <button
+          class="primary"
+          type="button"
+          onclick="
+            this.disabled = true;
+            this.classList.add('loading');
+            this.textContent = 'Trying again…';
+            setTimeout(() => location.reload(), 120);
+          ">
+          Try again
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

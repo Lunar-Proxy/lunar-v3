@@ -13,7 +13,6 @@ let interruptExitCode = 130;
 
 const ROUTES = ['new', 'browser', 'games', 'chii', 'launcher'];
 
-
 const ROUTE_WORDS = [
   'home',
   'index',
@@ -234,7 +233,18 @@ const ROUTE_WORDS = [
   'site-map',
 ];
 
-const RESERVED = new Set(['api', 'i', 'index', '404', 'app', 'assets', '_astro', 'chunks']);
+const RESERVED = new Set([
+  'api',
+  'i',
+  'index',
+  '404',
+  'app',
+  'assets',
+  '_astro',
+  'chunks',
+  'error',
+  'browser',
+]);
 
 function pickAlias(seed: string, route: string, used: Set<string>): string {
   for (let salt = 0; ; salt++) {

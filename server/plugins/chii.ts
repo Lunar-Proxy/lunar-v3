@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto';
 // no you cannot see everyone elses chii devtools, no sharing is for losers
 const require = createRequire(import.meta.url);
 const ChiiWebSocketServer = require('chii/server/lib/WebSocketServer') as new () => any;
-const sessions = new Map<string, any>();
+type ChiiSession = { server: any; cleanup?: NodeJS.Timeout };
+const sessions = new Map<string, ChiiSession>();
 const SESSION_COOKIE = 'ci_ses';
 
 function sessionId(request: any): string | null {
@@ -57,11 +58,14 @@ export function createChiiUpgradeRouter(prefix: string) {
       socket.destroy();
       return true;
     }
-    let server = sessions.get(id);
-    if (!server) {
-      server = new ChiiWebSocketServer();
-      sessions.set(id, server);
+    let session = sessions.get(id);
+    if (!session) {
+      session = { server: new ChiiWebSocketServer() };
+      sessions.set(id, session);
     }
+    const { server } = session;
+    clearTimeout(session.cleanup);
+    session.cleanup = undefined;
 
     server._wss.handleUpgrade(request, socket, head, (ws: any) => {
       ws.type = type;
@@ -75,6 +79,15 @@ export function createChiiUpgradeRouter(prefix: string) {
       } else {
         ws.target = query.get('target');
       }
+      ws.once('close', () => {
+        if (sessions.get(id) !== session) return;
+        session!.cleanup = setTimeout(() => {
+          if (server._wss.clients.size || sessions.get(id) !== session) return;
+          server._wss.close();
+          sessions.delete(id);
+        }, 30_000);
+        session!.cleanup.unref();
+      });
       server._wss.emit('connection', ws, request);
     });
     return true;

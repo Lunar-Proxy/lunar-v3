@@ -30,12 +30,12 @@
   color: var(--color-bg-default);
 }
 
-.url-field::selection {
+.address-field::selection {
   background: var(--color-bg-active);
   color: var(--color-text-default);
 }
 
-.url-field::placeholder {
+.address-field::placeholder {
   color: var(--color-text-subtle);
   opacity: 0.68;
 }
@@ -57,7 +57,7 @@
   transition: background-color 120ms ease;
 }
 
-.engine-picker-chevron {
+.engine-chevron {
   width: 6px;
   height: 6px;
   margin-top: -3px;
@@ -66,22 +66,22 @@
   transform: rotate(45deg);
 }
 
-.url-bar[data-search-mode='address'] .engine-picker-chevron,
-.url-bar[data-search-mode='address'] #engine-picker-menu {
+.address-bar[data-search-mode="address"] .engine-chevron,
+.address-bar[data-search-mode="address"] #engine-menu {
   display: none;
 }
 
-.url-bar[data-search-mode='address'] #engine-picker {
+.address-bar[data-search-mode="address"] #engine {
   cursor: text;
   pointer-events: none;
 }
 
-.url-bar[data-search-mode='address'] #engine-picker:hover {
+.address-bar[data-search-mode="address"] #engine:hover {
   background: transparent;
   color: var(--color-text-muted);
 }
 
-.url-bar[data-search-mode='address'] > div:nth-child(2) {
+.address-bar[data-search-mode="address"] > div:nth-child(2) {
   margin-left: 0;
 }
 
@@ -91,24 +91,24 @@
   outline: none;
 }
 
-.url-bar:has(#engine-picker-menu:not(.hidden)) {
+.address-bar:has(#engine-menu:not(.hidden)) {
   z-index: 110;
 }
 
-#engine-picker-menu:not(.hidden) {
+#engine-menu:not(.hidden) {
   animation: engine-menu-in 120ms ease-out both;
 }
 
-#engine-picker-menu {
+#engine-menu {
   scrollbar-color: var(--color-bg-active) transparent;
   scrollbar-width: thin;
 }
 
-#engine-picker-menu::-webkit-scrollbar {
+#engine-menu::-webkit-scrollbar {
   width: 6px;
 }
 
-#engine-picker-menu::-webkit-scrollbar-thumb {
+#engine-menu::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: var(--color-bg-active);
 }
@@ -124,11 +124,10 @@
   }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+@layer base {
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
 }
 
 @layer utilities {
@@ -162,13 +161,13 @@ body {
   overflow: hidden;
 }
 
-.tab-view {
+.view-panel {
   width: 100%;
   min-width: 0;
   overflow: hidden;
 }
 
-.tab-view iframe {
+.view-panel iframe {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;

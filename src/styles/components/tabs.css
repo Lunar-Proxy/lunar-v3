@@ -1,0 +1,180 @@
+@keyframes tab-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes tab-spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.browser-decoy {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--color-bg-default);
+}
+.browser-decoy-bar {
+  height: 44px;
+  border-bottom: 1px solid var(--color-bg-default);
+  background: var(--color-bg-overlay);
+}
+.browser-decoy-body {
+  height: calc(100% - 44px);
+  background: var(--color-bg-default);
+}
+#load-progress {
+  position: absolute;
+  z-index: 60;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+#load-progress > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-iris);
+  transition: width 160ms linear;
+}
+#load-progress[data-state="loading"],
+#load-progress[data-state="complete"] {
+  opacity: 1;
+}
+#load-progress[data-state="complete"] > span {
+  width: 100%;
+}
+#tabs {
+  gap: 6px;
+}
+#tabs button[data-id] {
+  position: relative;
+  z-index: 0;
+  width: 145px;
+  min-width: 145px;
+  height: 34px;
+  flex: 0 0 145px;
+}
+.tab-btn[data-active="true"] [data-close] {
+  opacity: 0.72;
+}
+.tab-btn[data-active="true"] [data-close]:hover {
+  opacity: 1;
+}
+#tabs button[data-id][data-active="true"] {
+  z-index: 1;
+}
+.tab-btn[data-loading="true"] [data-tab-icon] svg {
+  animation: tab-spin 700ms linear infinite;
+  color: var(--color-iris);
+}
+[data-tab-favicon] {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 2px;
+  display: block;
+}
+
+.address-bar {
+  position: relative;
+  z-index: 50;
+}
+#suggestions {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 0;
+  padding: 5px 0;
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  background: var(--color-bg-overlay);
+  border: 1px solid var(--color-bg-hover);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  z-index: 100;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-bg-active) transparent;
+  scrollbar-width: thin;
+}
+#suggestions::-webkit-scrollbar {
+  width: 6px;
+}
+#suggestions::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--color-bg-active);
+}
+.address-bar input:focus {
+  outline: none;
+  caret-color: var(--color-text-default);
+}
+
+.tab-btn {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+  line-height: 1;
+}
+.tab-btn [data-close] {
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--color-text-subtle);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+.tab-btn [data-close]:hover {
+  background-color: var(--color-bg-active);
+  color: var(--color-text-default);
+}
+
+.separator {
+  display: none;
+}
+.tab-btn[data-active="true"],
+.tab-btn[data-active="true"]:hover {
+  background-color: var(--color-bg-surface) !important;
+  border-color: transparent !important;
+}
+.tab-btn[data-active="false"] {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-muted);
+}
+.tab-btn[data-active="false"]:hover {
+  background-color: var(--color-bg-hover);
+  border-color: transparent;
+}
+.tab-btn:focus {
+  outline: none;
+}
+.tab-btn:focus-visible {
+  outline: 2px solid var(--color-iris);
+  outline-offset: 1px;
+}
+.tab-btn [data-tab-icon] {
+  align-self: center;
+}
+.tab-btn [data-tab-icon] svg {
+  width: 16px;
+  height: 16px;
+}
+.tab-btn [data-title] {
+  align-self: center;
+  line-height: 1;
+  padding-top: 1px;
+}

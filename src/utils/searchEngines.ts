@@ -22,19 +22,20 @@ export function engineForUrl(url: string): SearchEngine {
   return SEARCH_ENGINES.find(engine => engine.url === url) ?? SEARCH_ENGINES[0];
 }
 
+const ENGINE_ICONS: Record<string, string> = {
+  Brave: '/icons/search-engines/brave.png',
+  Google: '/icons/search-engines/google.png',
+  DuckDuckGo: '/icons/search-engines/duckduckgo.png',
+  Bing: '/icons/search-engines/bing.png',
+  Yahoo: '/icons/search-engines/yahoo.png',
+  Ecosia: '/icons/search-engines/ecosia.png',
+  Startpage: '/icons/search-engines/startpage.png',
+  Kagi: '/icons/search-engines/kagi.png',
+  Mojeek: '/icons/search-engines/mojeek.png',
+  Qwant: '/icons/search-engines/qwant.png',
+  Yandex: '/icons/search-engines/yandex.png',
+};
+
 export function engineIconUrl(engine: SearchEngine): string {
-  const icons: Record<string, string> = {
-    Brave: '/icons/search-engines/brave.png',
-    Google: '/icons/search-engines/google.png',
-    DuckDuckGo: '/icons/search-engines/duckduckgo.png',
-    Bing: '/icons/search-engines/bing.png',
-    Yahoo: '/icons/search-engines/yahoo.png',
-    Ecosia: '/icons/search-engines/ecosia.png',
-    Startpage: '/icons/search-engines/startpage.png',
-    Kagi: '/icons/search-engines/kagi.png',
-    Mojeek: '/icons/search-engines/mojeek.png',
-    Qwant: '/icons/search-engines/qwant.png',
-    Yandex: '/icons/search-engines/yandex.png',
-  };
-  return icons[engine.name] ?? '';
+  return ENGINE_ICONS[engine.name] ?? '';
 }

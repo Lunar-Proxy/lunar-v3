@@ -9,9 +9,10 @@ import {
   replaceIcons,
   currentId,
   decodeUrl,
+  onTabRemoved,
 } from './state';
 import { host } from '../shadow';
-import { lunarForPath } from './types';
+import { internalForPath } from './types';
 
 const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
@@ -24,7 +25,7 @@ const tabProgress = new Map<number, number>();
 
 function setProgress(id: number, state: 'idle' | 'loading' | 'complete', value = 8): void {
   if (currentId() !== id) return;
-  const bar = host().querySelector<HTMLElement>('#navigation-progress');
+  const bar = host().querySelector<HTMLElement>('#load-progress');
   if (!bar) return;
   const fill = bar.firstElementChild as HTMLElement | null;
   if (!fill) return;
@@ -120,6 +121,8 @@ export function clearIconState(id: number): void {
   spinTimers.delete(id);
 }
 
+onTabRemoved(clearIconState);
+
 function applyIcon(id: number, html: string) {
   const el = findTab(id)?.querySelector<HTMLElement>('[data-tab-icon]');
   if (!el) return;
@@ -136,7 +139,7 @@ function internalIcon(id: number): { icon: string; color: string } | null {
   if (value.startsWith('lunar://')) return PAGE_ICONS[value] || null;
   try {
     const path = new URL(value, window.location.origin).pathname;
-    const proto = lunarForPath(path);
+    const proto = internalForPath(path);
     return proto ? PAGE_ICONS[proto] || null : null;
   } catch {
     return null;

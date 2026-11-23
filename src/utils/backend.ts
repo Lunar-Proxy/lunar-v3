@@ -12,7 +12,7 @@ import {
 } from './build';
 
 function getController(): ScramjetControllerGlobal {
-  return (window as any).$scramjetController as ScramjetControllerGlobal;
+  return window.$scramjetController;
 }
 
 const config: ScramjetConfig = {
@@ -61,14 +61,14 @@ class ScramjetWrapper {
   }
 
   private async ensureRuntime(): Promise<void> {
-    if ((window as any).$scramjetController?.Controller) return;
+    if (window.$scramjetController?.Controller) return;
     if (!this.runtimePromise) {
       this.runtimePromise = (async () => {
-        if (!(window as any).$scramjet) await this.loadRuntimeScript(engineCore());
-        if (!(window as any).$scramjetController?.Controller) {
+        if (!window.$scramjet) await this.loadRuntimeScript(engineCore());
+        if (!window.$scramjetController?.Controller) {
           await this.loadRuntimeScript(engineController());
         }
-        if (!(window as any).$scramjetController?.Controller) {
+        if (!window.$scramjetController?.Controller) {
           throw new Error('Scramjet controller did not initialize');
         }
       })().catch(error => {

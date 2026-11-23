@@ -13,12 +13,13 @@ tabs.init();
 initEnginePicker();
 
 window.addEventListener('message', event => {
+  if (event.origin !== window.location.origin) return;
   const type = event.data?.type;
-  if (type !== 'lunar:scramjet-error-home' && type !== 'lunar:toggle-chii-devtools') return;
+  if (type !== '_h1' && type !== '_d1') return;
   const target = [...frames.entries()].find(([, frame]) => frame.contentWindow === event.source);
   if (!target) return;
   const [id, frame] = target;
-  if (type === 'lunar:toggle-chii-devtools') {
+  if (type === '_d1') {
     toggleChiiDevtools(frame);
     return;
   }
@@ -30,11 +31,9 @@ window.addEventListener('message', event => {
 });
 
 host()
-  .querySelector('.new-tab')
+  .querySelector('.open-tab')
   ?.addEventListener('click', () => {
     tabs.newTab();
   });
-
-(window as unknown as { tabs: typeof tabs }).tabs = tabs;
 
 import('./search');

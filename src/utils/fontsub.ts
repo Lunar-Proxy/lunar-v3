@@ -7,11 +7,7 @@ try {
 const { TO_CJK, TO_LATIN } = createFontMap(buildSeed);
 const FONT_FILE = fontFileForSeed(buildSeed);
 
-const booted = (globalThis as any).__fontsub;
-(globalThis as any).__fontsub = true;
-
 const FALLBACK_STACK = `'${FONT_FAMILY}','Inter',sans-serif`;
-(globalThis as any).fontsub = { encode, decode, family: FONT_FAMILY };
 const CJK_RE = /[\u3400-\u4DBF\u4E00-\u9FFF]/;
 
 const SKIP = new Set([
@@ -34,24 +30,27 @@ const SKIP = new Set([
 
 function visible(el: Element | null): boolean {
   if (!el || el.nodeType !== 1) return false;
-  const tag = el.tagName.toLowerCase();
-  if (SKIP.has(tag)) return false;
-  if (el.hasAttribute('data-lucide') || el.hasAttribute('data-no-sub')) return false;
-  if (el.hasAttribute('contenteditable')) return false;
-  if (el.closest && (el.closest('[contenteditable]') || el.closest('[data-no-sub]'))) return false;
-  return true;
+  if (SKIP.has(el.localName)) return false;
+  if (el.hasAttribute('data-lucide')) return false;
+  return !el.closest?.('[contenteditable],[data-no-sub]');
 }
 
 function encode(text: string): string {
   let out = '';
-  for (const ch of text) out += TO_CJK[ch] || ch;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    out += TO_CJK[ch] ?? ch;
+  }
   return out;
 }
 
 function decode(text: string): string {
   if (!CJK_RE.test(text)) return text;
   let out = '';
-  for (const ch of text) out += TO_LATIN[ch] || ch;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    out += TO_LATIN[ch] ?? ch;
+  }
   return out;
 }
 
@@ -62,31 +61,25 @@ function dress(el: Element): void {
 }
 
 function processLeaf(el: Element): void {
-  if (el.nodeType !== 1) return;
-  if (!live) return;
-  if (!rootEnabled(el)) return;
-  const tag = el.tagName.toLowerCase();
-  const isField = tag === 'input' || tag === 'textarea';
-  if (!visible(el) && !isField) return;
-  for (const attr of ['placeholder', 'alt']) {
-    processAttr(el, attr);
+  if (!live || !rootEnabled(el)) return;
+  const isField = el.localName === 'input' || el.localName === 'textarea';
+  if (!isField && !visible(el)) return;
+  processAttr(el, 'placeholder');
+  processAttr(el, 'alt');
+  if (isField) return;
+  let changed = false;
+  const children = el.childNodes;
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    if (child.nodeType !== 3) continue;
+    const text = child.textContent;
+    if (!text || !text.trim()) continue;
+    const next = encode(text);
+    if (next === text) continue;
+    child.textContent = next;
+    changed = true;
   }
-  if (!isField) {
-    let changed = false;
-    for (const child of Array.from(el.childNodes)) {
-      if (child.nodeType !== 3) continue;
-      const t = child.textContent;
-      if (!t || !t.trim()) continue;
-      const next = encode(t);
-      if (next !== t) {
-        try {
-          child.textContent = next;
-          changed = true;
-        } catch {}
-      }
-    }
-    if (changed) dress(el);
-  }
+  if (changed) dress(el);
 }
 
 function processAttr(el: Element, attr: string): void {
@@ -97,86 +90,75 @@ function processAttr(el: Element, attr: string): void {
     const encoded = encode(value);
     if (encoded === value) return;
     el.setAttribute(attr, encoded);
-    const tag = el.tagName.toLowerCase();
-    const isField = tag === 'input' || tag === 'textarea';
-    if (isField) {
-      if (attr === 'placeholder' || attr === 'alt') {
-        try {
-          const root = (el.getRootNode?.() ?? document) as Document | ShadowRoot;
-          ensurePlaceholderRule(root);
-        } catch {}
-        el.setAttribute('data-subph', '');
-      }
+    if (el.localName === 'input' || el.localName === 'textarea') {
+      const root = el.getRootNode?.() as Document | ShadowRoot | undefined;
+      if (root) ensurePlaceholderRule(root);
+      el.setAttribute('data-subph', '');
       return;
     }
     dress(el);
   } catch {}
 }
 
-let placeholderRoots = new WeakSet<Document | ShadowRoot>();
-function ensurePlaceholderRule(scope?: Document | ShadowRoot | null): void {
+const placeholderRoots = new WeakSet<Document | ShadowRoot>();
+function ensurePlaceholderRule(scope: Document | ShadowRoot = document): void {
   try {
-    const target: any = !scope || scope === document ? document.head : scope;
-    if (!target || placeholderRoots.has(scope ?? document)) return;
-    placeholderRoots.add(scope ?? document);
+    const target = scope === document ? document.head : scope;
+    if (!target || placeholderRoots.has(scope)) return;
+    placeholderRoots.add(scope);
     const style = document.createElement('style');
     style.textContent = `input[data-subph]::placeholder,textarea[data-subph]::placeholder{font-family:'${FONT_FAMILY}','Inter',sans-serif;}`;
     target.appendChild(style);
   } catch {}
 }
 
+function processElement(el: Element): void {
+  processLeaf(el);
+  const shadowRoot = el.shadowRoot;
+  if (shadowRoot) trackRoot(shadowRoot);
+}
+
 function processTree(root: Element): void {
   if (!root || root.nodeType !== 1) return;
-  processLeaf(root);
-  const kids = root.children;
-  for (let i = 0; i < kids.length; i++) processTree(kids[i]);
+  processElement(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) processElement(node as Element);
 }
 
 function processRoot(root: Document | ShadowRoot): void {
-  const scope: any = (root as Document).body || root;
+  const scope: Node = root instanceof Document ? root.body || root : root;
+  if (scope instanceof Element) processElement(scope);
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
-  const batch: Element[] = [];
   let node: Node | null;
-  while ((node = walker.nextNode())) batch.push(node as Element);
-  for (const el of batch) processLeaf(el);
+  while ((node = walker.nextNode())) processElement(node as Element);
 }
 
-const roots = new Set<Document | ShadowRoot>();
+const roots = new WeakSet<Document | ShadowRoot>();
 const observed = new WeakSet<Document | ShadowRoot>();
-const encodedRoots = new Set<Document | ShadowRoot>();
+const encodedRoots = new WeakSet<Document | ShadowRoot>();
+const lateRoots = new Set<Document | ShadowRoot>();
 let documentEnabled = true;
 let live = false;
 
 function rootEnabled(node: Node | null): boolean {
   try {
-    const root = (node as any)?.getRootNode?.() ?? null;
+    const root = node?.getRootNode?.() ?? null;
     if (!root) return false;
     if (root === document) return documentEnabled;
-    return encodedRoots.has(root);
+    return encodedRoots.has(root as Document | ShadowRoot);
   } catch {
     return false;
   }
 }
 
 function trackRoot(root: Document | ShadowRoot, encode = true): void {
-  const known = roots.has(root);
-  if (!known) roots.add(root);
   if (encode) encodedRoots.add(root);
-  try {
-    processRoot(root);
-  } catch {}
-  try {
-    observeRoot(root);
-  } catch {}
-}
-
-function scanRoots(): void {
-  try {
-    document.querySelectorAll('*').forEach(el => {
-      const sr = (el as HTMLElement).shadowRoot;
-      if (sr) trackRoot(sr);
-    });
-  } catch {}
+  if (roots.has(root)) return;
+  roots.add(root);
+  if (live) processRoot(root);
+  else lateRoots.add(root);
+  observeRoot(root);
 }
 
 try {
@@ -194,24 +176,33 @@ function observeRoot(root: Document | ShadowRoot): void {
   const seen = new WeakSet<Node>();
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
-      for (const added of Array.from(mutation.addedNodes)) {
-        if (added.nodeType !== 1 || seen.has(added)) continue;
-        seen.add(added);
-        processTree(added as Element);
-      }
-      if (mutation.type === 'characterData' && mutation.target.parentElement) {
-        const parent = mutation.target.parentElement as HTMLElement;
-        const tag = (parent.tagName || '').toLowerCase();
-        if (tag !== 'input' && tag !== 'textarea' && !parent.hasAttribute('contenteditable')) {
-          dress(parent);
+      if (mutation.type === 'attributes') {
+        const target = mutation.target;
+        if (target.nodeType === 1 && mutation.attributeName) {
+          processAttr(target as Element, mutation.attributeName);
         }
+        continue;
       }
-      if (
-        mutation.type === 'attributes' &&
-        mutation.target.nodeType === 1 &&
-        mutation.attributeName
-      ) {
-        processAttr(mutation.target as Element, mutation.attributeName);
+      if (mutation.type === 'characterData') {
+        const parent = mutation.target.parentElement;
+        if (parent) {
+          const tag = parent.localName;
+          if (tag !== 'input' && tag !== 'textarea' && !parent.hasAttribute('contenteditable')) {
+            processLeaf(parent);
+          }
+        }
+        continue;
+      }
+      const added = mutation.addedNodes;
+      for (let i = 0; i < added.length; i++) {
+        const node = added[i];
+        if (node.nodeType === 1) {
+          if (seen.has(node)) continue;
+          seen.add(node);
+          processTree(node as Element);
+        } else if (node.nodeType === 3 && mutation.target instanceof Element) {
+          processLeaf(mutation.target);
+        }
       }
     }
   });
@@ -312,20 +303,13 @@ function trapDOM(): void {
         (name === 'placeholder' || name === 'alt') &&
         rootEnabled(this)
       ) {
-        const tag = (this.tagName || '').toLowerCase();
-        const isField = tag === 'input' || tag === 'textarea';
         const next = encode(value);
         if (next !== value) {
           value = next;
-          if (isField) {
-            try {
-              const root = ((this as Element).getRootNode?.() ?? document) as
-                Document | ShadowRoot;
-              ensurePlaceholderRule(root);
-            } catch {}
-            try {
-              origSetAttr.call(this, 'data-subph', '');
-            } catch {}
+          if (this.localName === 'input' || this.localName === 'textarea') {
+            const root = this.getRootNode?.() as Document | ShadowRoot | undefined;
+            if (root) ensurePlaceholderRule(root);
+            origSetAttr.call(this, 'data-subph', '');
           }
         }
       }
@@ -334,7 +318,7 @@ function trapDOM(): void {
   } catch {}
 }
 
-async function boot(): Promise<void> {
+function boot(): void {
   let landing = false;
   try {
     const p = location.pathname;
@@ -344,43 +328,27 @@ async function boot(): Promise<void> {
   const style = document.createElement('style');
   style.textContent = `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;font-display:swap;src:url('${FONT_FILE}') format('woff2');}`;
   document.head.appendChild(style);
-  const fontReady = async (): Promise<boolean> => {
-    try {
-      const fonts = (document as any).fonts;
-      if (!fonts?.load) return true;
-      await Promise.race([
-        fonts.load(`16px ${FONT_FAMILY}`),
-        new Promise(r => setTimeout(r, 4000)),
-      ]);
-      return !!fonts.check?.(`16px ${FONT_FAMILY}`);
-    } catch {
-      return false;
-    }
-  };
-  let ready = false;
-  for (const delay of [0, 3000, 8000]) {
-    if (delay) await new Promise(r => setTimeout(r, delay));
-    if (await fontReady()) {
-      ready = true;
-      break;
-    }
-  }
-  if (!ready) return;
   live = true;
   if (!landing) trackRoot(document);
   else documentEnabled = false;
-  scanRoots();
+  for (const root of lateRoots) trackRoot(root);
+  lateRoots.clear();
   interceptCopy();
   try {
     document.body?.classList.add('font-sub-ready');
   } catch {}
 }
 
-if (!booted && typeof document !== 'undefined') {
+if (typeof document !== 'undefined') {
+  const start = () => {
+    try {
+      boot();
+    } catch {}
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => boot().catch(() => {}));
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
-    boot().catch(() => {});
+    start();
   }
 }
 

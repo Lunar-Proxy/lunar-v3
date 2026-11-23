@@ -72,30 +72,32 @@ async function migrateLegacyIdb(): Promise<void> {
   } catch {}
 }
 
-let ready = false;
+let setupPromise: Promise<void> | null = null;
 
 async function setup(): Promise<void> {
-  if (ready) return;
+  if (!setupPromise) {
+    setupPromise = (async () => {
+      await migrateLegacyIdb();
+      try {
+        localStorage.removeItem('_idb1');
+      } catch {}
+      await extensions.ready();
 
-  await migrateLegacyIdb();
-  try {
-    localStorage.removeItem('lunar-idb-migrated');
-  } catch {}
-  await extensions.ready();
+      const localWisp = localWispUrl();
+      const currentWisp = await store.getItem('wisp');
 
-  const localWisp = localWispUrl();
-  const currentWisp = await store.getItem('wisp');
+      for (const [key, value] of Object.entries(defaults)) {
+        const current = await store.getItem(key);
+        if (current == null) await store.setItem(key, value);
+      }
 
-  for (const [key, value] of Object.entries(defaults)) {
-    const current = await store.getItem(key);
-    if (current == null) {
-      await store.setItem(key, value);
-    }
+      if (currentWisp !== localWisp) await store.setItem('wisp', localWisp);
+    })().catch(error => {
+      setupPromise = null;
+      throw error;
+    });
   }
-
-  if (currentWisp !== localWisp) await store.setItem('wisp', localWisp);
-
-  ready = true;
+  await setupPromise;
 }
 
 const configAPI: ConfigAPI = {
@@ -112,7 +114,6 @@ const configAPI: ConfigAPI = {
   },
 
   async init(): Promise<void> {
-    ready = false;
     await setup();
   },
 

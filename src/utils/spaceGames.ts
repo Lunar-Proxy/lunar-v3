@@ -3,7 +3,7 @@ import { uniqueGames } from './gameCatalog';
 import type { Game } from './gameCatalog';
 
 const REQUEST_TIMEOUT = 8_000;
-const CACHE_DB = 'lunar-games';
+const CACHE_DB = '_gm2c';
 const CACHE_STORE = 'catalogs';
 const CACHE_KEY = 'space-providers-v3';
 const REFRESH_AFTER = 12 * 60 * 60_000;
@@ -12,19 +12,11 @@ const CACHE_MAX_AGE = 14 * 24 * 60 * 60_000;
 type Transport = Awaited<ReturnType<typeof wrapper.getTransport>>;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error('Provider request timed out')), ms);
-    promise.then(
-      value => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      error => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Provider request timed out')), ms);
   });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function absoluteUrl(base: string, value: string): string {
@@ -38,22 +30,26 @@ function absoluteUrl(base: string, value: string): string {
 }
 
 async function readJson<T>(transport: Transport, url: string): Promise<T> {
-  const response = (await withTimeout(
-    transport.request(new URL(url), 'GET', null, [], undefined),
-    REQUEST_TIMEOUT,
+  const response = (await transport.request(
+    new URL(url),
+    'GET',
+    null,
+    [],
+    AbortSignal.timeout(REQUEST_TIMEOUT),
   )) as { status: number; body: BodyInit };
   if (response.status < 200 || response.status >= 300) {
     throw new Error(`Provider returned HTTP ${response.status}`);
   }
-  return JSON.parse(await new Response(response.body).text()) as T;
+  const text = await new Response(response.body).text();
+  return JSON.parse(text) as T;
 }
 
 function normalize(name: string, url: string, icon: string, base: string, desc = ''): Game | null {
   const safeName = String(name || '').trim();
   if (!safeName || safeName.startsWith('[!]')) return null;
   const safeUrl = absoluteUrl(base, String(url || '').trim());
-  const safeIcon = icon ? absoluteUrl(base, String(icon).trim()) : '';
   if (!safeUrl) return null;
+  const safeIcon = icon ? absoluteUrl(base, String(icon).trim()) : '';
   return { name: safeName, url: safeUrl, icon: safeIcon, desc: String(desc || '') };
 }
 

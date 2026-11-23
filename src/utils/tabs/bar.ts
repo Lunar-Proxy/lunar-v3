@@ -10,6 +10,7 @@ import {
   decodeUrl,
   emit,
   replaceIcons,
+  onTabRemoved,
 } from './state';
 import { appendHost, host } from '../shadow';
 import { INTERNAL_PROTOS } from './types';
@@ -23,9 +24,18 @@ const forward = host().querySelector('[data-nav="forward"]');
 const reload = host().querySelector('[data-nav="reload"]');
 
 const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
+const MAX_HISTORY_ENTRIES = 50;
 const tabHistory = new Map<number, string[]>();
 const tabHistoryIndex = new Map<number, number>();
 const pendingHistoryMove = new Map<number, { direction: -1 | 1; targetUrl: string }>();
+
+export function clearTabHistory(id: number): void {
+  tabHistory.delete(id);
+  tabHistoryIndex.delete(id);
+  pendingHistoryMove.delete(id);
+}
+
+onTabRemoved(clearTabHistory);
 
 function normalizeHistoryUrl(url: string) {
   try {
@@ -111,8 +121,9 @@ function recordTabHistory(id: number, url: string) {
 
   if (index >= 0 && normalizeHistoryUrl(history[index]) === normalizedUrl) return;
 
-  const next = history.slice(0, index + 1);
+  let next = history.slice(0, index + 1);
   if (normalizeHistoryUrl(next[next.length - 1] ?? '') !== normalizedUrl) next.push(url);
+  if (next.length > MAX_HISTORY_ENTRIES) next = next.slice(next.length - MAX_HISTORY_ENTRIES);
   tabHistory.set(id, next);
   tabHistoryIndex.set(id, next.length - 1);
 }
@@ -229,7 +240,7 @@ function applyBookmarkState(filled: boolean) {
 function currentBookmarkUrl(): string | null {
   const id = currentId();
   if (id == null) return null;
-  const tracked = id != null ? urls.get(id) : '';
+  const tracked = urls.get(id);
   const proto = tracked ? INTERNAL_TRACKED_TO_PROTO.get(tracked) : null;
   if (proto) return proto;
 
@@ -275,13 +286,11 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
 
   const id = currentId();
   const list = await readFavorites();
-  const idx = list.findIndex(b => urlsMatch(b.url, url));
+  const saved = list.some(b => urlsMatch(b.url, url));
 
-  if (idx >= 0) {
-    list.splice(idx, 1);
-    await configAPI.bookmarks.setItem('list', list);
-    bookmarkCache = list;
-    applyBookmarkState(false);
+  let next: Favorite[];
+  if (saved) {
+    next = list.filter(b => !urlsMatch(b.url, url));
   } else {
     const title = (id != null ? titles.get(id) : '') || url;
     let icon = '';
@@ -299,16 +308,16 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
         } catch {}
       }
     }
-    list.push({ title, url, icon });
-    await configAPI.bookmarks.setItem('list', list);
-    bookmarkCache = list;
-    applyBookmarkState(true);
+    next = [...list, { title, url, icon }];
   }
+  await configAPI.bookmarks.setItem('list', next);
+  bookmarkCache = next;
+  applyBookmarkState(!saved);
   void renderFavorites();
 });
 
-const favoritesBar = host().querySelector('#favorites-bar') as HTMLElement | null;
-const favoritesRow = host().querySelector('#favorites-bar-row') as HTMLElement | null;
+const favoritesBar = host().querySelector('#pins') as HTMLElement | null;
+const favoritesRow = host().querySelector('#pin-row') as HTMLElement | null;
 
 type Favorite = { title: string; url: string; icon: string };
 
@@ -337,7 +346,7 @@ function favoriteIcon(icon: string): HTMLElement {
 }
 
 function favoriteGo(url: string) {
-  (window as any).lunarGo?.(url);
+  window.dispatchEvent(new CustomEvent('_n2', { detail: url }));
 }
 
 let favoritesVersion = 0;
