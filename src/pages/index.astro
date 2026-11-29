@@ -1,11 +1,13 @@
 ---
 import '@/main.css';
 import BrowserShell from '../layouts/BrowserShell.astro';
+import FontPreload from '../layouts/FontPreload.astro';
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
+    <FontPreload />
     <style is:inline data-shell-ignore>
       :root {
         --crust: #191724;
@@ -54,6 +56,7 @@ import BrowserShell from '../layouts/BrowserShell.astro';
         font-weight: 400;
         line-height: 1.75;
         min-height: 100vh;
+        overflow: auto;
       }
 
       body {
@@ -996,7 +999,7 @@ import BrowserShell from '../layouts/BrowserShell.astro';
       content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
     />
     <title>SuperMath</title>
-    <script src="../utils/dom"></script>
+    <script src="../utils/ui/dom"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"

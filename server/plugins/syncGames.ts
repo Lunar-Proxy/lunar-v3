@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { uniqueGames, type Game } from '../../src/utils/gameCatalog';
+import { uniqueGames, type Game } from '../../src/utils/games/gameCatalog';
 
 const CATALOG_FILE = 'src/data/space-games.json';
 const OUTPUT_FILE = 'public/a/list.json';

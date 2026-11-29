@@ -12,6 +12,7 @@ export type LinkActivationEvent = {
 export type LinkActivationOptions = {
   button?: 0 | 1;
   target?: string;
+  newTabBehavior?: 'new-tab' | 'same-tab';
   navigateCurrent?: (url: string) => void;
 };
 
@@ -92,7 +93,7 @@ export function openLinkInLunarTab(
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
-  if (requestsNewTab) openTab(url.href);
+  if (requestsNewTab && options.newTabBehavior !== 'same-tab') openTab(url.href);
   else options.navigateCurrent?.(url.href);
   return true;
 }

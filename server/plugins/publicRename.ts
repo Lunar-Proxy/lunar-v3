@@ -15,18 +15,14 @@ const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/en
 const seededSw = manifest ? manifest.sw.replace(/^\//, '') : null;
 
 async function listFiles(dir: string): Promise<string[]> {
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-    const nested = await Promise.all(
-      entries.map(entry => {
-        const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? listFiles(full) : [full];
-      }),
-    );
-    return nested.flat();
-  } catch {
-    return [];
-  }
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(entry => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? listFiles(full) : [full];
+    }),
+  );
+  return nested.flat();
 }
 
 function toPosix(p: string): string {
@@ -121,16 +117,16 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
       const poolIndex =
         [...pathHash].reduce((sum, char) => sum + char.charCodeAt(0), 0) % chunkPool.length;
       const directory = rel.startsWith(`${engineDir}/`) ? engineDir : 'chunks';
+      const outputExt = ext === '.css' ? '.sty' : ext;
       let name: string;
       let collision = 0;
       do {
         const poolName = chunkPool[(poolIndex + collision) % chunkPool.length];
-        name = `${directory}/${poolName}.${hash}${collision ? `_${collision}` : ''}${ext}`;
+        name = `${directory}/${poolName}.${hash}${collision ? `_${collision}` : ''}${outputExt}`;
         collision++;
       } while (usedNames.has(name));
       usedNames.add(name);
       if (ext === '.css') {
-        name = name.replace(/\.css$/, '.sty');
         cssFiles.add(name);
       }
       renameMap.set(rel, name);
@@ -140,22 +136,20 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
 }
 
 async function renameFiles(renameMap: Map<string, string>) {
-  const tasks: Promise<void>[] = [];
   for (const [rel, newRel] of renameMap) {
     for (const dir of [distClient, distServer]) {
       const oldPath = path.join(dir, rel);
       const newPath = path.join(dir, newRel);
-      tasks.push(
-        (async () => {
-          try {
-            await fs.mkdir(path.dirname(newPath), { recursive: true });
-            await fs.rename(oldPath, newPath);
-          } catch {}
-        })(),
-      );
+      try {
+        await fs.access(oldPath);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw error;
+      }
+      await fs.mkdir(path.dirname(newPath), { recursive: true });
+      await fs.rename(oldPath, newPath);
     }
   }
-  await Promise.all(tasks);
 }
 
 async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
@@ -276,4 +270,7 @@ async function writeSeededSw(renameMap: Map<string, string>) {
   console.log(`[rename] sw → ${manifest.sw} (imports ${controllerSw}, wasm → ${staticWasmPath})`);
 }
 
-main().catch(console.error);
+main().catch(error => {
+  console.error('[rename] failed:', error);
+  process.exitCode = 1;
+});

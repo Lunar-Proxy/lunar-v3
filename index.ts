@@ -126,8 +126,10 @@ const routeChiiUpgrade = createChiiUpgradeRouter(
 );
 
 const app = Fastify({
-  ignoreDuplicateSlashes: true,
-  ignoreTrailingSlash: true,
+  routerOptions: {
+    ignoreDuplicateSlashes: true,
+    ignoreTrailingSlash: true,
+  },
   serverFactory: handler => {
     const server = createServer();
     const requestHandler = (req: any, res: any) => handler(req, res);

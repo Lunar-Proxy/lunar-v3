@@ -1,7 +1,7 @@
 ---
 import '@/main.css';
-import Icons from '../layouts/lucide.astro';
-import Analytics from '../layouts/Analytics.astro';
+import Icons from '../components/lucide.astro';
+import PageHead from '../components/PageHead.astro';
 const messages = [
   "this page doesn't exist :(",
   "searching for a page that doesn't exist...",
@@ -15,29 +15,21 @@ const message = messages[Math.floor(Math.random() * messages.length)];
 <!doctype html>
 <html lang="en">
   <head>
-    <Analytics />
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#191724" />
-    <meta
-      name="description"
-      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
-    />
-    <title>SuperMath</title>
+    <PageHead title="SuperSite — Not Found" description="That page could not be found in SuperSite." analytics />
     <style is:global>
       @import '../styles/pages/404.css';
     </style>
   </head>
   <body class="bg-bg-default text-text-default">
     <main>
-      <h1>{message} <span class="code">(404)</span></h1>
+      <h1>{message} (404)</h1>
       <a id="home-link" href="/" class="home-link">
         <i data-lucide="home" class="h-4 w-4"></i>Go home
       </a>
     </main>
     <Icons />
     <script>
-      import '../utils/fontsub';
+      import '../utils/ui/fontsub';
       const homeLink = document.getElementById('home-link');
       if (homeLink && window.parent !== window) homeLink.setAttribute('href', '/new');
     </script>

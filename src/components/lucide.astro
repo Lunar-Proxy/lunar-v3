@@ -1,0 +1,88 @@
+<script>
+  import {
+    createIcons,
+    ChevronLeft,
+    ChevronRight,
+    CornerDownLeft,
+    RefreshCw,
+    Search,
+    Bookmark,
+    Box,
+    Settings2,
+    Plus,
+    Minus,
+    Moon,
+    Gamepad2,
+    Sparkles,
+    Play,
+    Shuffle,
+    Heart,
+    ArrowLeft,
+    MoreHorizontal,
+    User,
+    X,
+    GripVertical,
+    Globe,
+    Loader2,
+    Link,
+    Maximize,
+    Check,
+    Clock,
+    ArrowUpDown,
+    Home,
+    Library,
+    Menu,
+    Terminal,
+    ZoomIn,
+    Bug,
+  } from 'lucide';
+  const icons = {
+    ChevronLeft,
+    ChevronRight,
+    CornerDownLeft,
+    RefreshCw,
+    Search,
+    Bookmark,
+    Box,
+    Settings2,
+    Plus,
+    Minus,
+    Moon,
+    Gamepad2,
+    Sparkles,
+    Play,
+    Shuffle,
+    Heart,
+    ArrowLeft,
+    MoreHorizontal,
+    User,
+    X,
+    GripVertical,
+    Globe,
+    Loader2,
+    Link,
+    Maximize,
+    Check,
+    Clock,
+    ArrowUpDown,
+    Home,
+    Library,
+    Menu,
+    Terminal,
+    ZoomIn,
+    Bug,
+  };
+  function render() {
+    try {
+      createIcons({ icons });
+    } catch {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', render);
+  } else {
+    render();
+  }
+  document.addEventListener('astro:page-load', render);
+  document.addEventListener('astro:after-swap', render);
+</script>

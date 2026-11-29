@@ -49,8 +49,10 @@
         <button
           class="primary"
           type="button"
+          aria-live="polite"
           onclick="
             this.disabled = true;
+            this.setAttribute('aria-busy', 'true');
             this.classList.add('loading');
             this.textContent = 'Trying again…';
             setTimeout(() => location.reload(), 120);

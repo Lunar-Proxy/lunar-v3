@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { uniqueGames, type Game } from '../src/utils/gameCatalog';
+import { uniqueGames, type Game } from '../src/utils/games/gameCatalog';
 
 let cachedGames: Game[] | undefined;
 

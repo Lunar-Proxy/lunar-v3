@@ -9,6 +9,7 @@ import { createFramedWispRouter } from './framedWisp';
 import { routeUpgrade } from '../../src/utils/upgrade-router';
 import { createChiiUpgradeRouter } from './chii';
 import { exposeScramjetController, normalizeScramjetMarkers } from './scramjetMarkers';
+import { renderServiceWorker } from './serviceWorkerTemplate';
 
 const require = createRequire(import.meta.url);
 const controllerPath = path.dirname(require.resolve('@mercuryworkshop/scramjet-controller'));
@@ -37,6 +38,21 @@ export function wispServer(): any {
   return {
     name: 'vite-wisp-server',
     apply: 'serve',
+    config() {
+      const engineBase = '/v1/engine';
+      return {
+        define: {
+          __LUNAR_PREFIX__: JSON.stringify(getBuildConfig().prefix),
+          __LUNAR_ENGINE_CORE__: JSON.stringify(`${engineBase}/core.js`),
+          __LUNAR_ENGINE_WASM__: JSON.stringify(`${engineBase}/w.wasm`),
+          __LUNAR_ENGINE_CONTROLLER__: JSON.stringify(`${engineBase}/controller.js`),
+          __LUNAR_ENGINE_SW__: JSON.stringify(`${engineBase}/controller.sw.js`),
+          __LUNAR_ENGINE_INJECT__: JSON.stringify(`${engineBase}/controller.inject.js`),
+          __LUNAR_VIRTUAL_WASM__: JSON.stringify('w.wasm.js'),
+          __LUNAR_SW__: JSON.stringify('/sw.js'),
+        },
+      };
+    },
     configureServer(server: any) {
       const wisp = new Mrrowisp({ port: 6001 });
       const started = wisp.start();
@@ -50,6 +66,20 @@ export function wispServer(): any {
       const handleEngine = (req: any, res: any, next: any) => {
         try {
           const url = String(req.url || '').split('?')[0];
+          if (url === '/sw.js') {
+            const build = getBuildConfig();
+            const template = fs.readFileSync(path.resolve('public/sw.js'), 'utf8');
+            const serviceWorker = renderServiceWorker(template, {
+              controllerScript: '/v1/engine/controller.sw.js',
+              prefix: build.prefix,
+              virtualWasm: 'w.wasm.js',
+              wasmAsset: '/v1/engine/w.wasm',
+            });
+            res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(serviceWorker);
+            return;
+          }
           const file = engineFiles[url];
           if (file && fs.existsSync(file)) {
             res.setHeader('Content-Type', mimeFor(url));

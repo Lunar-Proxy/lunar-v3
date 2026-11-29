@@ -11,8 +11,9 @@ import {
   decodeUrl,
   onTabRemoved,
 } from './state';
-import { host } from '../shadow';
+import { host } from '../ui/shadow';
 import { internalForPath } from './types';
+import { siteIdentityFor } from './siteIdentity';
 
 const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
@@ -25,7 +26,7 @@ const tabProgress = new Map<number, number>();
 
 function setProgress(id: number, state: 'idle' | 'loading' | 'complete', value = 8): void {
   if (currentId() !== id) return;
-  const bar = host().querySelector<HTMLElement>('#load-progress');
+  const bar = host.querySelector<HTMLElement>('#load-progress');
   if (!bar) return;
   const fill = bar.firstElementChild as HTMLElement | null;
   if (!fill) return;
@@ -95,7 +96,7 @@ function cacheIcon(origin: string, blobUrl: string): void {
 
 function releaseUnusedIcon(blobUrl: string): void {
   if (storeHasIcon(blobUrl) || Array.from(icons.values()).includes(blobUrl)) return;
-  URL.revokeObjectURL(blobUrl);
+  if (blobUrl.startsWith('blob:')) URL.revokeObjectURL(blobUrl);
 }
 
 function storeHasIcon(blobUrl: string): boolean {
@@ -161,13 +162,23 @@ export function spinner(id: number, on: boolean) {
   b.dataset.loading = String(on);
   setProgress(id, on ? 'loading' : wasLoading ? 'complete' : 'idle');
   const pageIcon = internalIcon(id);
+  const customIcon = '';
+  const safeIcon = customIcon.replace(
+    /[&<>"']/g,
+    char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
+  );
+  const imageIcon = /^https?:\/\//i.test(customIcon);
   const html = on
     ? `<svg data-lucide="loader-2"></svg>`
     : pageIcon
       ? `<svg data-lucide="${pageIcon.icon}" style="color:var(${pageIcon.color})"></svg>`
-      : icons.get(id)
-        ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
-        : `<svg data-lucide="globe"></svg>`;
+      : customIcon
+        ? imageIcon
+          ? `<img data-tab-favicon src="${safeIcon}" alt="" />`
+          : `<span data-user-tab-icon aria-hidden="true">${safeIcon}</span>`
+        : icons.get(id)
+          ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
+          : `<svg data-lucide="globe"></svg>`;
   applyIcon(id, html);
   const img = b.querySelector<HTMLImageElement>('[data-tab-favicon]');
   if (img) {
@@ -216,6 +227,13 @@ export async function fetchIcon(id: number, pageUrl: string) {
     const tracked = urls.get(id);
     if (!tracked || tracked.startsWith('lunar://')) return;
     const trackedAddress = decodeUrl(tracked) ?? tracked;
+    const identity = siteIdentityFor(trackedAddress);
+    if (identity.favicon) {
+      if (!stillOwnsTrackedSite(id, trackedAddress)) return;
+      setTabIcon(id, identity.favicon);
+      done();
+      return;
+    }
     let trackedOrigin: string;
     try {
       trackedOrigin = new URL(trackedAddress, window.location.origin).origin;
@@ -302,3 +320,30 @@ export async function fetchIcon(id: number, pageUrl: string) {
     done();
   }
 }
+
+function stillOwnsTrackedSite(id: number, address: string): boolean {
+  if (!isCurrent(id, reqs.get(id) ?? -1)) return false;
+  try {
+    const current = urls.get(id);
+    return (
+      !!current &&
+      new URL(decodeUrl(current) ?? current, window.location.origin).host === new URL(address).host
+    );
+  } catch {
+    return false;
+  }
+}
+
+window.addEventListener('_settings-site-identity-changed', event => {
+  const { host: changedHost } = (event as CustomEvent<{ host?: string }>).detail ?? {};
+  if (!changedHost) return;
+  for (const [id, tracked] of urls) {
+    if (tracked.startsWith('lunar://')) continue;
+    const address = decodeUrl(tracked) ?? tracked;
+    try {
+      if (new URL(address, window.location.origin).host === changedHost) {
+        void fetchIcon(id, address);
+      }
+    } catch {}
+  }
+});

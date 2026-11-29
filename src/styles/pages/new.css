@@ -1,11 +1,61 @@
+#shortcuts {
+  display: grid;
+  width: min(440px, 100%);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#new-wordmark {
+  letter-spacing: -0.045em;
+}
+
+#shortcuts > a {
+  min-height: 80px;
+  justify-content: flex-start;
+  padding: 2px 2px 6px;
+  border-radius: 7px;
+  text-align: center;
+}
+
+#shortcuts > a:focus-visible {
+  outline: 2px solid var(--color-iris);
+  outline-offset: 2px;
+}
+
+.shortcut-icon svg,
+.shortcut-icon img {
+  width: 22px;
+  height: 22px;
+}
+
 #input[type="search"] {
   -webkit-appearance: none;
   appearance: none;
 }
 
+@media (max-width: 420px) {
+  #new-wordmark {
+    font-size: 36px;
+  }
+
+  #shortcuts {
+    gap: 4px;
+  }
+
+  .shortcut-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  #shortcuts > a {
+    font-size: 11px;
+  }
+}
+
+#input:focus,
 #input:focus-visible {
-  outline: 2px solid var(--color-iris);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: none;
 }
 
 #v-btn:focus-visible,

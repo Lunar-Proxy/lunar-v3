@@ -1,5 +1,5 @@
 import localForage from 'localforage';
-import '../fontsub';
+import '../ui/fontsub';
 
 function lunarWispPath(): string {
   if (typeof __LUNAR_WISP_PATH__ === 'string' && __LUNAR_WISP_PATH__.startsWith('/')) {
@@ -83,15 +83,15 @@ async function setup(): Promise<void> {
       } catch {}
       await extensions.ready();
 
-      const localWisp = localWispUrl();
-      const currentWisp = await store.getItem('wisp');
-
       for (const [key, value] of Object.entries(defaults)) {
         const current = await store.getItem(key);
         if (current == null) await store.setItem(key, value);
       }
-
-      if (currentWisp !== localWisp) await store.setItem('wisp', localWisp);
+      if ((await store.getItem('transportDefaultMigrated')) == null) {
+        const transport = await store.getItem('transport');
+        if (transport == null || transport === 'epoxy') await store.setItem('transport', 'libcurl');
+        await store.setItem('transportDefaultMigrated', true);
+      }
     })().catch(error => {
       setupPromise = null;
       throw error;
@@ -103,13 +103,12 @@ async function setup(): Promise<void> {
 const configAPI: ConfigAPI = {
   async get(key: string): Promise<unknown> {
     await setup();
-    if (key === 'wisp') return localWispUrl();
+    if (key === 'wisp') return (await store.getItem('wisp')) ?? localWispUrl();
     return store.getItem(key);
   },
 
   async set(key: string, value: unknown): Promise<unknown> {
     await setup();
-    if (key === 'wisp') return store.setItem('wisp', localWispUrl());
     return store.setItem(key, value);
   },
 

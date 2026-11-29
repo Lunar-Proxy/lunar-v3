@@ -16,6 +16,7 @@ import {
   exposeScramjetController,
   normalizeScramjetMarkers,
 } from './server/plugins/scramjetMarkers';
+import { stripShellTemplatePlugin } from './server/plugins/stripShellTemplate';
 
 const require = createRequire(import.meta.url);
 const controllerExternalPath = require.resolve('@mercuryworkshop/scramjet-controller');
@@ -85,7 +86,7 @@ const viteConfig = {
           if (normalizedId.includes('node_modules/@mercuryworkshop/libcurl-transport')) {
             return 'client';
           }
-          if (normalizedId.includes('src/utils/codec')) {
+          if (normalizedId.includes('src/utils/proxy/codec')) {
             return 'codec';
           }
         },
@@ -105,6 +106,7 @@ const viteConfig = {
     __LUNAR_FRAME_ENABLED__: JSON.stringify(buildManifest.frameEnabled),
   },
   plugins: [
+    stripShellTemplatePlugin(),
     tailwindcss(),
     viteStaticCopy({
       targets: [
@@ -149,18 +151,18 @@ export default defineConfig({
   output: 'server',
   fetchFile: null,
   adapter: node({ mode: 'middleware' }),
+  devToolbar: {
+    enabled: false,
+  },
   prefetch: {
     defaultStrategy: 'hover',
   },
   integrations: [
     playformCompress({
       CSS: true,
-      JavaScript: {
-        terser: {
-          ecma: 2020,
-          module: true,
-        },
-      },
+      // Vite already runs Terser for every client chunk; a second Terser pass
+      // adds build time for only a few kilobytes of extra compression.
+      JavaScript: false,
       JSON: true,
       HTML: {
         'html-minifier-terser': {

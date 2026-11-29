@@ -1,7 +1,7 @@
 ---
 import '@/main.css';
-import Icons from '../layouts/lucide.astro';
-import Analytics from '../layouts/Analytics.astro';
+import Icons from '../components/lucide.astro';
+import PageHead from '../components/PageHead.astro';
 
 const rare = ['You had a 1 in 1000 chance to see this quote'];
 const list = [
@@ -31,7 +31,11 @@ const list = [
   'purr prrr',
   'sleeping on that token',
   'tokenmaxxing aint for the weak',
-  'is he simplify retarded',
+  'is he simplifying it?',
+  'lunarin it up',
+  'hi crllect i know this is you',
+  'abc',
+  'drip in the trip',
 ];
 let Quotes =
   Math.random() < 0.001 ? rare[Math.floor(Math.random() * rare.length)] : list[Math.floor(Math.random() * list.length)];
@@ -40,25 +44,30 @@ let Quotes =
 <!doctype html>
 <html lang="en">
   <head>
-    <Analytics />
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
+    <PageHead
+      title="SuperSite — New Tab"
+      description="Search the web and open your favorite sites from SuperSite."
+      analytics
     />
-    <title>SuperMath</title>
     <style is:global>
       @import '../styles/pages/new.css';
     </style>
   </head>
   <body class="bg-bg-default text-text-default h-full">
+    <script>
+      import '../utils/ui/themeBridge';
+    </script>
     <div class="relative flex h-full flex-col items-center justify-start px-8">
-      <h1 class="text-text-default absolute top-8 left-8 text-5xl font-semibold tracking-tight select-none">Lunar</h1>
+      <h1
+        id="new-wordmark"
+        class="text-text-default absolute top-7 left-8 text-[40px] leading-none font-semibold tracking-tight select-none"
+      >
+        Lunar
+      </h1>
 
-      <div class="flex w-full max-w-[720px] flex-col items-center gap-16 pt-[32vh]">
+      <div class="flex w-full max-w-[720px] flex-col items-center gap-12 pt-[31vh]">
         <div
-          class="bg-bg-overlay border-bg-hover focus-within:border-text-subtle flex h-12 w-full items-center rounded-xl border px-2 transition-colors"
+          class="bg-bg-overlay border-bg-hover focus-within:border-iris flex h-12 w-full items-center rounded-lg border px-2 transition-colors"
         >
           <img id="new-engine-icon" class="ml-2 h-5 w-5 shrink-0 rounded-sm" alt="" />
           <input
@@ -73,10 +82,10 @@ let Quotes =
           <button
             id="search-submit"
             type="button"
-            class="bg-text-default text-bg-default mr-1 flex h-9 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-opacity hover:opacity-90"
+            class="bg-text-default text-bg-default mr-1 flex h-9 shrink-0 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90"
           >
             <span>Search</span>
-            <span class="text-bg-default/60 text-xs" aria-hidden="true">↵</span>
+            <i data-lucide="corner-down-left" class="text-bg-default/60 h-3.5 w-3.5" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -89,9 +98,8 @@ let Quotes =
 
       <div class="absolute top-[88px] left-8 flex items-center gap-1.5" id="v-area">
         <a
-          data-gh="M3YtcmFudWwveXhvcnAtcmFudWwvbW9jLmJ1aHRpZy8vOnNwdHRo"
-          target="_blank"
-          rel="noopener"
+          data-link="M3YtcmFudWwveXhvcnAtcmFudWwvbW9jLmJ1aHRpZy8vOnNwdHRo"
+          role="link"
           title="GitHub"
           tabindex="0"
           class="text-text-muted hover:text-text-default flex h-6 w-6 cursor-pointer items-center justify-center rounded-md transition-colors duration-150"
@@ -104,10 +112,10 @@ let Quotes =
         </a>
         <span class="text-text-subtle text-xs select-none">·</span>
         <a
-          href="https://discord.gg/fuPtWjYuf8"
-          target="_blank"
-          rel="noopener"
+          data-link="OGZ1WWpXdFB1Zi9nZy5kcm9jc2lkLy86c3B0dGg="
+          role="link"
           title="Discord"
+          tabindex="0"
           class="text-text-muted hover:text-text-default flex h-6 w-6 items-center justify-center rounded-md transition-colors duration-150"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
@@ -124,7 +132,7 @@ let Quotes =
         >
         <div
           id="v-panel"
-          class="bg-bg-surface border-bg-hover absolute top-full left-0 mt-2 hidden w-[200px] max-w-[calc(100vw-40px)] overflow-hidden rounded-lg border shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
+          class="bg-bg-surface border-bg-hover absolute top-full left-0 mt-2 hidden w-[200px] max-w-[calc(100vw-40px)] overflow-hidden rounded-lg border shadow-lg"
           style="z-index:100;"
         >
           <div class="px-3 py-3">
@@ -157,6 +165,6 @@ let Quotes =
 
     <Icons />
 
-    <script src="../utils/new"></script>
+    <script src="../utils/ui/new"></script>
   </body>
 </html>

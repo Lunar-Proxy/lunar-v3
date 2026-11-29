@@ -1,24 +1,19 @@
 ---
 import '@/main.css';
-import Icons from '../layouts/lucide.astro';
+import Icons from '../components/lucide.astro';
 import BrowserShell from '../layouts/BrowserShell.astro';
+import PageHead from '../components/PageHead.astro';
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
-    />
-    <title>SuperMath</title>
+    <PageHead title="SuperSite" description="Browse the web with SuperSite." />
     <script src="../utils/index"></script>
   </head>
   <body class="bg-bg-default text-text-default h-full font-sans text-[14px]">
     <BrowserShell />
     <Icons />
-    <script src="../utils/sidebar"></script>
+    <script src="../utils/ui/sidebar"></script>
   </body>
 </html>

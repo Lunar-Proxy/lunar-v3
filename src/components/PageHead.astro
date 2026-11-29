@@ -1,0 +1,21 @@
+---
+import Analytics from '../layouts/Analytics.astro';
+import FontPreload from '../layouts/FontPreload.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  analytics?: boolean;
+  preloadFont?: boolean;
+}
+
+const { title, description, analytics = false, preloadFont = false } = Astro.props;
+---
+
+{analytics && <Analytics />}
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1e1e2e" />
+<meta name="description" content={description} />
+<title>{title}</title>
+{preloadFont && <FontPreload />}

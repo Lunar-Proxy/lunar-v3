@@ -5,7 +5,7 @@ declare const DEPLOYMENT: 'Self Hosting' | 'BYOD';
 declare const __LUNAR_WISP_PATH__: string;
 declare const __LUNAR_BUILD_ID__: string;
 declare const __LUNAR_FRAME_ENABLED__: boolean;
-declare const __LUNAR_FRAME__: import('./utils/frame-codec').FrameCodecConfig;
+declare const __LUNAR_FRAME__: import('./utils/proxy/frame-codec').FrameCodecConfig;
 declare const __LUNAR_PREFIX__: string;
 declare const __LUNAR_ENGINE_CORE__: string;
 declare const __LUNAR_ENGINE_WASM__: string;
@@ -46,6 +46,11 @@ interface ScramjetFrame {
 interface ScramjetControllerInstance {
   wait(): Promise<void>;
   createFrame(frame: HTMLIFrameElement, opts?: { plugins?: unknown[] }): ScramjetFrame;
+  cookieJar: {
+    dump(): string;
+    load(cookies: string): void;
+  };
+  persistCookies(): Promise<void>;
 }
 
 interface ScramjetControllerGlobal {

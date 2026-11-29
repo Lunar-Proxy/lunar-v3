@@ -431,6 +431,7 @@ async function main() {
         ['tsx', ['server/plugins/syncGames.ts']],
         ['astro', ['telemetry', 'disable']],
         ['astro', ['build']],
+        ['tsx', ['server/plugins/buildShellModule.ts']],
         ['tsx', ['server/plugins/publicRename.ts']],
         ['tsx', ['server/plugins/fontsub.ts']],
         ['tsx', ['server/plugins/obfuscate.ts']],

@@ -365,10 +365,12 @@ async function main() {
 
   const obfuscateTasks = files.map(async filePath => {
     const label = path.relative(distClient, filePath);
+    const source = await fs.readFile(filePath, 'utf8');
+    if (source.startsWith('/* lunar-shell-module */')) return false;
     const relativePath = label.split(path.sep).join('/');
     const engineDir = manifest?.engineDir.replace(/^\//, '').replace(/\/$/, '');
     const isEngineScript = !!engineDir && relativePath.startsWith(`${engineDir}/`);
-    let code = await fs.readFile(filePath, 'utf8');
+    let code = source;
     if (isEngineScript) code = normalizeScramjetMarkers(code);
     const scrubbed = stripArtifactText(code);
     if (scrubbed !== code) stripped++;

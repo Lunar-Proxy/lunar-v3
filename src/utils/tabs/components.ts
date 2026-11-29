@@ -21,10 +21,11 @@ import {
   disposeTabState,
   onCurrentChange,
 } from './state';
-import { host } from '../shadow';
+import { host } from '../ui/shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
 import { cancelVisit, visit } from './navigation';
 import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
+import { siteIdentityFor } from './siteIdentity';
 
 const titleWatchers = new Map<number, () => void>();
 
@@ -95,10 +96,29 @@ onRefresh((id, url) => {
 export function setLabel(id: number, text: string) {
   const el = findTab(id)?.querySelector<HTMLElement>('[data-title]');
   if (!el) return;
-  if (el.textContent !== text) el.textContent = text;
-  el.title = text;
-  titles.set(id, text);
+  const tracked = urls.get(id);
+  const address = tracked ? (decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked) : '';
+  const label = siteIdentityFor(address).title?.trim() || text;
+  if (el.textContent !== label) el.textContent = label;
+  el.title = label;
+  titles.set(id, label);
 }
+
+window.addEventListener('_settings-site-identity-changed', event => {
+  const { host: changedHost } = (event as CustomEvent<{ host?: string }>).detail ?? {};
+  if (!changedHost) return;
+  for (const [id, tracked] of urls) {
+    let host: string;
+    try {
+      host = new URL(decodeUrl(tracked) ?? tracked, window.location.origin).host;
+    } catch {
+      continue;
+    }
+    if (host !== changedHost) continue;
+    const frame = frames.get(id);
+    if (frame) setLabel(id, frameTitle(id, frame));
+  }
+});
 
 function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   if (!frame) return;
@@ -169,7 +189,7 @@ export function makeTab(id: number): HTMLButtonElement {
   b.style.padding = '0 9px';
   b.style.fontSize = '14px';
   b.className =
-    'tab-btn group flex items-center gap-1.5 rounded-lg flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
+    'tab-btn group flex items-center gap-1.5 rounded-md flex-shrink-0 bg-[var(--color-bg-hover)] text-[var(--color-text-default)] font-medium border border-transparent transition-colors duration-150 overflow-hidden select-none';
   b.innerHTML = `
   <span class="flex-shrink-0 w-4 h-4 flex items-center justify-center" data-tab-icon>
   <span data-lucide="globe"></span>
@@ -274,7 +294,7 @@ export function removeTab(bar: HTMLElement, id: number) {
 }
 
 setNewTabHandler(url => {
-  const bar = host().querySelector<HTMLElement>('.tabs');
+  const bar = host.querySelector<HTMLElement>('.tabs');
   if (!bar) return null;
   addTab(bar);
   const id = currentId();

@@ -1,0 +1,72 @@
+<div class="relative">
+  <button
+    type="button"
+    aria-label="Browser menu"
+    aria-controls="menu"
+    aria-expanded="false"
+    class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150"
+    data-action="menu"
+  >
+    <span aria-hidden="true" class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
+      <span class="block h-[3px] w-[3px] rounded-full bg-current"></span>
+    </span>
+  </button>
+
+  <div
+    id="menu"
+    role="group"
+    aria-label="Browser actions"
+    class="bg-bg-surface border-bg-hover absolute top-full right-0 z-50 mt-2 hidden w-[232px] overflow-hidden rounded-lg border p-1 shadow-lg"
+  >
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="open-tab"><i data-lucide="plus"></i><span>New tab</span></button>
+    </div>
+
+    <div class="menu-separator"></div>
+
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="back"><i data-lucide="chevron-left"></i><span>Back</span></button>
+      <button class="menu-item" data-browser-menu="forward"
+        ><i data-lucide="chevron-right"></i><span>Forward</span></button
+      >
+      <button class="menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Reload</span></button>
+    </div>
+
+    <div class="menu-separator"></div>
+
+    <div class="menu-section">
+      <div class="menu-zoom">
+        <i data-lucide="zoom-in"></i>
+        <span>Zoom</span>
+        <div class="menu-stepper">
+          <button type="button" data-browser-menu="zoom-out"><i data-lucide="minus"></i></button>
+          <strong id="zoom-label">100%</strong>
+          <button type="button" data-browser-menu="zoom-in"><i data-lucide="plus"></i></button>
+          <span class="menu-divider" aria-hidden="true"></span>
+          <button type="button" data-browser-menu="fullscreen" title="Full screen"
+            ><i data-lucide="maximize"></i></button
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-separator"></div>
+
+    <div class="menu-section">
+      <button class="menu-item" data-browser-menu="bookmark"
+        ><i data-lucide="bookmark"></i><span id="pin-label">Bookmark this tab</span></button
+      >
+      <button class="menu-item" data-browser-menu="devtools"><i data-lucide="terminal"></i><span>DevTools</span></button
+      >
+      <button class="menu-item" data-browser-menu="settings"
+        ><i data-lucide="settings-2"></i><span>Settings</span></button
+      >
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  @import '../styles/components/menu.css';
+</style>

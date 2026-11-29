@@ -91,6 +91,15 @@
   position: relative;
   z-index: 50;
 }
+
+@media (max-width: 560px) {
+  .browser-toolbar {
+    grid-template-columns: 104px minmax(0, 1fr) 32px;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+}
+
 #suggestions {
   display: none;
   position: absolute;
@@ -102,9 +111,9 @@
   max-height: min(360px, 60vh);
   overflow-y: auto;
   background: var(--color-bg-overlay);
-  border: 1px solid var(--color-bg-hover);
-  border-radius: 12px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 24%);
   z-index: 100;
   overscroll-behavior: contain;
   scrollbar-color: var(--color-bg-active) transparent;
@@ -129,7 +138,7 @@
   line-height: 1;
 }
 .tab-btn [data-close] {
-  border-radius: 9999px;
+  border-radius: 5px;
   background: transparent;
   color: var(--color-text-subtle);
   transition:

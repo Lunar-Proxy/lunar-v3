@@ -14,7 +14,7 @@ const CHII_CLOSE_CSS = `
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #908caa;
+  color: #a6adc8;
   font: 22px/1 system-ui, sans-serif;
   cursor: pointer;
 }

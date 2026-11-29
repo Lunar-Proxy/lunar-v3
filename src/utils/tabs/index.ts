@@ -17,6 +17,6 @@ export {
   frames,
   onTabRemoved,
 } from './state';
-export { host } from '../shadow';
+export { host } from '../ui/shadow';
 export { getTabFrame, currentUrl, visit, waitForFrameController } from './navigation';
 export { spinner } from './favicon';

@@ -1,5 +1,5 @@
-import { wrapper } from '../backend';
-import { scramjetErrorDocument } from '../scramjetErrorPage';
+import { wrapper } from '../proxy/backend';
+import { scramjetErrorDocument } from '../proxy/scramjetErrorPage';
 import { spinnerTimeout, fetchIcon, beginProgress, updateProgress, spinner } from './favicon';
 import {
   currentId,

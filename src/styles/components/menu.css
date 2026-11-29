@@ -28,8 +28,7 @@
   text-align: left;
   transition:
     background-color 150ms,
-    color 150ms,
-    transform 120ms;
+    color 150ms;
 }
 
 .menu-item:hover {
@@ -83,9 +82,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--color-text-default);
-  transition:
-    background-color 150ms,
-    transform 120ms;
+  transition: background-color 150ms;
 }
 
 .menu-zoom button:hover {

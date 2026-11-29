@@ -7,7 +7,9 @@
     "dev": "astro dev --host 0.0.0.0 --env-file .env",
     "build": "tsx server/plugins/routes.ts",
     "format": "prettier --write .",
-    "start": "tsx --env-file=.env index.ts"
+    "start": "tsx --env-file=.env index.ts",
+    "check": "astro check",
+    "test": "node --import tsx --test"
   },
   "engines": {
     "node": ">=22.22.0"
@@ -19,10 +21,11 @@
     "@fastify/helmet": "^13.2.0",
     "@fastify/middie": "^9.3.9",
     "@fastify/static": "^10.1.12",
+    "@mercuryworkshop/epoxy-transport": "^3.0.2",
     "@mercuryworkshop/libcurl-transport": "^2.0.6",
     "@mercuryworkshop/proxy-transports": "1.0.2",
-    "@mercuryworkshop/scramjet": "2.1.0",
-    "@mercuryworkshop/scramjet-controller": "^0.1.0",
+    "@mercuryworkshop/scramjet": "https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.tgz",
+    "@mercuryworkshop/scramjet-controller": "https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.0.15.tgz",
     "@mercuryworkshop/scramjet-utils": "^0.0.3",
     "chalk": "^6.0.1",
     "chii": "^1.15.5",

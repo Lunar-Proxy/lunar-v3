@@ -3,7 +3,7 @@ import path from 'path';
 import { pathToFileURL } from 'node:url';
 import opentypePkg from 'opentype.js';
 import { compress, decompress } from 'wawoff2';
-import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../../src/utils/fontmap';
+import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../../src/utils/ui/fontmap';
 import { loadBuildManifest } from './buildConfig';
 
 const buildId = loadBuildManifest()?.buildId ?? '';

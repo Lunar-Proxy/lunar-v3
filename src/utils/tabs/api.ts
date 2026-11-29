@@ -1,6 +1,6 @@
 import type { Tabs } from './types';
 import { currentId } from './state';
-import { host } from '../shadow';
+import { host } from '../ui/shadow';
 import { focusTab, addTab, removeTab } from './components';
 
 function makeApi(bar: HTMLElement): Tabs {
@@ -39,7 +39,7 @@ function listen(bar: HTMLElement): Tabs {
 }
 
 function init(): Tabs | null {
-  const bar = host().querySelector('.tabs');
+  const bar = host.querySelector('.tabs');
   if (!(bar instanceof HTMLElement)) return null;
   if (bar.querySelector('button[data-id]')) return makeApi(bar);
   const inst = listen(bar);

@@ -1,10 +1,9 @@
 ---
 import '@/main.css';
-import Icons from '../layouts/lucide.astro';
-import Analytics from '../layouts/Analytics.astro';
-import FontPreload from '../layouts/FontPreload.astro';
-import { gameSlug } from '../utils/gameCatalog';
-import { imageKey } from '../utils/imageCache';
+import Icons from '../components/lucide.astro';
+import PageHead from '../components/PageHead.astro';
+import { gameSlug } from '../utils/games/gameCatalog';
+import { imageKey } from '../utils/games/imageCache';
 import { getGames } from '../../server/games';
 
 const sorted = getGames();
@@ -15,25 +14,24 @@ const zw = (s: string) => Array.from(s).join('\u200B');
 <!doctype html>
 <html lang="en" class="h-full">
   <head>
-    <Analytics />
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#191724" />
-    <FontPreload />
-    <meta
-      name="description"
-      content="SuperMath — worked examples, formula sheets, and graded practice problems covering algebra through calculus."
+    <PageHead
+      title="SuperSite — Games"
+      description="Browse, search, and launch games in SuperSite."
+      analytics
+      preloadFont
     />
-    <title>SuperMath</title>
     <style is:global>
       @import '../styles/pages/discover.css';
     </style>
   </head>
   <body class="bg-bg-default text-text-default">
+    <script>
+      import '../utils/ui/themeBridge';
+    </script>
     <main class="games-page mx-auto w-full max-w-[1180px] px-8 pt-7 pb-10">
       <header class="mb-6 flex items-baseline gap-3">
-        <h1 class="text-text-default text-lg font-semibold tracking-tight">{zw('Games')}</h1>
-        <span id="item-count" class="text-text-subtle text-xs">{sorted.length} titles</span>
+        <h1 class="text-text-default text-xl font-semibold tracking-tight">{zw('Games')}</h1>
+        <span id="item-count" aria-live="polite" class="text-text-subtle text-[13px]">{sorted.length} titles</span>
       </header>
 
       <div class="mb-2 flex items-center gap-2">
@@ -41,9 +39,9 @@ const zw = (s: string) => Array.from(s).join('\u200B');
           <i
             data-lucide="search"
             class="text-text-subtle pointer-events-none absolute top-1/2 left-3 h-[15px] w-[15px] -translate-y-1/2"></i>
-          <input id="search" type="search" placeholder="Search games" class="lib-search" />
+          <input id="search" type="search" aria-label="Search games" placeholder="Search games" class="lib-search" />
         </div>
-        <button id="sort" type="button" class="lib-btn lib-btn-quiet shrink-0">
+        <button id="sort" type="button" aria-label="Sort games A to Z" class="lib-btn lib-btn-quiet shrink-0">
           <i data-lucide="arrow-up-down" class="h-[14px] w-[14px]"></i>
           <span id="sort-label">A-Z</span>
         </button>
@@ -53,10 +51,10 @@ const zw = (s: string) => Array.from(s).join('\u200B');
         <button id="shuffle" type="button" class="lib-btn">
           <i data-lucide="shuffle" class="h-[14px] w-[14px]"></i>Random
         </button>
-        <button id="recent" type="button" class="lib-btn lib-btn-quiet">
+        <button id="recent" type="button" aria-pressed="false" class="lib-btn lib-btn-quiet">
           <i data-lucide="clock" class="h-[14px] w-[14px]"></i>Recent
         </button>
-        <button id="pins" type="button" class="lib-btn lib-btn-quiet">
+        <button id="pins" type="button" aria-pressed="false" class="lib-btn lib-btn-quiet">
           <i data-lucide="heart" class="h-[14px] w-[14px]"></i>Favorites
         </button>
       </div>
@@ -127,16 +125,18 @@ const zw = (s: string) => Array.from(s).join('\u200B');
         </button>
       </div>
 
-      <div id="empty" class="text-text-subtle hidden py-12 text-center text-sm">
+      <div id="empty" role="status" class="text-text-subtle hidden py-12 text-center text-sm">
         <i data-lucide="clock" class="mx-auto mb-2 block h-7 w-7"></i>
         No recently played games yet.
       </div>
-      <div id="no-results" class="text-text-subtle hidden py-12 text-center text-sm">No games match your search.</div>
+      <div id="no-results" role="status" aria-live="polite" class="text-text-subtle hidden py-12 text-center text-sm">
+        No games match your search.
+      </div>
 
       <script id="item-data" type="application/json" set:html={gameData} />
     </main>
 
     <Icons />
-    <script src="../utils/games"></script>
+    <script src="../utils/games/games"></script>
   </body>
 </html>

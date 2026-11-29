@@ -1,0 +1,62 @@
+import { BareResponse } from '@mercuryworkshop/proxy-transports';
+import { readSetting } from '../ui/settingsPrefs';
+import { compileEasyList, type EasyListMatcher } from './easylist';
+
+let easyListPromise: Promise<EasyListMatcher> | null = null;
+
+function loadEasyList(): Promise<EasyListMatcher> {
+  if (!easyListPromise) {
+    easyListPromise = (async () => {
+      const response = await fetch(new URL('/filterlists/easylist.txt', location.origin));
+      if (!response.ok) throw new Error(`EasyList could not be loaded (${response.status}).`);
+      return compileEasyList(await response.text());
+    })().catch(error => {
+      easyListPromise = null;
+      throw error;
+    });
+  }
+  return easyListPromise;
+}
+
+export async function createProxyPrivacyPlugin(): Promise<any> {
+  const matcher = await loadEasyList();
+  const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
+  return new (class extends ManagedPlugin {
+    constructor() {
+      super('lunar-proxy-privacy', []);
+    }
+
+    install(frame: any): void {
+      let enabled = readSetting('adBlock', true);
+
+      this.tap(frame.hooks.fetch.request, (context: any, props: any) => {
+        if (!enabled || props.earlyResponse) return;
+        const request = context.request;
+        const requestUrl = request.rawUrl ?? props.url;
+        const documentUrl =
+          request.rawReferrer ??
+          request.rawClientUrl?.href ??
+          context.parsed.clientUrl?.href ??
+          null;
+        if (
+          matcher.isBlocked(requestUrl, {
+            documentUrl,
+            destination: request.rawDestination ?? context.parsed.destination,
+          })
+        ) {
+          props.earlyResponse = BareResponse.fromNativeResponse(
+            new Response(null, { status: 204 }),
+          );
+        }
+      });
+
+      this.tap(frame.hooks.init.post, (page: any) => {
+        const win = page.window as Window;
+        win.addEventListener('message', event => {
+          if (event.source !== win.parent || event.data?.type !== '_lunar-adblock') return;
+          enabled = event.data.enabled === true;
+        });
+      });
+    }
+  })();
+}

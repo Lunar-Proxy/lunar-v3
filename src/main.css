@@ -6,6 +6,7 @@
   --color-bg-surface: #26233a;
   --color-bg-hover: #2a273f;
   --color-bg-active: #3b3754;
+  --color-border: #2a273f;
   --color-text-default: #e0def4;
   --color-text-muted: #a09bb2;
   --color-text-subtle: #a6a1b8;
@@ -23,6 +24,36 @@
   color-scheme: dark;
   scrollbar-color: var(--color-bg-hover) transparent;
   scrollbar-width: thin;
+}
+
+* {
+  scrollbar-color: var(--color-bg-active) transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-active) 88%, var(--color-iris));
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-bg-active) 62%, var(--color-iris));
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::selection {
@@ -48,7 +79,7 @@
   gap: 10px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text-default);
   cursor: pointer;
@@ -116,11 +147,9 @@
 @keyframes engine-menu-in {
   from {
     opacity: 0;
-    transform: translateY(-3px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -181,6 +210,17 @@ body {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  #lunar-app.theme-transition,
+  #lunar-app.theme-transition *,
+  html.theme-transition,
+  html.theme-transition * {
+    transition-property: color, background-color, border-color, outline-color, fill, stroke;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+}
+
 .view-panel {
   width: 100%;
   min-width: 0;
@@ -216,7 +256,7 @@ body {
     height: 22px;
     border-radius: 11px;
     background: var(--color-bg-surface);
-    border: 1px solid var(--color-bg-hover);
+    border: 1px solid var(--color-border, var(--color-bg-hover));
     position: relative;
     cursor: pointer;
     transition:
@@ -245,6 +285,6 @@ body {
   }
   .toggle.on::after {
     transform: translateX(18px);
-    background: #e0def4;
+    background: var(--color-text-default);
   }
 }

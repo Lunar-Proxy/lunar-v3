@@ -1,8 +1,9 @@
 ---
-import Sidebar from './sidebar.astro';
-import Bar from './bar.astro';
-import FavoritesBar from './FavoritesBar.astro';
+import Sidebar from '../components/sidebar.astro';
+import Bar from '../components/bar.astro';
+import FavoritesBar from '../components/FavoritesBar.astro';
 import Analytics from './Analytics.astro';
+import SettingsPanel from '../components/settings.astro';
 ---
 
 <div class="flex h-full">
@@ -19,9 +20,7 @@ import Analytics from './Analytics.astro';
       >
         <button
           type="button"
-          title="Start a new tab"
-          aria-label="Start a new tab"
-          class="open-tab text-text-muted hover:bg-bg-hover hover:text-text-default ml-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-transparent transition-[background,color] duration-150"
+          class="open-tab text-text-muted hover:bg-bg-hover hover:text-text-default ml-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-transparent transition-colors duration-150"
         >
           <span data-lucide="plus" class="h-4 w-4" aria-hidden="true"></span>
         </button>
@@ -32,4 +31,5 @@ import Analytics from './Analytics.astro';
     <div data-view class="view-panel flex min-h-0 w-full flex-1 flex-col"></div>
   </main>
 </div>
+<SettingsPanel />
 <Analytics />

@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
-import { createFrameCodec, type FrameCodecConfig } from '../../src/utils/frame-codec';
+import { createFrameCodec, type FrameCodecConfig } from '../../src/utils/proxy/frame-codec';
 
 const MAX_PAYLOAD = 4 * 1024 * 1024;
 const MAX_QUEUED_BYTES = 8 * 1024 * 1024;

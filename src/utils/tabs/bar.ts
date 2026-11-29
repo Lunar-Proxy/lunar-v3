@@ -12,17 +12,17 @@ import {
   replaceIcons,
   onTabRemoved,
 } from './state';
-import { appendHost, host } from '../shadow';
+import { appendHost, host } from '../ui/shadow';
 import { INTERNAL_PROTOS } from './types';
 import { spinnerTimeout, spinner } from './favicon';
 import { currentUrl, visit, visitHasDispatched } from './navigation';
 import { reconcileHistoryMove, stepFrameHistory } from './historyNavigation';
 import configAPI from '../config/config';
-import { initBrowserMenu } from '../browserMenu';
+import { initBrowserMenu } from '../ui/browserMenu';
 
-const back = host().querySelector('[data-nav="back"]');
-const forward = host().querySelector('[data-nav="forward"]');
-const reload = host().querySelector('[data-nav="reload"]');
+const back = host.querySelector('[data-nav="back"]');
+const forward = host.querySelector('[data-nav="forward"]');
+const reload = host.querySelector('[data-nav="reload"]');
 
 const INTERNAL_TRACKED_TO_PROTO = new Map(Object.entries(INTERNAL_PROTOS));
 const MAX_HISTORY_ENTRIES = 50;
@@ -224,7 +224,7 @@ reload?.addEventListener('click', () => {
   }
 });
 
-const bookmarkBtn = host().querySelector('[data-bookmark]') as HTMLElement | null;
+const bookmarkBtn = host.querySelector('[data-bookmark]') as HTMLElement | null;
 
 initBrowserMenu({ back, forward, reload, bookmarkBtn });
 
@@ -339,8 +339,8 @@ bookmarkBtn?.addEventListener('click', async (e: Event) => {
   void renderFavorites();
 });
 
-const favoritesBar = host().querySelector('#pins') as HTMLElement | null;
-const favoritesRow = host().querySelector('#pin-row') as HTMLElement | null;
+const favoritesBar = host.querySelector('#pins') as HTMLElement | null;
+const favoritesRow = host.querySelector('#pin-row') as HTMLElement | null;
 
 type Favorite = { title: string; url: string; icon: string };
 
@@ -373,6 +373,7 @@ function favoriteGo(url: string) {
 }
 
 let favoritesVersion = 0;
+let showFavorites = false;
 
 function makeFavChip(bm: Favorite) {
   const chip = document.createElement('button');
@@ -414,7 +415,7 @@ async function renderFavorites() {
   const version = ++favoritesVersion;
   const list = (await readFavorites()).filter(bm => !HIDDEN_FAVORITES.has(bm.url));
   if (version !== favoritesVersion) return;
-  favoritesRow.hidden = list.length === 0;
+  favoritesRow.hidden = !showFavorites;
   favoritesBar.replaceChildren(...list.map(makeFavChip));
   replaceIcons?.(favoritesBar);
   favoritesBar.scrollLeft = 0;
@@ -431,13 +432,21 @@ favoritesBar?.addEventListener(
 );
 
 void renderFavorites();
+void configAPI.get('favoritesBar').then(value => {
+  showFavorites = value === true;
+  void renderFavorites();
+});
+window.addEventListener('_settings-favorites', event => {
+  showFavorites = (event as CustomEvent<boolean>).detail;
+  void renderFavorites();
+});
 
 onUrl((id, url) => {
   recordTabHistory(id, url);
   if (id === currentId()) syncActiveControls();
 });
 
-host().addEventListener('click', e => {
+host.addEventListener('click', e => {
   if ((e.target as HTMLElement).closest('button[data-id]')) {
     requestAnimationFrame(syncActiveControls);
   }

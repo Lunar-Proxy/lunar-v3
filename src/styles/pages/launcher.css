@@ -93,7 +93,7 @@ body::-webkit-scrollbar-thumb {
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
-  border: 1px solid var(--color-bg-hover);
+  border: 1px solid var(--color-border, var(--color-bg-hover));
   border-radius: 9px;
   background: var(--color-bg-overlay);
   object-fit: cover;
@@ -115,10 +115,10 @@ body::-webkit-scrollbar-thumb {
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
-  border: 1px solid var(--color-bg-hover);
-  border-radius: 12px;
+  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border-radius: 8px;
   background: var(--color-bg-overlay);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
 }
 
 .lesson-embed {
@@ -152,7 +152,7 @@ body::-webkit-scrollbar-thumb {
 .lesson-spinner {
   width: 15px;
   height: 15px;
-  border: 2px solid var(--color-bg-hover);
+  border: 2px solid var(--color-border, var(--color-bg-hover));
   border-top-color: var(--color-iris);
   border-radius: 50%;
   animation: c-spin 800ms linear infinite;
@@ -179,7 +179,7 @@ body::-webkit-scrollbar-thumb {
   justify-content: center;
   gap: 7px;
   padding: 0 12px;
-  border: 1px solid var(--color-bg-hover);
+  border: 1px solid var(--color-border, var(--color-bg-hover));
   border-radius: 8px;
   background: var(--color-bg-surface);
   color: var(--color-text-muted);
@@ -224,8 +224,12 @@ body::-webkit-scrollbar-thumb {
   color: var(--color-text-subtle);
 }
 
-.lesson-empty p {
+.lesson-empty h1 {
   margin: 0;
+  color: var(--color-text-default);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 @media (max-width: 600px) {

@@ -1,4 +1,18 @@
-import { replaceIcons as renderIcons } from '../dom';
+import { replaceIcons as renderIcons } from '../ui/dom';
+
+import { host } from '../ui/shadow';
+import { wrapper } from '../proxy/backend';
+import { createScramjetErrorPagePlugin } from '../proxy/scramjetErrorPage';
+import { createGnMathHtmlMimePlugin } from './gnMathMime';
+import { createSkipViewTransitionsPlugin } from './skipViewTransitions';
+import {
+  createLunarWindowOpenHandler,
+  openLinkInLunarTab,
+  scramjetLocationFor,
+} from './linkNavigation';
+import { getLinkTargetBehavior } from '../ui/settingsPrefs';
+import { createProxyPrivacyPlugin } from './proxyPrivacy';
+import { createProxyUserAgentPlugin } from '../proxy/userAgent';
 
 let _UrlWatcherPlugin: any = null;
 let _urlWatcherPromise: Promise<any> | null = null;
@@ -19,17 +33,6 @@ function getUrlWatcherPlugin(): Promise<any> {
   return _urlWatcherPromise;
 }
 
-import { host } from '../shadow';
-import { wrapper } from '../backend';
-import { createScramjetErrorPagePlugin } from '../scramjetErrorPage';
-import { createGnMathHtmlMimePlugin } from './gnMathMime';
-import { createSkipViewTransitionsPlugin } from './skipViewTransitions';
-import {
-  createLunarWindowOpenHandler,
-  openLinkInLunarTab,
-  scramjetLocationFor,
-} from './linkNavigation';
-
 let newTabHandler: ((url: string) => WindowProxy | null) | null = null;
 export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
   newTabHandler = fn;
@@ -37,75 +40,67 @@ export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
 
 export async function framePlugins(id: number): Promise<any[]> {
   await wrapper.init();
-  const { CatchEscapedLinksPlugin, EventHandlerPlugin, LinkHandlerPlugin } =
-    await import('@mercuryworkshop/scramjet-utils');
-  class PageLinkHandler extends LinkHandlerPlugin {
+  const { CatchEscapedLinksPlugin } = await import('@mercuryworkshop/scramjet-utils');
+  const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
+  class PageLinkHandler extends ManagedPlugin {
     private opener: (url: string) => WindowProxy | null;
 
     constructor(onNewTab: (url: string) => WindowProxy | null) {
-      super(url => {
-        onNewTab(url);
-      });
+      super('lunar-link-handler', []);
       this.opener = onNewTab;
     }
 
     install(frame: any) {
-      this.tap(
-        frame.hooks.init.post,
-        (page: any) => {
-          const events = frame.plugins.find((p: any) => p.name === 'event-handler');
-          const root = page.window?.document?.documentElement;
-          if (!events || !root) return;
+      super.install(frame);
+      this.tap(frame.hooks.init.post, (page: any) => {
+        const root = page.window?.document?.documentElement;
+        if (!root) return;
 
-          const pageWindow = page.window as Window;
-          const nativeOpen = pageWindow.open.bind(pageWindow);
-          const guardedOpen = createLunarWindowOpenHandler(
-            pageWindow.location.href,
-            this.opener,
-            nativeOpen as any,
-          );
+        const pageWindow = page.window as Window;
+        const nativeOpen = pageWindow.open.bind(pageWindow);
+        const guardedOpen = createLunarWindowOpenHandler(
+          pageWindow.location.href,
+          url =>
+            getLinkTargetBehavior() === 'same-tab'
+              ? ((pageWindow.location.href = url), pageWindow)
+              : this.opener(url),
+          nativeOpen as any,
+        );
+        try {
+          Object.defineProperty(pageWindow, 'open', {
+            configurable: true,
+            writable: true,
+            value: guardedOpen,
+          });
+        } catch {
           try {
-            Object.defineProperty(pageWindow, 'open', {
-              configurable: true,
-              writable: true,
-              value: guardedOpen,
-            });
-          } catch {
-            try {
-              (pageWindow as any).open = guardedOpen;
-            } catch {}
-          }
+            (pageWindow as any).open = guardedOpen;
+          } catch {}
+        }
 
-          const handle = (e: MouseEvent, button: 0 | 1) => {
-            const a = (e.target as Element | null)?.closest?.(
-              'a[href]',
-            ) as HTMLAnchorElement | null;
-            if (!a || e.button !== button || a.hasAttribute('download')) return;
-            openLinkInLunarTab(e, a.href, this.opener, {
-              button,
-              target: a.target,
-              navigateCurrent: url => {
-                pageWindow.location.href = url;
-              },
-            });
-          };
-          events.addEventListener(root, 'click', (e: MouseEvent) => handle(e, 0));
-          events.addEventListener(root, 'auxclick', (e: MouseEvent) => handle(e, 1));
-        },
-        { after: ['event-handler'] },
-      );
+        const handle = (e: MouseEvent, button: 0 | 1) => {
+          const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+          if (!a || e.button !== button || a.hasAttribute('download')) return;
+          openLinkInLunarTab(e, a.href, this.opener, {
+            button,
+            target: a.target,
+            newTabBehavior: getLinkTargetBehavior(),
+            navigateCurrent: url => {
+              pageWindow.location.href = url;
+            },
+          });
+        };
+        root.addEventListener('click', (e: MouseEvent) => handle(e, 0));
+        root.addEventListener('auxclick', (e: MouseEvent) => handle(e, 1));
+      });
     }
   }
 
   const plugins: any[] = [];
   const watcher = watchers.get(id);
   if (watcher) plugins.push(watcher);
-  const eventHandler = new EventHandlerPlugin();
-  eventHandler.addEventToCapture('click');
-  eventHandler.addEventToCapture('auxclick');
 
   plugins.push(
-    eventHandler,
     await createGnMathHtmlMimePlugin(),
     new PageLinkHandler(url => newTabHandler?.(url) ?? null),
     new CatchEscapedLinksPlugin(url => {
@@ -114,17 +109,18 @@ export async function framePlugins(id: number): Promise<any[]> {
     }),
     await createScramjetErrorPagePlugin(),
     await createSkipViewTransitionsPlugin(),
+    await createProxyPrivacyPlugin(),
+    await createProxyUserAgentPlugin(),
   );
   return plugins;
 }
 
 export const getShadowRoot = (): ShadowRoot | null => {
-  const root = host();
+  const root = host;
   return root instanceof ShadowRoot ? root : null;
 };
 export const getViewContainer = () =>
-  host().querySelector<HTMLElement>('[data-view]') ??
-  host().querySelector<HTMLElement>('.container');
+  host.querySelector<HTMLElement>('[data-view]') ?? host.querySelector<HTMLElement>('.container');
 export const replaceIcons = (scope?: ParentNode) => renderIcons(scope);
 
 export const iconEndpoint =
@@ -290,7 +286,7 @@ export const setTabUrl = (id: number, url: string) => {
 };
 
 export const findTab = (id: number) =>
-  tabButtons.get(id) ?? host().querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
+  tabButtons.get(id) ?? host.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);
 
 export function decodeUrl(raw: string): string | null {
   try {
@@ -346,8 +342,20 @@ export function frameTitle(id: number, frame: HTMLIFrameElement): string {
   const tracked = urls.get(id);
   const display = tracked ? (tryDecodeURI(tracked) ?? tracked) : null;
 
-  if (!text || (text.includes(window.location.origin) && !text.trim().startsWith('lunar://'))) {
-    if (display) text = display;
+  if (
+    !text ||
+    text === document.title ||
+    (text.includes(window.location.origin) && !text.trim().startsWith('lunar://'))
+  ) {
+    if (display) {
+      try {
+        const parsed = new URL(display, window.location.origin);
+        text =
+          parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.hostname : display;
+      } catch {
+        text = display;
+      }
+    }
   }
 
   return text || 'New Tab';

@@ -2,10 +2,10 @@ import { tabs } from './tabs/index';
 import { spinnerTimeout } from './tabs/favicon';
 import { emit, frames, icons, setTabUrl } from './tabs/state';
 import configAPI from './config/config';
-import { host } from './shadow';
+import { host } from './ui/shadow';
 import { toggleChiiDevtools } from './chii';
-import { wrapper } from './backend';
-import { initEnginePicker } from './enginePicker';
+import { wrapper } from './proxy/backend';
+import { initEnginePicker } from './search/enginePicker';
 
 void wrapper.prepareServiceWorker().catch(() => null);
 await configAPI.init();
@@ -30,10 +30,8 @@ window.addEventListener('message', event => {
   emit(id, '/new');
 });
 
-host()
-  .querySelector('.open-tab')
-  ?.addEventListener('click', () => {
-    tabs.newTab();
-  });
+host.querySelector('.open-tab')?.addEventListener('click', () => {
+  tabs.newTab();
+});
 
-import('./search');
+import('./search/search');

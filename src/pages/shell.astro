@@ -1,0 +1,19 @@
+---
+export const prerender = true;
+
+import '@/main.css';
+import '../styles/components/menu.css';
+import '../styles/components/settings.css';
+import BrowserShell from '../layouts/BrowserShell.astro';
+import PageHead from '../components/PageHead.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <PageHead title="SuperSite" description="SuperSite browser shell." />
+  </head>
+  <body>
+    <template id="build-shell-template"><BrowserShell /></template>
+  </body>
+</html>
