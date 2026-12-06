@@ -7,9 +7,42 @@ import { MANIFEST_PATH, resolveBuildSeed } from './buildConfig';
 const SRC = path.resolve('src');
 const PAGES = path.join(SRC, 'pages');
 const BACKUP = path.resolve('node_modules/.routes-backup.json');
+const BUILD_LOCK = path.resolve('node_modules/.lunar-build.lock');
 let activeChild: ChildProcess | null = null;
 let interrupted = false;
 let interruptExitCode = 130;
+
+function acquireBuildLock(): void {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.writeFileSync(BUILD_LOCK, String(process.pid), { flag: 'wx' });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const owner = Number(fs.readFileSync(BUILD_LOCK, 'utf8').trim());
+      let alive = false;
+      if (Number.isInteger(owner) && owner > 0) {
+        try {
+          process.kill(owner, 0);
+          alive = true;
+        } catch {}
+      }
+      if (alive) {
+        throw new Error(`Another Lunar build is already running (pid ${owner}).`);
+      }
+      fs.rmSync(BUILD_LOCK, { force: true });
+    }
+  }
+  throw new Error('Could not acquire the Lunar build lock.');
+}
+
+function releaseBuildLock(): void {
+  try {
+    if (fs.readFileSync(BUILD_LOCK, 'utf8').trim() === String(process.pid)) {
+      fs.rmSync(BUILD_LOCK, { force: true });
+    }
+  } catch {}
+}
 
 const ROUTES = ['new', 'browser', 'games', 'chii', 'launcher'];
 
@@ -369,6 +402,9 @@ async function main() {
   const handleTerminate = () => handleSignal('SIGTERM');
   process.on('SIGINT', handleInterrupt);
   process.on('SIGTERM', handleTerminate);
+
+  acquireBuildLock();
+  process.once('exit', releaseBuildLock);
 
   try {
     if (fs.existsSync(BACKUP)) {
