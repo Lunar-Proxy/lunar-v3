@@ -6,13 +6,11 @@ function requireDirectControlClick(label: HTMLLabelElement): void {
   label.addEventListener('click', event => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (
-      target.closest('input, select, textarea, button') ||
-      target.closest('.settings-switch > i')
-    ) {
-      return;
-    }
+    if (target.closest('input, select, textarea, button, .settings-dropdown')) return;
+    const trigger = label.querySelector<HTMLButtonElement>('.settings-dropdown-trigger');
+    if (!trigger) return;
     event.preventDefault();
+    trigger.click();
   });
 }
 
@@ -98,9 +96,13 @@ function decorate(select: HTMLSelectElement): void {
     const selected = options().find(option => option.getAttribute('aria-selected') === 'true');
     (selected ?? options()[0])?.focus();
   };
+  const activeElement = (): Element | null => {
+    const root = menu.getRootNode();
+    return root instanceof ShadowRoot ? root.activeElement : document.activeElement;
+  };
   const moveFocus = (direction: -1 | 1) => {
     const items = options().filter(option => !option.disabled);
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    const current = items.indexOf(activeElement() as HTMLButtonElement);
     const next = current < 0 ? 0 : (current + direction + items.length) % items.length;
     items[next]?.focus();
   };
@@ -124,10 +126,11 @@ function decorate(select: HTMLSelectElement): void {
       (event.key === 'Home' ? items[0] : items.at(-1))?.focus();
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       close(true);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      (document.activeElement as HTMLButtonElement | null)?.click();
+      (activeElement() as HTMLButtonElement | null)?.click();
     } else if (event.key === 'Tab') {
       close();
     }

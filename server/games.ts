@@ -4,12 +4,21 @@ import { uniqueGames, type Game } from '../src/utils/games/gameCatalog';
 
 let cachedGames: Game[] | undefined;
 
-export function getGames(): Game[] {
-  if (cachedGames) return cachedGames;
+const isProduction = (): boolean => {
+  try {
+    return Boolean(import.meta.env?.PROD);
+  } catch {
+    return false;
+  }
+};
 
-  const built = import.meta.env.PROD;
+export function getGames(): Game[] {
+  const built = isProduction();
+  if (cachedGames && built) return cachedGames;
+
   const file = path.resolve(built ? 'dist/client/a/list.json' : 'public/a/list.json');
   const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { gms?: Game[] };
-  cachedGames = uniqueGames(Array.isArray(data.gms) ? data.gms : []);
-  return cachedGames;
+  const games = uniqueGames(Array.isArray(data.gms) ? data.gms : []);
+  if (built) cachedGames = games;
+  return games;
 }

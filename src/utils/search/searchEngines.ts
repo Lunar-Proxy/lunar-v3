@@ -1,3 +1,5 @@
+import { readSetting } from '../ui/settingsPrefs';
+
 export interface SearchEngine {
   name: string;
   url: string;
@@ -19,26 +21,20 @@ export const SEARCH_ENGINES: SearchEngine[] = [
 ];
 
 export function customSearchEngines(): SearchEngine[] {
-  try {
-    const stored = JSON.parse(
-      localStorage.getItem('lunar.settings.customSearchEngines') || '[]',
-    ) as Array<{ name?: unknown; url?: unknown }>;
-    if (!Array.isArray(stored)) return [];
-    return stored.flatMap(engine => {
-      if (typeof engine.name !== 'string' || !engine.name.trim() || typeof engine.url !== 'string')
-        return [];
-      try {
-        const parsed = new URL(engine.url.replaceAll('{query}', 'search'));
-        if (!['http:', 'https:'].includes(parsed.protocol)) return [];
-        const domain = parsed.hostname;
-        return [{ name: engine.name.trim(), url: engine.url, domain }];
-      } catch {
-        return [];
-      }
-    });
-  } catch {
-    return [];
-  }
+  const stored = readSetting<Array<{ name?: unknown; url?: unknown }>>('customSearchEngines', []);
+  if (!Array.isArray(stored)) return [];
+  return stored.flatMap(engine => {
+    if (typeof engine.name !== 'string' || !engine.name.trim() || typeof engine.url !== 'string')
+      return [];
+    try {
+      const parsed = new URL(engine.url.replaceAll('{query}', 'search'));
+      if (!['http:', 'https:'].includes(parsed.protocol)) return [];
+      const domain = parsed.hostname;
+      return [{ name: engine.name.trim(), url: engine.url, domain }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export function engineForUrl(url: string): SearchEngine {

@@ -12,7 +12,7 @@ export function errorMessage(error: unknown): string {
         ? error.message
         : String(error || 'Connection failed');
   return raw
-    .replace(/https?:\/\/\S+/gi, '[address]')
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[address]')
     .replace(/\s+/g, ' ')
     .slice(0, 320);
 }
@@ -35,7 +35,7 @@ export function renderErrorPage(
   };
   const vars = { ...defaults, ...(options.vars || {}) };
   const declarations = Object.keys(vars)
-    .map(name => `${name}:${vars[name]}`)
+    .map(name => `${name}:${String(vars[name]).replace(/[<>{};\r\n]/g, '')}`)
     .join(';');
   const escape = (value: string) =>
     value

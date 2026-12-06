@@ -12,7 +12,8 @@ function loadEasyList(): Promise<EasyListMatcher> {
       return compileEasyList(await response.text());
     })().catch(error => {
       easyListPromise = null;
-      throw error;
+      console.warn('[privacy] EasyList unavailable, continuing without ad blocking', error);
+      return { isBlocked: () => false };
     });
   }
   return easyListPromise;

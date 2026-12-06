@@ -20,8 +20,16 @@ function main(): void {
   const games = readCatalog();
   if (!games.length) throw new Error('Space game catalog is empty');
 
+  const next = JSON.stringify({ gms: games }, null, 2) + '\n';
+  try {
+    if (fs.readFileSync(OUTPUT_FILE, 'utf8') === next) {
+      console.log(`[games] ${games.length} Space games already in sync`);
+      return;
+    }
+  } catch {}
+
   fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
-  fs.writeFileSync(OUTPUT_FILE, JSON.stringify({ gms: games }, null, 2) + '\n');
+  fs.writeFileSync(OUTPUT_FILE, next);
   console.log(`[games] Synced ${games.length} Space games`);
 }
 

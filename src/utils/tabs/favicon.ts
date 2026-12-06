@@ -5,11 +5,13 @@ import {
   store,
   jobs,
   urls,
+  frames,
   findTab,
   replaceIcons,
   currentId,
   decodeUrl,
   onTabRemoved,
+  isScramjetErrorFrame,
 } from './state';
 import { host } from '../ui/shadow';
 import { internalForPath } from './types';
@@ -18,6 +20,8 @@ import { siteIdentityFor } from './siteIdentity';
 const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
 const spinTimers = new Map<number, ReturnType<typeof setTimeout>>();
+const failedOrigins = new Map<string, number>();
+const FAILURE_TTL = 5 * 60_000;
 let requestSeq = 0;
 const MAX_CACHED_ICONS = 64;
 let progressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -83,8 +87,10 @@ function isCurrent(id: number, req: number): boolean {
 }
 
 function cacheIcon(origin: string, blobUrl: string): void {
+  const previous = store.get(origin);
   store.delete(origin);
   store.set(origin, blobUrl);
+  if (previous && previous !== blobUrl) releaseUnusedIcon(previous);
   while (store.size > MAX_CACHED_ICONS) {
     const oldest = store.keys().next().value as string | undefined;
     if (!oldest) break;
@@ -105,6 +111,7 @@ function storeHasIcon(blobUrl: string): boolean {
 }
 
 function setTabIcon(id: number, blobUrl: string): void {
+  if (isScramjetErrorFrame(frames.get(id))) return;
   const previous = icons.get(id);
   icons.set(id, blobUrl);
   if (previous && previous !== blobUrl) releaseUnusedIcon(previous);
@@ -162,20 +169,18 @@ export function spinner(id: number, on: boolean) {
   b.dataset.loading = String(on);
   setProgress(id, on ? 'loading' : wasLoading ? 'complete' : 'idle');
   const pageIcon = internalIcon(id);
-  const customIcon = '';
-  const safeIcon = customIcon.replace(
-    /[&<>"']/g,
-    char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
-  );
-  const imageIcon = /^https?:\/\//i.test(customIcon);
+  const errorFrame = isScramjetErrorFrame(frames.get(id));
+  if (!on && errorFrame) {
+    const previous = icons.get(id);
+    icons.delete(id);
+    if (previous) releaseUnusedIcon(previous);
+  }
   const html = on
     ? `<svg data-lucide="loader-2"></svg>`
-    : pageIcon
-      ? `<svg data-lucide="${pageIcon.icon}" style="color:var(${pageIcon.color})"></svg>`
-      : customIcon
-        ? imageIcon
-          ? `<img data-tab-favicon src="${safeIcon}" alt="" />`
-          : `<span data-user-tab-icon aria-hidden="true">${safeIcon}</span>`
+    : errorFrame
+      ? `<svg data-lucide="globe"></svg>`
+      : pageIcon
+        ? `<svg data-lucide="${pageIcon.icon}" style="color:var(${pageIcon.color})"></svg>`
         : icons.get(id)
           ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
           : `<svg data-lucide="globe"></svg>`;
@@ -209,6 +214,10 @@ export function spinnerTimeout(id: number) {
 }
 
 export async function fetchIcon(id: number, pageUrl: string) {
+  if (isScramjetErrorFrame(frames.get(id))) {
+    spinner(id, false);
+    return;
+  }
   const req = ++requestSeq;
   reqs.set(id, req);
 
@@ -225,7 +234,10 @@ export async function fetchIcon(id: number, pageUrl: string) {
     }
     const origin = parsed.origin;
     const tracked = urls.get(id);
-    if (!tracked || tracked.startsWith('lunar://')) return;
+    if (!tracked || tracked.startsWith('lunar://')) {
+      done();
+      return;
+    }
     const trackedAddress = decodeUrl(tracked) ?? tracked;
     const identity = siteIdentityFor(trackedAddress);
     if (identity.favicon) {
@@ -238,6 +250,7 @@ export async function fetchIcon(id: number, pageUrl: string) {
     try {
       trackedOrigin = new URL(trackedAddress, window.location.origin).origin;
     } catch {
+      done();
       return;
     }
     if (trackedOrigin !== origin) return;
@@ -281,6 +294,12 @@ export async function fetchIcon(id: number, pageUrl: string) {
       return;
     }
 
+    const failedAt = failedOrigins.get(origin);
+    if (failedAt && Date.now() - failedAt < FAILURE_TTL) {
+      done();
+      return;
+    }
+
     const client = await transport();
 
     const task = (async (): Promise<string | null> => {
@@ -309,6 +328,13 @@ export async function fetchIcon(id: number, pageUrl: string) {
       blobUrl = await task;
     } finally {
       if (jobs.get(origin) === task) jobs.delete(origin);
+    }
+    if (!blobUrl) {
+      failedOrigins.set(origin, Date.now());
+      if (failedOrigins.size > MAX_CACHED_ICONS) {
+        const oldest = failedOrigins.keys().next().value as string | undefined;
+        if (oldest) failedOrigins.delete(oldest);
+      }
     }
     if (!blobUrl || !stillOwnsOrigin()) {
       done();

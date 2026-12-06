@@ -75,11 +75,11 @@ export function openLinkInLunarTab(
   const target = options.target?.trim().toLowerCase() || '';
   const requestsNewTab =
     button === 1 ||
-    target === '_blank' ||
+    (target !== '' && target !== '_self' && target !== '_top' && target !== '_parent') ||
     Boolean(event.ctrlKey || event.metaKey || event.shiftKey);
   const targetsTopLevel = target === '_top' || target === '_parent';
   if (!requestsNewTab && !targetsTopLevel) return false;
-  if (event.defaultPrevented) return false;
+  if (event.defaultPrevented && !requestsNewTab) return false;
 
   let url: URL;
   try {

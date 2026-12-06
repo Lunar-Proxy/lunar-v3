@@ -30,10 +30,17 @@ try {
   commitHash = execSync('git rev-parse --short HEAD').toString().trim();
 } catch {}
 
-const deployment = findProvider(0) ? 'Self Hosting' : 'BYOD';
+const deployment = process.env.STATIC_BUILD
+  ? 'Static Build'
+  : findProvider(0)
+    ? 'Self Hosting'
+    : 'BYOD';
 const viteConfig = {
   server: {
     allowedHosts: true,
+    proxy: {
+      '/night-auth': `http://127.0.0.1:${Number(process.env.PORT) || 8080}`,
+    },
   },
   build: {
     minify: 'terser',

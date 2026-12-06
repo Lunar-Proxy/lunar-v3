@@ -45,7 +45,7 @@
         <code>__ERROR__</code>
       </section>
       <div class="actions">
-        <button type="button" onclick="parent.postMessage({ type: '_h1' }, location.origin)">Back</button>
+        <button type="button" onclick="parent === window ? location.assign('/new') : parent.postMessage({ type: '_h1' }, location.origin)">Back</button>
         <button
           class="primary"
           type="button"

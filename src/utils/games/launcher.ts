@@ -4,7 +4,12 @@ import { gameSlug } from './gameCatalog';
 import { loadImageElement } from './imageCache';
 import { createScramjetErrorPagePlugin } from '../proxy/scramjetErrorPage';
 import { createSkipViewTransitionsPlugin } from '../tabs/skipViewTransitions';
+import { loadScramjetUtils } from '../proxy/scramjetUtils';
+import { readStored, storageReady, writeStored } from '../storage';
+import { withTimeout } from '../async';
 import type { Game } from './gameCatalog';
+
+await storageReady();
 
 function validGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object') return null;
@@ -45,14 +50,6 @@ const embed = document.querySelector<HTMLIFrameElement>('[data-lesson-embed]');
 const loading = document.querySelector<HTMLElement>('[data-lesson-loading]');
 const loadingText = document.querySelector<HTMLElement>('[data-lesson-status]');
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Game initialization timed out')), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
 function setLoading(message: string, error = false): void {
   if (loadingText) loadingText.textContent = message;
   if (loading) loading.dataset.error = String(error);
@@ -78,10 +75,12 @@ if (game && embed) {
     }
 
     try {
-      const controller = await withTimeout(wrapper.init(), 10_000);
+      const controller = await withTimeout(wrapper.init(), 10_000, 'Game initialization timed out');
       if (!controller) throw new Error('Browser runtime unavailable');
+      const { HttpCachePlugin } = await loadScramjetUtils();
       const frame = controller.createFrame(embed, {
         plugins: [
+          new HttpCachePlugin(),
           await createGnMathHtmlMimePlugin(),
           await createScramjetErrorPagePlugin(),
           await createSkipViewTransitionsPlugin(),
@@ -106,27 +105,19 @@ if (game) {
   const icon = document.querySelector<HTMLImageElement>('[data-lesson-icon]');
   if (title) title.textContent = game.name;
   if (icon && game.icon) loadImageElement(icon, game.icon);
-}
 
-if (game) {
   const key = gameSlug(game.name);
-  try {
-    const recent = JSON.parse(localStorage.getItem('rec') || '{}') as Record<string, number>;
-    recent[key] = Date.now();
-    localStorage.setItem('rec', JSON.stringify(recent));
-  } catch {}
+  const recent = readStored<Record<string, number>>('rec', {});
+  recent[key] = Date.now();
+  writeStored('rec', recent);
 }
 
 const FAV_KEY = 'gfavs';
 const readFavs = (): Set<string> => {
-  try {
-    const value = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
-    return new Set(
-      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [],
-    );
-  } catch {
-    return new Set();
-  }
+  const value = readStored<unknown[]>(FAV_KEY, []);
+  return new Set(
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [],
+  );
 };
 
 const favButton = document.querySelector<HTMLButtonElement>('[data-lesson-mark]');
@@ -144,9 +135,7 @@ if (game && favButton) {
     const favs = readFavs();
     if (favs.has(slug)) favs.delete(slug);
     else favs.add(slug);
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
-    } catch {}
+    writeStored(FAV_KEY, [...favs]);
     syncFavButton();
   });
   syncFavButton();
@@ -162,4 +151,20 @@ fullscreen?.addEventListener('click', () => {
   const request =
     embed.requestFullscreen ?? legacy.webkitRequestFullscreen ?? legacy.msRequestFullscreen;
   if (request) void Promise.resolve(request.call(embed)).catch(() => {});
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.data?.type !== '_h1') return;
+  if (!embed || event.source !== embed.contentWindow) return;
+  const fallback = window.setTimeout(() => {
+    window.location.href = '/games';
+  }, 600);
+  window.addEventListener(
+    'pagehide',
+    () => {
+      window.clearTimeout(fallback);
+    },
+    { once: true },
+  );
+  history.back();
 });

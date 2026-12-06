@@ -57,6 +57,83 @@
 #tabs {
   gap: 6px;
 }
+.favorites-row {
+  padding-inline: 12px;
+}
+.favorites-list {
+  gap: 4px;
+  scrollbar-width: none;
+}
+.favorites-list::-webkit-scrollbar {
+  display: none;
+}
+.favorite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  flex: 0 0 auto;
+  max-width: 184px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.favorite-chip:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-default);
+}
+.favorite-chip:focus-visible {
+  outline: 2px solid var(--color-iris);
+  outline-offset: -1px;
+}
+.favorite-chip > i,
+.favorite-chip > img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  object-fit: contain;
+}
+.favorite-label {
+  overflow: hidden;
+  max-width: 136px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+}
+.favorite-remove {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  margin-right: -5px;
+  border-radius: 4px;
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+.favorite-remove svg {
+  width: 11px;
+  height: 11px;
+}
+.favorite-remove:hover {
+  background: var(--color-bg-active);
+  color: var(--color-text-default);
+}
+.favorite-chip:hover .favorite-remove,
+.favorite-chip:focus-visible .favorite-remove {
+  opacity: 1;
+}
 #tabs button[data-id] {
   position: relative;
   z-index: 0;

@@ -16,17 +16,14 @@ function bytes(data: RawData): Buffer {
 
 function close(socket: WebSocket, code: number, reason: Buffer | string): void {
   if (socket.readyState !== WebSocket.OPEN && socket.readyState !== WebSocket.CONNECTING) return;
-  if (
-    code >= 1000 &&
-    code < 5000 &&
-    code !== 1004 &&
-    code !== 1005 &&
-    code !== 1006 &&
-    code !== 1015
-  ) {
-    socket.close(code, reason);
-  } else {
-    socket.close();
+  const validCode =
+    code >= 1000 && code < 5000 && code !== 1004 && code !== 1005 && code !== 1006 && code !== 1015;
+  const payload = typeof reason === 'string' ? Buffer.from(reason) : reason;
+  try {
+    if (validCode) socket.close(code, payload.subarray(0, 123));
+    else socket.close();
+  } catch {
+    socket.terminate();
   }
 }
 
@@ -41,6 +38,19 @@ export function createFramedWispRouter(
   });
 
   return (request, socket, head) => {
+    const origin = request.headers.origin;
+    if (origin) {
+      try {
+        if (new URL(origin).host !== request.headers.host) {
+          socket.destroy();
+          return;
+        }
+      } catch {
+        socket.destroy();
+        return;
+      }
+    }
+
     const port = getWispPort();
     if (!port) {
       socket.destroy();
@@ -52,11 +62,19 @@ export function createFramedWispRouter(
         ?.split(',')
         .map(protocol => protocol.trim())
         .filter(Boolean);
-      const headers = request.headers.origin ? { origin: request.headers.origin } : undefined;
+      const upstreamHeaders: Record<string, string> = {};
+      if (request.headers.origin) upstreamHeaders.origin = request.headers.origin;
+      if (request.socket.remoteAddress) {
+        upstreamHeaders['x-forwarded-for'] = request.socket.remoteAddress;
+      }
       const upstream = new WebSocket(
         `ws://127.0.0.1:${port}${request.url || '/'}`,
         protocols?.length ? protocols : undefined,
-        { headers, perMessageDeflate: false, maxPayload: MAX_PAYLOAD },
+        {
+          headers: Object.keys(upstreamHeaders).length ? upstreamHeaders : undefined,
+          perMessageDeflate: false,
+          maxPayload: MAX_PAYLOAD,
+        },
       );
       const codec = createFrameCodec(frameConfig);
       const queued: QueuedMessage[] = [];
@@ -64,6 +82,11 @@ export function createFramedWispRouter(
 
       const sendUpstream = (message: QueuedMessage) => {
         if (upstream.readyState !== WebSocket.OPEN) return;
+        if (upstream.bufferedAmount > MAX_QUEUED_BYTES) {
+          close(client, 1011, 'Wisp is not keeping up');
+          upstream.terminate();
+          return;
+        }
         upstream.send(message.data, { binary: message.binary }, error => {
           if (error) close(client, 1011, 'Wisp send failed');
         });
@@ -102,6 +125,11 @@ export function createFramedWispRouter(
       upstream.on('message', (data, isBinary) => {
         try {
           const message = isBinary ? Buffer.from(codec.seal(bytes(data))) : bytes(data).toString();
+          if (client.bufferedAmount > MAX_QUEUED_BYTES) {
+            close(client, 1011, 'Client is not keeping up');
+            upstream.terminate();
+            return;
+          }
           client.send(message, { binary: isBinary }, error => {
             if (error) upstream.terminate();
           });

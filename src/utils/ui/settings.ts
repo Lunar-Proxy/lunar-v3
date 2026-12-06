@@ -3,12 +3,15 @@ import { host } from './shadow';
 import { SEARCH_ENGINES } from '../search/searchEngines';
 import { resetEngineCache } from '../search/url';
 import { readSetting, writeSetting, type LinkTargetBehavior } from './settingsPrefs';
-import { currentId, frames } from '../tabs/state';
+import { currentId, frames, isScramjetErrorFrame } from '../tabs/state';
 import { PROXY_USER_AGENTS } from '../proxy/userAgent';
 import { clearSpaceGameCache } from '../games/spaceGames';
+import { clearImageCache } from '../games/imageCache';
 import { wrapper } from '../proxy/backend';
 import { enhanceSettingsDropdowns, syncSettingsDropdowns } from './settingsDropdown';
+import { initNightSettings, syncNightTheme } from './night';
 import { tryServer } from '../config/ping';
+import { clearStored, exportStored, importStored, removeStored } from '../storage';
 
 const makeTheme = (
   bg: string,
@@ -331,10 +334,12 @@ function applyTheme(name: ThemeName): void {
   for (const [property, value] of Object.entries(themes[name])) {
     app.style.setProperty(property, value);
   }
+  syncNightTheme(app);
+  const computed = getComputedStyle(app);
   const variables = Object.fromEntries(
     Object.keys(themes[name]).map(property => [
       property,
-      getComputedStyle(app).getPropertyValue(property).trim(),
+      computed.getPropertyValue(property).trim(),
     ]),
   );
   for (const frame of frames.values()) {
@@ -367,14 +372,6 @@ function isLunarInternalFrame(frame: HTMLIFrameElement): boolean {
   }
 }
 
-function isScramjetErrorFrame(frame: HTMLIFrameElement): boolean {
-  try {
-    return frame.contentDocument?.documentElement.dataset.lunarScramjetError === 'true';
-  } catch {
-    return false;
-  }
-}
-
 function errorThemeVariables(variables: Record<string, string>): Record<string, string> {
   return {
     '--background': variables['--color-bg-default'],
@@ -397,10 +394,11 @@ window.addEventListener('message', event => {
     return;
   const frame = [...frames.values()].find(candidate => candidate.contentWindow === event.source);
   if (!frame) return;
+  const computed = getComputedStyle(app);
   const variables = Object.fromEntries(
     Object.keys(themes['rose-pine']).map(property => [
       property,
-      getComputedStyle(app).getPropertyValue(property).trim(),
+      computed.getPropertyValue(property).trim(),
     ]),
   );
   if (event.data.type === 'lunar-theme-request' && isLunarInternalFrame(frame)) {
@@ -543,8 +541,9 @@ engineSelect?.addEventListener('change', async () => {
 
 customEngineInput?.addEventListener('change', async () => {
   const template = customEngineInput.value.trim();
+  let parsed: URL;
   try {
-    const parsed = new URL(template.replaceAll('{query}', 'search'));
+    parsed = new URL(template.replaceAll('{query}', 'search'));
     if (
       !['http:', 'https:'].includes(parsed.protocol) ||
       (!template.includes('{query}') && !template.endsWith('='))
@@ -557,6 +556,12 @@ customEngineInput?.addEventListener('change', async () => {
   if (engineSelect) engineSelect.value = '__custom__';
   syncSettingsDropdowns(root);
   lastSelectedEngine = template;
+  const existing = readSetting<Array<{ name?: string; url?: string }>>('customSearchEngines', []);
+  const custom = Array.isArray(existing)
+    ? existing.filter(engine => engine && typeof engine.url === 'string' && engine.url !== template)
+    : [];
+  custom.push({ name: parsed.hostname.replace(/^www\./, ''), url: template });
+  writeSetting('customSearchEngines', custom);
   await configAPI.set('engine', template);
   resetEngineCache();
   customEngineField && (customEngineField.hidden = false);
@@ -607,20 +612,30 @@ adBlockToggle?.addEventListener('change', () => {
   for (const frame of frames.values()) {
     frame.contentWindow?.postMessage(
       { type: '_lunar-adblock', enabled: adBlockToggle.checked },
-      '*',
+      location.origin,
     );
   }
 });
 
 root.querySelectorAll<HTMLButtonElement>('[data-clear-game-data]').forEach(button => {
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
     const kind = button.dataset.clearGameData;
     const label = kind === 'recent' ? 'recent games' : 'game favorites';
     if (!window.confirm(`Clear ${label}?`)) return;
     const status = root.querySelector<HTMLElement>('#settings-data-status');
     try {
-      localStorage.removeItem(kind === 'recent' ? 'rec' : 'gfavs');
+      await removeStored(kind === 'recent' ? 'rec' : 'gfavs');
       window.dispatchEvent(new CustomEvent('_settings-clear-game-data', { detail: kind }));
+      for (const frame of frames.values()) {
+        try {
+          if (new URL(frame.src, location.href).pathname === '/games') {
+            frame.contentWindow?.postMessage(
+              { type: '_settings-clear-game-data', kind },
+              location.origin,
+            );
+          }
+        } catch {}
+      }
       if (status) status.textContent = '';
     } catch {
       if (status) status.textContent = 'Could not clear browser data.';
@@ -640,20 +655,42 @@ function showSettingsError(message: string) {
   }, 2400);
 }
 
+async function clearGameFrameCaches(): Promise<void> {
+  const targets = [...frames.values()].filter(frame => {
+    try {
+      return new URL(frame.src, location.href).pathname === '/games';
+    } catch {
+      return false;
+    }
+  });
+  if (!targets.length) return;
+  await new Promise<void>(resolve => {
+    let remaining = targets.length;
+    const timer = window.setTimeout(finish, 1500);
+    function finish() {
+      window.clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      resolve();
+    }
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== location.origin) return;
+      if (event.data?.type !== '_lunar-clear-caches-done') return;
+      if (--remaining <= 0) finish();
+    }
+    window.addEventListener('message', onMessage);
+    for (const frame of targets) {
+      frame.contentWindow?.postMessage({ type: '_lunar-clear-caches' }, location.origin);
+    }
+  });
+}
+
 async function exportStore(store: LocalForage): Promise<Record<string, unknown>> {
   const data: Record<string, unknown> = {};
   for (const key of await store.keys()) data[key] = await store.getItem(key);
   return data;
 }
 root.querySelector('#settings-export')?.addEventListener('click', async () => {
-  const browserData: Record<string, string> = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && (key.startsWith('lunar.settings.') || key === 'rec' || key === 'gfavs')) {
-      const value = localStorage.getItem(key);
-      if (value !== null) browserData[key] = value;
-    }
-  }
+  const browserData = await exportStored();
   const payload = {
     format: 'lunar-data-v1',
     browserData,
@@ -668,19 +705,57 @@ root.querySelector('#settings-export')?.addEventListener('click', async () => {
   const anchor = document.createElement('a');
   anchor.href = blobUrl;
   anchor.download = `lunar-data-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(anchor);
   anchor.click();
+  anchor.remove();
   URL.revokeObjectURL(blobUrl);
 });
 const importFile = root.querySelector<HTMLInputElement>('#settings-import-file');
 root.querySelector('#settings-import')?.addEventListener('click', () => importFile?.click());
+
+function sanitizeImportedSetting(key: string, value: unknown): unknown | undefined {
+  if (key === 'proxyUserAgent') {
+    return typeof value === 'string' ? value.replace(/[\r\n]/g, ' ').slice(0, 512) : undefined;
+  }
+  if (key === 'engine' || key === 'wisp') {
+    if (typeof value !== 'string') return undefined;
+    try {
+      const url = new URL(key === 'engine' ? value.replaceAll('{query}', 'search') : value);
+      const protocol = key === 'engine' ? ['http:', 'https:'] : ['ws:', 'wss:'];
+      return protocol.includes(url.protocol) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  if (key === 'transport') return value === 'epoxy' || value === 'libcurl' ? value : undefined;
+  return value;
+}
+
+type ImportedBookmark = { title: string; url: string; icon: string };
+
+function sanitizeImportedBookmarks(value: unknown): ImportedBookmark[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const entry = item as Partial<ImportedBookmark>;
+    if (typeof entry.url !== 'string' || !/^https?:\/\//i.test(entry.url)) return [];
+    return [
+      {
+        title: typeof entry.title === 'string' ? entry.title : entry.url,
+        url: entry.url,
+        icon: typeof entry.icon === 'string' ? entry.icon : '',
+      },
+    ];
+  });
+}
+
 importFile?.addEventListener('change', async () => {
   const file = importFile.files?.[0];
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
     if (data?.format !== 'lunar-data-v1') throw new Error('Invalid export');
-    for (const [key, value] of Object.entries(data.browserData ?? {}))
-      localStorage.setItem(key, String(value));
+    await importStored(data.browserData ?? {});
     for (const [name, store] of [
       ['settings', configAPI.store],
       ['extensions', configAPI.extensions],
@@ -689,7 +764,15 @@ importFile?.addEventListener('change', async () => {
     ] as const) {
       const entries = data[name];
       if (!entries || typeof entries !== 'object') continue;
-      for (const [key, value] of Object.entries(entries)) await store.setItem(key, value);
+      for (const [key, value] of Object.entries(entries)) {
+        const clean =
+          name === 'settings'
+            ? sanitizeImportedSetting(key, value)
+            : name === 'bookmarks' && key === 'list'
+              ? sanitizeImportedBookmarks(value)
+              : value;
+        if (clean !== undefined) await store.setItem(key, clean);
+      }
     }
   } catch {
     showSettingsError('This is not a valid Lunar data export.');
@@ -710,16 +793,11 @@ root.querySelector('#settings-clear-all')?.addEventListener('click', async () =>
     configAPI.bookmarks.clear(),
     configAPI.games.clear(),
   ]);
+  await clearGameFrameCaches();
   await clearSpaceGameCache();
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith('lunar.settings.') || key === 'rec' || key === 'gfavs')
-      localStorage.removeItem(key);
-  }
+  await clearStored();
   for (const name of await caches.keys()) if (/game|image/i.test(name)) await caches.delete(name);
-  await new Promise<void>(resolve => {
-    const request = indexedDB.deleteDatabase('_im2c');
-    request.onsuccess = request.onerror = request.onblocked = () => resolve();
-  });
+  await clearImageCache();
   location.reload();
 });
 const transportSelect = root.querySelector<HTMLSelectElement>('#settings-transport');
@@ -780,12 +858,18 @@ sitePreset?.addEventListener('change', async () => {
   document.title = sitePreset.value && selectedName ? selectedName : 'SuperMath';
   setCloakFavicon(sitePreset.value);
   if (sitePreset.value) {
+    const previousTransport = ((await configAPI.get('transport').catch(() => null)) ?? 'epoxy') as
+      | 'epoxy'
+      | 'libcurl';
     try {
       await configAPI.set('transport', 'libcurl');
       await wrapper.applyTransport();
       if (transportSelect) transportSelect.value = 'libcurl';
       syncSettingsDropdowns(root);
     } catch {
+      await configAPI.set('transport', previousTransport).catch(() => {});
+      if (transportSelect) transportSelect.value = previousTransport;
+      syncSettingsDropdowns(root);
       if (sitePresetNote) sitePresetNote.textContent = 'Could not switch to the cloak transport.';
       return;
     }
@@ -799,9 +883,9 @@ sitePreset?.addEventListener('change', async () => {
   }
 });
 
-const wispInput = root.querySelector<HTMLInputElement>('#settings-wisp-url');
-const wispStatus = root.querySelector<HTMLElement>('#settings-wisp-status');
-const resetWispButton = root.querySelector<HTMLButtonElement>('#settings-reset-wisp');
+const wispInput = root.querySelector<HTMLInputElement>('[data-setting-connection-url]');
+const wispStatus = root.querySelector<HTMLElement>('[data-setting-connection-status]');
+const resetWispButton = root.querySelector<HTMLButtonElement>('[data-setting-connection-reset]');
 
 function isValidWispUrl(value: string): boolean {
   try {
@@ -870,12 +954,15 @@ void configAPI.get('wisp').then(value => {
 const cachedTheme = readSetting<string>('theme', 'rose-pine');
 applyTheme(Object.hasOwn(themes, cachedTheme) ? (cachedTheme as ThemeName) : 'rose-pine');
 document.title = 'SuperMath';
+initNightSettings(root);
 
 const clearCacheButton = root.querySelector<HTMLButtonElement>('#settings-clear-cache');
 clearCacheButton?.addEventListener('click', async () => {
   if (!window.confirm("Clear Lunar's cached game catalog and images?")) return;
   try {
+    await clearGameFrameCaches();
     await clearSpaceGameCache();
+    await clearImageCache();
     const cacheNames = await caches.keys();
     await Promise.all(
       cacheNames.filter(name => /image|game/i.test(name)).map(name => caches.delete(name)),
@@ -914,7 +1001,6 @@ void Promise.all([
   if (quoteToggle) quoteToggle.checked = quote !== false;
   if (linkBehavior)
     linkBehavior.value = readSetting<LinkTargetBehavior>('newLinkBehavior', 'new-tab');
-  const transportSelect = root.querySelector<HTMLSelectElement>('#settings-transport');
   if (transportSelect) transportSelect.value = transport === 'libcurl' ? 'libcurl' : 'epoxy';
   syncSettingsDropdowns(root);
   if (adBlockToggle) adBlockToggle.checked = readSetting('adBlock', true);

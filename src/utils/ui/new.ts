@@ -1,6 +1,9 @@
 import configAPI from '../config/config';
 import { tryServer } from '../config/ping';
 import { engineForUrl, engineIconUrl } from '../search/searchEngines';
+import { storageReady } from '../storage';
+
+await storageReady();
 
 interface Bookmark {
   title: string;
@@ -100,7 +103,7 @@ void configAPI.get('engine').then(value => {
 });
 
 window.addEventListener('message', event => {
-  if (event.source !== window.parent) return;
+  if (event.origin !== location.origin || event.source !== window.parent) return;
   if (event.data?.type === '_q1') {
     if (quote) quote.hidden = event.data.show === false;
     return;

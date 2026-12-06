@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { resolveBuildSeed } from './buildConfig';
+import { MANIFEST_PATH, resolveBuildSeed } from './buildConfig';
 
 const SRC = path.resolve('src');
 const PAGES = path.join(SRC, 'pages');
@@ -266,7 +266,7 @@ function listSource(): string[] {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (/\.(astro|ts)$/.test(entry.name)) out.push(full);
+      else if (/\.(astro|ts|html)$/.test(entry.name)) out.push(full);
     }
   };
   walk(SRC);
@@ -412,6 +412,7 @@ async function main() {
     fs.writeFileSync(temporaryBackup, JSON.stringify({ snapshot: [...snapshot], renames }));
     fs.renameSync(temporaryBackup, BACKUP);
 
+    let buildError: unknown;
     try {
       for (const [source, destination] of renames) {
         fs.renameSync(source, destination);
@@ -439,19 +440,32 @@ async function main() {
       for (const [command, args] of steps) {
         await runStep(command, args);
         if (command === 'astro' && args[0] === 'build') {
-          const manifestPath = path.resolve('dist/.lunar-build.json');
-          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<
+          const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) as Record<
             string,
             unknown
           >;
           manifest.routeAliases = Object.fromEntries(routeMap);
-          fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+          fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
         }
       }
+    } catch (error) {
+      buildError = error;
+      throw error;
     } finally {
-      restoreBackup();
-      process.off('SIGINT', handleInterrupt);
-      process.off('SIGTERM', handleTerminate);
+      try {
+        restoreBackup();
+      } catch (restoreError) {
+        if (buildError) {
+          throw new AggregateError(
+            [buildError, restoreError],
+            'Build failed and restoring source files also failed',
+          );
+        }
+        throw restoreError;
+      } finally {
+        process.off('SIGINT', handleInterrupt);
+        process.off('SIGTERM', handleTerminate);
+      }
     }
   } finally {
     process.off('SIGINT', handleInterrupt);

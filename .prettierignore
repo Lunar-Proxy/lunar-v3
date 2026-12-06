@@ -1,0 +1,11 @@
+node_modules
+dist
+.astro
+.tmp
+pnpm-lock.yaml
+public/a
+public/chunks
+public/filterlists
+public/icons
+public/v1
+.env

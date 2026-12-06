@@ -1,8 +1,11 @@
 import { wrapper } from '../proxy/backend';
+import { withTimeout } from '../async';
 import { uniqueGames } from './gameCatalog';
 import type { Game } from './gameCatalog';
 
+ // me when i skid from space :O _>>>> ??!??!?!?!
 const REQUEST_TIMEOUT = 8_000;
+const MAX_CATALOG_BYTES = 8 * 1024 * 1024;
 const CACHE_DB = '_gm2c';
 const CACHE_STORE = 'catalogs';
 const CACHE_KEY = 'space-providers-v4';
@@ -14,12 +17,28 @@ function withSource(source: string, games: Game[]): Game[] {
 
 type Transport = Awaited<ReturnType<typeof wrapper.getTransport>>;
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Provider request timed out')), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+async function readLimitedText(body: BodyInit | null): Promise<string> {
+  const reader = body ? new Response(body).body?.getReader() : null;
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_CATALOG_BYTES) {
+      await reader.cancel();
+      throw new Error('Provider response is too large');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 function absoluteUrl(base: string, value: string): string {
@@ -43,8 +62,7 @@ async function readJson<T>(transport: Transport, url: string): Promise<T> {
   if (response.status < 200 || response.status >= 300) {
     throw new Error(`Provider returned HTTP ${response.status}`);
   }
-  const text = await new Response(response.body).text();
-  return JSON.parse(text) as T;
+  return JSON.parse(await readLimitedText(response.body)) as T;
 }
 
 function normalize(name: string, url: string, icon: string, base: string, desc = ''): Game | null {
@@ -225,8 +243,13 @@ async function writeCatalogCache(games: Game[]): Promise<void> {
 
 function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
   if (refreshing) return refreshing;
-  refreshing = (async () => {
-    const transport = await withTimeout(wrapper.getTransport(), REQUEST_TIMEOUT);
+  let current: Promise<Game[]>;
+  const task = (async () => {
+    const transport = await withTimeout(
+      wrapper.getTransport(),
+      REQUEST_TIMEOUT,
+      'Provider request timed out',
+    );
     const providers = [
       { id: 'gn-math', load: () => gnMath(transport) },
       { id: 'truffled', load: () => truffled(transport) },
@@ -256,10 +279,12 @@ function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
     await writeCatalogCache(games);
     window.dispatchEvent(new CustomEvent('space-games-updated', { detail: games }));
     return games;
-  })().finally(() => {
-    refreshing = null;
+  })();
+  current = task.finally(() => {
+    if (refreshing === current) refreshing = null;
   });
-  return refreshing;
+  refreshing = current;
+  return current;
 }
 
 export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
@@ -267,7 +292,6 @@ export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
     const previous = memoryCache?.games ?? [];
     memoryCache = null;
     pending = null;
-    refreshing = null;
     return refreshCatalog(previous);
   }
   if (memoryCache) {
@@ -278,7 +302,8 @@ export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
   }
   if (pending) return pending;
 
-  pending = (async () => {
+  let wrapped: Promise<Game[]>;
+  const task = (async () => {
     const cached = await readCatalogCache();
     if (cached) {
       memoryCache = cached;
@@ -288,17 +313,20 @@ export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
       return cached.games;
     }
     return refreshCatalog();
-  })().finally(() => {
-    pending = null;
+  })();
+  wrapped = task.finally(() => {
+    if (pending === wrapped) pending = null;
   });
-
-  return pending;
+  pending = wrapped;
+  return wrapped;
 }
 
 export async function clearSpaceGameCache(): Promise<void> {
   memoryCache = null;
   pending = null;
+  const inFlight = refreshing;
   refreshing = null;
+  if (inFlight) await inFlight.catch(() => {});
   if (!('indexedDB' in window)) {
     databasePromise = null;
     return;

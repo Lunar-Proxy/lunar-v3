@@ -2,6 +2,7 @@ import { currentId, frames, onTabRemoved } from '../tabs/state';
 import { host } from './shadow';
 import { tabs } from '../tabs/api';
 import { toggleChiiDevtools } from '../chii';
+import { forEachFrame } from './frames';
 
 export function initBrowserMenu(options: {
   back: Element | null;
@@ -147,20 +148,23 @@ export function initBrowserMenu(options: {
     run(action);
   }
 
-  document.addEventListener('click', (e: Event) => {
+  host.addEventListener('click', (e: Event) => {
     if (!browserMenu || browserMenu.classList.contains('hidden')) return;
     if (pathHasTarget(e, browserMenu) || pathHasTarget(e, menuBtn)) return;
     hideBrowserMenu();
   });
 
-  document.addEventListener('keydown', onKeydown);
+  host.addEventListener('keydown', onKeydown as EventListener);
 
   window.addEventListener('blur', () => {
     if (!browserMenu || browserMenu.classList.contains('hidden')) return;
     hideBrowserMenu();
   });
 
-  host.querySelectorAll('iframe').forEach(frame => {
+  const boundFrames = new WeakSet<HTMLIFrameElement>();
+  forEachFrame(host, frame => {
+    if (boundFrames.has(frame)) return;
+    boundFrames.add(frame);
     frame.addEventListener('load', () => {
       try {
         frame.contentWindow?.addEventListener('pointerdown', () => hideBrowserMenu());

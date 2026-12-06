@@ -4,6 +4,7 @@ import path from 'path';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { pathToFileURL } from 'node:url';
 import { caseSensitiveArtifactWords, loadBuildManifest } from './buildConfig';
+import { listFiles } from './files';
 import { normalizeScramjetMarkers } from './scramjetMarkers';
 
 const distClient = path.resolve('dist/client');
@@ -115,21 +116,6 @@ function maskEncodedLiterals(code: string): {
       });
     },
   };
-}
-
-async function listFiles(dir: string): Promise<string[]> {
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-    const nested = await Promise.all(
-      entries.map(entry => {
-        const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? listFiles(full) : [full];
-      }),
-    );
-    return nested.flat();
-  } catch {
-    return [];
-  }
 }
 
 const MAX_APP_SIZE = 400_000;
@@ -316,7 +302,7 @@ const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
 };
 
 function isCodecScript(code: string): boolean {
-  return code.includes('/.{1,2}/g');
+  return code.includes('lunar-codec-v1') || code.includes('/.{1,2}/g');
 }
 
 function serializesInjectedFunctions(code: string): boolean {
@@ -341,23 +327,22 @@ function pickOpts(
 }
 
 async function main() {
-  const allFiles = (await listFiles(distClient)).filter(
+  const allFiles = (await listFiles(distClient, { ignoreErrors: true })).filter(
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
   );
 
   let stripped = 0;
 
-  const stripTasks = allFiles.map(async filePath => {
-    if (filePath.endsWith('.wasm')) {
+  const stripTasks = allFiles
+    .filter(filePath => filePath.endsWith('.wasm'))
+    .map(async filePath => {
       const buf = await fs.readFile(filePath);
       const patched = stripArtifactBinary(buf);
       if (patched) {
         await fs.writeFile(filePath, patched);
         stripped++;
       }
-      return;
-    }
-  });
+    });
 
   await Promise.all(stripTasks);
 
@@ -395,7 +380,10 @@ async function main() {
       console.log(`[obfuscate] [${tier}] ${label}`);
       return true;
     } catch (err) {
-      console.log(`[obfuscate] skipped ${label}: ${(err as Error).message.split('\n')[0]}`);
+      await fs.writeFile(filePath, code, 'utf8');
+      console.log(
+        `[obfuscate] skipped ${label} (scrubbed only): ${(err as Error).message.split('\n')[0]}`,
+      );
       return false;
     }
   });
@@ -408,7 +396,9 @@ async function main() {
   console.log(`[obfuscate] ${processed} files processed`);
   assertArtifacts(allFiles);
 
-  const serverFiles = (await listFiles(distServer)).filter(f => f.endsWith('.mjs'));
+  const serverFiles = (await listFiles(distServer, { ignoreErrors: true })).filter(f =>
+    f.endsWith('.mjs'),
+  );
   let serverScrubbed = 0;
   await Promise.all(
     serverFiles.map(async filePath => {
@@ -432,4 +422,9 @@ async function main() {
 export { stripArtifactText, stripArtifactBinary, assertArtifacts, scrubBuffer };
 
 const invokedAsScript = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invokedAsScript) main().catch(console.error);
+if (invokedAsScript) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

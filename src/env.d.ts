@@ -1,7 +1,6 @@
-declare module '@mercuryworkshop/wisp-js/server';
-declare const VERSION: number;
+declare const VERSION: string;
 declare const HASH: string;
-declare const DEPLOYMENT: 'Self Hosting' | 'BYOD';
+declare const DEPLOYMENT: 'Self Hosting' | 'BYOD' | 'Static Build';
 declare const __LUNAR_WISP_PATH__: string;
 declare const __LUNAR_BUILD_ID__: string;
 declare const __LUNAR_FRAME_ENABLED__: boolean;
@@ -55,6 +54,7 @@ interface ScramjetControllerInstance {
 
 interface ScramjetControllerGlobal {
   Controller: ScramjetControllerClass;
+  versionInfo?: { version: string };
 }
 
 interface ConfigAPI {
@@ -79,5 +79,5 @@ interface ScramjetConfig {
 
 interface Window {
   $scramjetController: ScramjetControllerGlobal;
-  $scramjet?: unknown;
+  $scramjet?: { versionInfo?: { version: string } };
 }

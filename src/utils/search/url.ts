@@ -10,6 +10,11 @@ export function resetEngineCache() {
   cachedEngine = null;
 }
 
+export function searchUrl(engine: string, query: string): string {
+  const encoded = encodeURIComponent(query);
+  return engine.includes('{query}') ? engine.replaceAll('{query}', encoded) : engine + encoded;
+}
+
 export async function resolve(input: string): Promise<string> {
   if (!cachedEngine) {
     cachedEngine = ((await ConfigAPI.get('engine')) as string) || DEFAULT_ENGINE;
@@ -27,11 +32,14 @@ export async function resolve(input: string): Promise<string> {
 
   try {
     const url = new URL(`https://${value}`);
-    if (url.hostname.includes('.')) return url.toString();
+    const host = url.hostname;
+    const plausible =
+      host.includes('.') &&
+      /(?:^|\.)[a-z]{2,}$/i.test(host) &&
+      !/^\d+(?:\.\d+)*$/.test(host) &&
+      !value.includes(' ');
+    if (plausible) return url.toString();
   } catch {}
 
-  const query = encodeURIComponent(value);
-  return cachedEngine.includes('{query}')
-    ? cachedEngine.replaceAll('{query}', query)
-    : cachedEngine + query;
+  return searchUrl(cachedEngine, value);
 }

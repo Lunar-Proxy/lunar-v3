@@ -3,6 +3,7 @@ import fsSync from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { getVirtualWasmPath, loadBuildManifest } from './buildConfig';
+import { listFiles } from './files';
 import { renderServiceWorker } from './serviceWorkerTemplate';
 
 const distClient = path.resolve('dist/client');
@@ -13,17 +14,6 @@ const RANDOMIZED_PUBLIC_DIRS = ['a/space/', 'icons/search-engines/'];
 const manifest = loadBuildManifest();
 const engineDir = manifest ? manifest.engineDir.replace(/^\/|\/$/g, '') : 'v1/engine';
 const seededSw = manifest ? manifest.sw.replace(/^\//, '') : null;
-
-async function listFiles(dir: string): Promise<string[]> {
-  const entries = await fs.readdir(dir, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(entry => {
-      const full = path.join(dir, entry.name);
-      return entry.isDirectory() ? listFiles(full) : [full];
-    }),
-  );
-  return nested.flat();
-}
 
 function toPosix(p: string): string {
   return p.replace(/\\/g, '/');
@@ -63,10 +53,7 @@ if (fsSync.existsSync(serverEngineDir)) {
   fsSync.cpSync(serverEngineDir, clientEngineDir, { recursive: true });
 }
 
-export const cssFiles = new Set<string>();
-
-async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {
-  const renameMap = new Map<string, string>();
+async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {  const renameMap = new Map<string, string>();
   const usedNames = new Set<string>();
   const chunkPool = [
     'main',
@@ -126,9 +113,6 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
         collision++;
       } while (usedNames.has(name));
       usedNames.add(name);
-      if (ext === '.css') {
-        cssFiles.add(name);
-      }
       renameMap.set(rel, name);
     }
   }
@@ -155,7 +139,7 @@ async function renameFiles(renameMap: Map<string, string>) {
 async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
   const files = (await listFiles(rootDir)).filter(filePath => {
     const ext = path.extname(filePath);
-    return ['.js', '.mjs', '.html', '.css', '.ts', '.json'].includes(ext);
+    return ['.js', '.mjs', '.html', '.css', '.sty', '.ts', '.json'].includes(ext);
   });
 
   const pairs = Array.from(renameMap.entries())
@@ -226,10 +210,12 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
 }
 
 async function main() {
+  if (!manifest) throw new Error('[rename] build manifest is missing; run the astro build first');
   const publicFiles = await readPublicFiles();
+  const swName = manifest.sw.replace(/^\//, '');
   for (const dir of [distClient, distServer]) {
     try {
-      await fs.rm(path.join(dir, 'sw.js'), { force: true });
+      await fs.rm(path.join(dir, swName), { force: true });
     } catch {}
   }
   const renameMap = await buildRenameMap(publicFiles);
@@ -240,13 +226,15 @@ async function main() {
 }
 
 async function writeSeededSw(renameMap: Map<string, string>) {
-  if (!manifest) return;
+  if (!manifest) throw new Error('[rename] build manifest is missing');
   const preRename = manifest.engine.controllerSw.replace(/^\//, '');
   let controllerSw: string | null = null;
   for (const [oldRel, newRel] of renameMap) {
     if (oldRel === preRename) controllerSw = `/${newRel}`;
   }
-  if (!controllerSw) return;
+  if (!controllerSw) {
+    throw new Error(`[rename] controller service worker ${preRename} was not renamed`);
+  }
   const virtualWasmPath = getVirtualWasmPath(manifest);
   const preRenameWasm = manifest.engine.wasm.replace(/^\//, '');
   let staticWasmPath = manifest.engine.wasm;
@@ -261,11 +249,6 @@ async function writeSeededSw(renameMap: Map<string, string>) {
     wasmAsset: staticWasmPath,
   });
   const swName = manifest.sw.replace(/^\//, '');
-  for (const dir of [distClient, distServer]) {
-    try {
-      await fs.rm(path.join(dir, 'sw.js'), { force: true });
-    } catch {}
-  }
   await fs.writeFile(path.join(distClient, swName), content);
   console.log(`[rename] sw → ${manifest.sw} (imports ${controllerSw}, wasm → ${staticWasmPath})`);
 }

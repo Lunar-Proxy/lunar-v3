@@ -13,7 +13,13 @@
       </div>
       <label class="settings-filter">
         <i data-lucide="search" aria-hidden="true"></i>
-        <input id="settings-filter" type="search" placeholder="Find a setting" autocomplete="off" />
+        <input
+          id="settings-filter"
+          type="search"
+          placeholder="Find a setting"
+          aria-label="Find a setting"
+          autocomplete="off"
+        />
       </label>
       <nav class="settings-nav" aria-label="Settings">
         <button
@@ -42,6 +48,9 @@
         </button>
         <button type="button" data-settings-nav="backend" aria-label="Backend" title="Backend">
           <i data-lucide="terminal" aria-hidden="true"></i><span>Backend</span>
+        </button>
+        <button type="button" data-settings-nav="night" aria-label="Night+" title="Night+">
+          <i data-lucide="moon-star" aria-hidden="true"></i><span>Night+</span>
         </button>
         <button type="button" data-settings-nav="data" aria-label="Data" title="Data">
           <i data-lucide="box" aria-hidden="true"></i><span>Data</span>
@@ -388,12 +397,18 @@
             <div class="settings-copy-row">
               <input
                 id="settings-wisp-url"
+                data-setting-connection-url
                 type="url"
                 placeholder="wss://server.example/wisp/"
                 autocomplete="url"
                 spellcheck="false"
               />
-              <button type="button" class="settings-button" id="settings-reset-wisp">Reset</button>
+              <button
+                type="button"
+                class="settings-button"
+                id="settings-reset-wisp"
+                data-setting-connection-reset
+              >Reset</button>
             </div>
           </div>
           <div class="settings-action-row">
@@ -405,7 +420,92 @@
               <i data-lucide="activity" aria-hidden="true"></i>Test Wisp
             </button>
           </div>
-          <p id="settings-wisp-status" class="settings-note" role="status" aria-live="polite"></p>
+              <p
+                id="settings-wisp-status"
+                data-setting-connection-status
+                class="settings-note"
+                role="status"
+                aria-live="polite"
+              ></p>
+        </section>
+
+        <section class="settings-page" data-settings-page="night" hidden>
+          <div class="settings-section-heading">
+            <h3><i data-lucide="moon-star" aria-hidden="true"></i>Night+</h3>
+          </div>
+
+          <div class="settings-action-row night-account-row">
+            <div class="night-account">
+              <span class="night-avatar" data-night-avatar aria-hidden="true">N</span>
+              <span class="night-identity">
+                <strong data-night-name>Not signed in</strong>
+                <small data-night-email>Sign in with your Night account.</small>
+              </span>
+            </div>
+            <div class="night-actions">
+              <span class="np-badge" data-night-badge hidden>Night+</span>
+              <button type="button" class="settings-button settings-button-primary" data-night-signin>
+                <i data-lucide="log-in" aria-hidden="true"></i>Sign in
+              </button>
+              <button type="button" class="settings-button" data-night-signout hidden>
+                <i data-lucide="log-out" aria-hidden="true"></i>Sign out
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-action-row" data-night-membership hidden>
+            <div>
+              <strong data-night-tier>Night</strong>
+              <small data-night-plus-line></small>
+            </div>
+            <a class="np-plus-link" data-night-plus-link hidden target="_blank" rel="noreferrer"
+              >Get Night+</a
+            >
+          </div>
+
+          <div class="settings-action-row" data-night-verify-row hidden>
+            <div>
+              <strong>Email verification</strong>
+              <small data-night-verify-state>Your email is not verified yet.</small>
+            </div>
+            <button type="button" class="settings-button" data-night-verify>
+              <i data-lucide="mail-check" aria-hidden="true"></i>Verify email
+            </button>
+          </div>
+
+          <p class="settings-note" data-night-status role="status" aria-live="polite"></p>
+
+          <div class="night-verify" data-night-verify-panel hidden>
+            <div class="night-verify-head">
+              <strong data-night-verify-title>Verify your email</strong>
+              <button
+                type="button"
+                class="settings-button"
+                data-night-verify-dismiss
+                aria-label="Close verification"
+              >
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="settings-note" data-night-verify-notice></p>
+            <label class="night-field" data-night-email-field>
+              <span>Email</span>
+              <input type="email" autocomplete="email" data-night-email-input />
+            </label>
+            <label class="night-field" data-night-code-field hidden>
+              <span>Code</span>
+              <input type="text" inputmode="numeric" autocomplete="one-time-code" data-night-code-input />
+            </label>
+            <div class="night-actions">
+              <button type="button" class="settings-button" data-night-send-code>
+                <i data-lucide="send" aria-hidden="true"></i>Send code
+              </button>
+              <button type="button" class="settings-button" data-night-submit-code hidden>
+                <i data-lucide="check" aria-hidden="true"></i>Verify
+              </button>
+            </div>
+            <p class="settings-note" data-night-verify-error role="alert"></p>
+          </div>
         </section>
 
         <section class="settings-page" data-settings-page="data" hidden>
@@ -473,9 +573,9 @@
             <div class="settings-source">
               <span><strong>Astro</strong><small>Web application framework</small></span>
             </div>
-            <div class="settings-source"><span><strong>Lucide</strong><small>Interface icons</small></span></div>
+            <div class="settings-source"><span><strong>Lucide</strong><small>icons</small></span></div>
             <div class="settings-source">
-              <span><strong>EasyList</strong><small>Community-maintained ad filter list</small></span>
+              <span><strong>EasyList</strong><small>Ad filter list</small></span>
             </div>
             <div class="settings-source">
               <span>

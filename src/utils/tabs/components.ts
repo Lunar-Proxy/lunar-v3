@@ -20,6 +20,7 @@ import {
   getViewContainer,
   disposeTabState,
   onCurrentChange,
+  isScramjetErrorFrame,
 } from './state';
 import { host } from '../ui/shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
@@ -56,6 +57,7 @@ function frameMatchesTrackedUrl(id: number, frame: HTMLIFrameElement): boolean {
 }
 
 function adoptLoadedFrameUrl(id: number, frame: HTMLIFrameElement): void {
+  if (isScramjetErrorFrame(frame)) return;
   try {
     const live = frame.contentWindow?.location.href;
     if (!live || live.startsWith('about:')) return;
@@ -73,6 +75,10 @@ onRefresh((id, url) => {
     return;
   }
   const frame = frames.get(id);
+  if (frame && isScramjetErrorFrame(frame)) {
+    setLabel(id, 'Site error');
+    return;
+  }
   if (frame && !frameMatchesTrackedUrl(id, frame)) {
     const requested = tracked ? (decodeUrl(tracked) ?? tracked) : url;
     try {
@@ -98,7 +104,9 @@ export function setLabel(id: number, text: string) {
   if (!el) return;
   const tracked = urls.get(id);
   const address = tracked ? (decodeUrl(tracked) ?? tryDecodeURI(tracked) ?? tracked) : '';
-  const label = siteIdentityFor(address).title?.trim() || text;
+  const label = isScramjetErrorFrame(frames.get(id))
+    ? 'Site error'
+    : siteIdentityFor(address).title?.trim() || text;
   if (el.textContent !== label) el.textContent = label;
   el.title = label;
   titles.set(id, label);
@@ -208,6 +216,7 @@ export function makeTab(id: number): HTMLButtonElement {
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   let observed: Document | null = null;
   let pollTimer = 0;
+  let active = false;
 
   const syncTitle = () => {
     if (!frames.has(id) || isInternal(urls.get(id))) return;
@@ -218,20 +227,43 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     if (titles.get(id) !== title) setLabel(id, title);
   };
 
-  const observer = new MutationObserver(syncTitle);
+  const observer = new MutationObserver(() => {
+    if (active) syncTitle();
+  });
+
+  const observe = () => {
+    if (!observed || active) return;
+    try {
+      observer.observe(observed.documentElement ?? observed, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      active = true;
+    } catch {}
+  };
+  const unobserve = () => {
+    if (!active) return;
+    observer.disconnect();
+    active = false;
+  };
 
   const updatePolling = (activeId: number | null) => {
-    if (activeId === id && !pollTimer) {
-      pollTimer = window.setInterval(syncTitle, 500);
-    } else if (activeId !== id && pollTimer) {
-      window.clearInterval(pollTimer);
-      pollTimer = 0;
+    if (activeId === id) {
+      observe();
+      if (!pollTimer) pollTimer = window.setInterval(syncTitle, 500);
+    } else {
+      unobserve();
+      if (pollTimer) {
+        window.clearInterval(pollTimer);
+        pollTimer = 0;
+      }
     }
   };
   const unsubscribeCurrent = onCurrentChange(updatePolling);
 
   const connect = () => {
-    observer.disconnect();
+    unobserve();
     if (observed) {
       observed.removeEventListener('readystatechange', syncTitle);
       observed.removeEventListener('DOMContentLoaded', syncTitle);
@@ -241,15 +273,11 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     observed = doc;
     try {
       if (doc) {
-        observer.observe(doc.documentElement ?? doc, {
-          childList: true,
-          subtree: true,
-          characterData: true,
-        });
         doc.addEventListener('readystatechange', syncTitle);
         doc.addEventListener('DOMContentLoaded', syncTitle, { once: true });
       }
     } catch {}
+    updatePolling(currentId());
     syncTitle();
   };
 
@@ -264,7 +292,7 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     }
     if (pollTimer) window.clearInterval(pollTimer);
     unsubscribeCurrent();
-    observer.disconnect();
+    unobserve();
   };
 }
 

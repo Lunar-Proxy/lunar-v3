@@ -1,7 +1,10 @@
-import { gameSlug, uniqueGames, type Game } from './gameCatalog';
-import { imageTag, observeCachedImages, registerImageUrl } from './imageCache';
+import { gameSlug, uniqueGames, GAME_PAGE_SIZE, type Game } from './gameCatalog';
+import { imageTag, observeCachedImages, registerImageUrl, clearImageCache } from './imageCache';
+import { readStored, storageReady, writeStored, forgetStored } from '../storage';
 
-const PAGE_SIZE = 100;
+await storageReady();
+
+const PAGE_SIZE = GAME_PAGE_SIZE;
 
 const search = document.getElementById('search') as HTMLInputElement | null;
 const shuffle = document.getElementById('shuffle');
@@ -44,15 +47,13 @@ const FAV_KEY = 'gfavs';
 let favSet: Set<string>;
 
 try {
-  favSet = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
+  favSet = new Set(readStored<string[]>(FAV_KEY, []));
 } catch {
   favSet = new Set();
 }
 
 function persistFavs() {
-  try {
-    localStorage.setItem(FAV_KEY, JSON.stringify([...favSet]));
-  } catch {}
+  writeStored(FAV_KEY, [...favSet]);
 }
 
 const esc = (s: string) =>
@@ -100,11 +101,21 @@ function createCard(game: Game, idx: number): HTMLElement {
   return div;
 }
 
+const MAX_CACHED_CARDS = 500;
+
 function getCard(idx: number): HTMLElement {
-  let card = cache.get(idx);
-  if (!card) {
-    card = createCard(all[idx], idx);
-    cache.set(idx, card);
+  const cached = cache.get(idx);
+  if (cached) {
+    cache.delete(idx);
+    cache.set(idx, cached);
+    return cached;
+  }
+  const card = createCard(all[idx], idx);
+  cache.set(idx, card);
+  while (cache.size > MAX_CACHED_CARDS) {
+    const oldest = cache.keys().next().value as number | undefined;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
   }
   return card;
 }
@@ -115,13 +126,11 @@ function query(): string {
 
 function recentSlugs(): Map<string, number> {
   const out = new Map<string, number>();
-  try {
-    const data = JSON.parse(localStorage.getItem('rec') || '{}') as Record<string, unknown>;
-    for (const [key, value] of Object.entries(data)) {
-      const timestamp = Number(value);
-      if (Number.isFinite(timestamp)) out.set(key, timestamp);
-    }
-  } catch {}
+  const data = readStored<Record<string, unknown>>('rec', {});
+  for (const [key, value] of Object.entries(data)) {
+    const timestamp = Number(value);
+    if (Number.isFinite(timestamp)) out.set(key, timestamp);
+  }
   return out;
 }
 
@@ -358,6 +367,32 @@ window.addEventListener('_settings-clear-game-data', event => {
   if (kind === 'favorites') favSet.clear();
   page = 0;
   apply();
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.data?.type !== '_settings-clear-game-data') return;
+  const kind = event.data.kind;
+  if (kind === 'favorites') favSet.clear();
+  forgetStored(kind === 'favorites' ? 'gfavs' : 'rec');
+  page = 0;
+  apply();
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.data?.type !== '_lunar-clear-caches') return;
+  void (async () => {
+    try {
+      const { clearSpaceGameCache } = await import('./spaceGames');
+      await clearSpaceGameCache();
+    } catch {}
+    await clearImageCache().catch(() => {});
+    try {
+      (event.source as Window | null)?.postMessage(
+        { type: '_lunar-clear-caches-done' },
+        location.origin,
+      );
+    } catch {}
+  })();
 });
 
 itemsEl?.addEventListener(

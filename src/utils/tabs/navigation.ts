@@ -17,6 +17,14 @@ const WAIT_MS = 12_000;
 const inflight = new Map<number, { url: string; started: boolean; token: number }>();
 const timeouts = new Map<number, number>();
 const visitTokens = new Map<number, number>();
+const loadHandlers = new Map<number, () => void>();
+
+function clearLoadHandler(id: number): void {
+  const handler = loadHandlers.get(id);
+  if (!handler) return;
+  loadHandlers.delete(id);
+  frames.get(id)?.removeEventListener('load', handler);
+}
 
 onTabRemoved(id => {
   cancelVisit(id);
@@ -30,6 +38,7 @@ onTabRemoved(id => {
 function finishVisit(id: number, token: number): void {
   if (inflight.get(id)?.token !== token) return;
   inflight.delete(id);
+  clearLoadHandler(id);
   const timeout = timeouts.get(id);
   if (timeout) window.clearTimeout(timeout);
   timeouts.delete(id);
@@ -54,23 +63,21 @@ function mark(id: number, url: string, frameEl: HTMLIFrameElement, token: number
 }
 
 function watchNavigationLoad(id: number, frameEl: HTMLIFrameElement, token: number): void {
-  let resolved = false;
-  frameEl.addEventListener(
-    'load',
-    () => {
-      if (resolved) return;
-      resolved = true;
-      const entry = inflight.get(id);
-      if (entry?.token !== token) return;
-      finishVisit(id, token);
-    },
-    { once: true },
-  );
+  clearLoadHandler(id);
+  const handler = () => {
+    loadHandlers.delete(id);
+    const entry = inflight.get(id);
+    if (entry?.token !== token) return;
+    finishVisit(id, token);
+  };
+  loadHandlers.set(id, handler);
+  frameEl.addEventListener('load', handler, { once: true });
 }
 
 export function cancelVisit(id: number): void {
   visitTokens.delete(id);
   inflight.delete(id);
+  clearLoadHandler(id);
   const timeout = timeouts.get(id);
   if (timeout) window.clearTimeout(timeout);
   timeouts.delete(id);
@@ -101,7 +108,7 @@ export async function waitForFrameController(frame: HTMLIFrameElement): Promise<
           frame.removeEventListener('load', finish);
           resolve();
         };
-        timeout = window.setTimeout(finish, 2_000);
+        timeout = window.setTimeout(finish, 1_200);
         frame.addEventListener('load', finish, { once: true });
         try {
           if (frameUrl.protocol === 'about:') frame.src = '/new';
@@ -125,7 +132,7 @@ export async function waitForFrameController(frame: HTMLIFrameElement): Promise<
         serviceWorker?.removeEventListener('controllerchange', finish);
         resolve();
       };
-      timeout = window.setTimeout(finish, 2_000);
+      timeout = window.setTimeout(finish, 1_200);
       serviceWorker.addEventListener('controllerchange', finish);
     });
   } catch {}

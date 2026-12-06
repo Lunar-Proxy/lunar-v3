@@ -4,6 +4,7 @@ import { errorMessage, renderErrorPage } from '../ui/errorPage';
 import { subEncode } from '../ui/fontsub';
 import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../ui/fontmap';
 import { host } from '../ui/shadow';
+import { codec } from './codec';
 
 let buildSeed = '';
 try {
@@ -11,6 +12,29 @@ try {
 } catch {}
 
 const ERROR_PLUGIN_NAME = 'error-boundary';
+
+let fontSourcePromise: Promise<string | undefined> | null = null;
+
+function loadFontSource(): Promise<string | undefined> {
+  fontSourcePromise ??= (async () => {
+    try {
+      const response = await fetch(new URL(fontFileForSeed(buildSeed), location.origin));
+      if (!response.ok) return undefined;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      return `data:font/woff2;base64,${btoa(binary)}`;
+    } catch {
+      return undefined;
+    }
+  })().then(value => {
+    if (!value) fontSourcePromise = null;
+    return value;
+  });
+  return fontSourcePromise;
+}
 
 function clipboardDecoderScript(): string {
   const mapping = JSON.stringify(createFontMap(buildSeed).TO_LATIN)
@@ -22,14 +46,18 @@ function clipboardDecoderScript(): string {
 
 function decodeProxyUrl(value: URL): string | null {
   const tail = value.pathname.split('/').filter(Boolean).at(-1) || '';
-  if (!/^(?:[\da-f]{2}){8,}$/i.test(tail)) return null;
-  try {
-    const bytes = new Uint8Array(tail.match(/.{2}/g)!.map(byte => Number.parseInt(byte, 16)));
-    const decoded = new TextDecoder().decode(bytes);
-    return /^https?:\/\//i.test(decoded) ? new URL(decoded).href : null;
-  } catch {
-    return null;
+  if (/^(?:[\da-f]{2}){8,}$/i.test(tail)) {
+    try {
+      const bytes = new Uint8Array(tail.match(/.{2}/g)!.map(byte => Number.parseInt(byte, 16)));
+      const decoded = new TextDecoder().decode(bytes);
+      if (/^https?:\/\//i.test(decoded)) return new URL(decoded).href;
+    } catch {}
   }
+  try {
+    const decoded = codec.decode(tail);
+    if (/^https?:\/\//i.test(decoded)) return new URL(decoded).href;
+  } catch {}
+  return null;
 }
 
 function requestAddress(request: any): string {
@@ -129,18 +157,7 @@ export function scramjetErrorDocument(
 
 export async function createScramjetErrorPagePlugin(): Promise<any> {
   const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
-  let fontSource: string | undefined;
-  try {
-    const response = await fetch(new URL(fontFileForSeed(buildSeed), location.origin));
-    if (response.ok) {
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      }
-      fontSource = `data:font/woff2;base64,${btoa(binary)}`;
-    }
-  } catch {}
+  const fontSource = await loadFontSource();
 
   return new (class extends ManagedPlugin {
     constructor() {

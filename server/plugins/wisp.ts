@@ -105,7 +105,13 @@ export function wispServer(): any {
               res.end(content);
               return;
             }
-            fs.createReadStream(file).pipe(res);
+            const stream = fs.createReadStream(file);
+            stream.on('error', () => {
+              if (!res.headersSent) res.statusCode = 500;
+              res.end();
+            });
+            res.on('close', () => stream.destroy());
+            stream.pipe(res);
             return;
           }
         } catch {}

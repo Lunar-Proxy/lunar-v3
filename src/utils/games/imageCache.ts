@@ -85,10 +85,13 @@ export function registerImageUrl(url: string): string {
   while (sources.size > MAX_IMAGE_SOURCES) {
     const oldest = sources.keys().next().value as string | undefined;
     if (!oldest) break;
+    const evictedUrl = sources.get(oldest);
     sources.delete(oldest);
-    const objectUrl = objectUrls.get(oldest);
-    if (objectUrl) {
-      objectUrls.delete(oldest);
+    if (!evictedUrl) continue;
+    const objectUrl = objectUrls.get(evictedUrl);
+    if (!objectUrl) continue;
+    objectUrls.delete(evictedUrl);
+    if (!document.querySelector(`img[src="${CSS.escape(objectUrl)}"]`)) {
       URL.revokeObjectURL(objectUrl);
     }
   }
@@ -246,7 +249,10 @@ async function hydrate(image: HTMLImageElement): Promise<void> {
   image.dataset.cacheState = 'loading';
   try {
     const blob = await getCachedImageBlob(url);
-    if (!image.isConnected || image.dataset.imageKey !== key) return;
+    if (!image.isConnected || image.dataset.imageKey !== key) {
+      delete image.dataset.cacheState;
+      return;
+    }
     let objectUrl = objectUrls.get(url);
     if (!objectUrl) {
       objectUrl = URL.createObjectURL(blob);
@@ -293,6 +299,14 @@ export function observeCachedImages(root: ParentNode = document): void {
   if (!target || observedRoots.has(target)) return;
   observer ??= new MutationObserver(records => {
     for (const record of records) {
+      for (const node of record.removedNodes) {
+        if (node instanceof HTMLImageElement) intersection?.unobserve(node);
+        else if (node instanceof Element) {
+          node.querySelectorAll<HTMLImageElement>('img[data-image-key]').forEach(image =>
+            intersection?.unobserve(image),
+          );
+        }
+      }
       for (const node of record.addedNodes) {
         if (node instanceof HTMLImageElement && node.dataset.imageKey) observeWhenNear(node);
         else if (node instanceof Element) hydrateTree(node);
@@ -310,4 +324,20 @@ export function loadImageElement(image: HTMLImageElement, url: string): void {
   }
   image.dataset.imageKey = registerImageUrl(url);
   void hydrate(image);
+}
+
+export async function clearImageCache(): Promise<void> {
+  for (const objectUrl of objectUrls.values()) URL.revokeObjectURL(objectUrl);
+  objectUrls.clear();
+  sources.clear();
+  memory.clear();
+  pending.clear();
+  const db = await databasePromise?.catch(() => null);
+  db?.close();
+  databasePromise = null;
+  if (!('indexedDB' in window)) return;
+  await new Promise<void>(resolve => {
+    const request = window.indexedDB.deleteDatabase(DATABASE);
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });
 }

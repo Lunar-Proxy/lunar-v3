@@ -277,10 +277,11 @@ html::-webkit-scrollbar-thumb {
 }
 
 @media (hover: none) {
-  .lib-mark,
+  .lib-mark {
+    opacity: 1;
+  }
   .lib-item-open {
     opacity: 1;
-    transform: none;
   }
 }
 

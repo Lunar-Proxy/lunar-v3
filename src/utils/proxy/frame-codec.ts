@@ -95,9 +95,11 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     nonce[(index * config.nonceStep) % nonce.length];
 
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-  const periodLength =
-    (key.length / gcd(config.keyStep, key.length)) *
-    (config.nonceLength / gcd(config.nonceStep, config.nonceLength));
+  const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
+  const periodLength = lcm(
+    key.length / gcd(config.keyStep, key.length),
+    config.nonceLength,
+  );
   const maskPeriod = (nonce: Uint8Array, start: number): Uint8Array => {
     const period = new Uint8Array(periodLength);
     for (let i = 0; i < periodLength; i++) period[i] = mask(start + i, nonce);
@@ -131,7 +133,10 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
             ? 0
             : randomByte() % (padding + 1);
       const output = new Uint8Array(config.headerLength + padding + input.length);
-      fillRandom(output);
+      const payloadOffset = config.headerLength + prefixPadding;
+      fillRandom(output.subarray(0, config.headerLength));
+      fillRandom(output.subarray(config.headerLength, payloadOffset));
+      fillRandom(output.subarray(payloadOffset + input.length));
       while (output[0] >= 1 && output[0] <= 5) output[0] = randomByte();
 
       const nonce = output.subarray(nonceOffset, nonceOffset + config.nonceLength);
@@ -141,7 +146,6 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
         output[tagOffset + index] = tag[index] ^ mask(index + 2, nonce);
       }
 
-      const payloadOffset = config.headerLength + prefixPadding;
       xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, 6));
       return output.buffer;
     },
@@ -185,14 +189,16 @@ export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
   let onmessage: any = null;
   let wrappedSocket: any;
 
-  const wrapEvent = (event: any) =>
-    new Proxy(event, {
+  const wrapEvent = (event: any) => {
+    let data: ArrayBuffer | undefined;
+    return new Proxy(event, {
       get(target, property) {
-        if (property === 'data') return codec.unseal(target.data);
+        if (property === 'data') return (data ??= codec.unseal(target.data));
         const value = Reflect.get(target, property, target);
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
+  };
   const wrapListener = (listener: any) => (event: any) => {
     const wrappedEvent = wrapEvent(event);
     if (typeof listener === 'function') {

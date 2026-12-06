@@ -13,12 +13,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
+import { coverHeaders } from './server/index/cover';
 import { Mrrowisp } from 'mrrowisp';
-import { randomBytes, randomInt } from 'node:crypto';
 import { getBuildConfig, loadBuildManifest } from './server/plugins/buildConfig';
 import { createFramedWispRouter } from './server/plugins/framedWisp';
 import { createChiiUpgradeRouter } from './server/plugins/chii';
 import { routeUpgrade } from './src/utils/upgrade-router';
+import { createAuthRelay } from '@nightnetwork/night-plus/server';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
@@ -100,19 +101,23 @@ const wisp = new Mrrowisp({
 await wisp.start();
 
 async function ensureBuild() {
-  const distExists = fs.existsSync('dist');
+  const entry = path.join(__dirname, 'dist/server/entry.mjs');
 
-  if (!distExists) {
-    console.log(chalk.yellow('Building...'));
-    try {
-      execSync('npm run build', { stdio: 'inherit' });
-      console.log(chalk.green('Done'));
-    } catch (error) {
-      console.error(chalk.red('Build failed:'), error);
-      process.exit(1);
-    }
-  } else {
+  if (fs.existsSync(entry)) {
     console.log(chalk.gray('Using existing build'));
+    return;
+  }
+
+  console.log(chalk.yellow('Building...'));
+  try {
+    execSync('npm run build', { cwd: __dirname, stdio: 'inherit' });
+    console.log(chalk.green('Done'));
+  } catch (error) {
+    console.error(chalk.red('Build failed:'), error);
+    try {
+      void wisp.stop();
+    } catch {}
+    process.exit(1);
   }
 }
 
@@ -135,8 +140,8 @@ const app = Fastify({
     const requestHandler = (req: any, res: any) => handler(req, res);
     const manifest = loadBuildManifest();
     const paths = manifest?.wispPaths ?? [getBuildConfig().network.path];
-    const builds = paths.map(path => ({
-      network: { path },
+    const builds = paths.map(wispPath => ({
+      network: { path: wispPath },
     }));
     if (manifest)
       console.log(`[wisp] realtime path: ${manifest.wispPaths[0]} (${manifest.provider} cover)`);
@@ -157,72 +162,6 @@ const app = Fastify({
   },
 });
 
-const opaque = (bytes: number, encoding: BufferEncoding = 'base64url'): string =>
-  randomBytes(bytes).toString(encoding).replace(/=+$/, '');
-const pickOf = <T>(list: readonly T[]): T => list[randomInt(list.length)];
-const CF_POPS = [
-  'ATL',
-  'BOS',
-  'CDG',
-  'DFW',
-  'EWR',
-  'FRA',
-  'IAD',
-  'JFK',
-  'LAX',
-  'LHR',
-  'MIA',
-  'NRT',
-  'ORD',
-  'SEA',
-  'SIN',
-  'SYD',
-  'YYZ',
-] as const;
-const AWS_POPS = ['IAD79-P1', 'LAX50-C1', 'FRA56-P2', 'LHR62-C3', 'SIN2-C1', 'ORD58-P4'] as const;
-const coverHeaders = (): Record<string, string> | null => {
-  const provider = startupManifest?.provider;
-  switch (provider) {
-    case 'cloudflare':
-      return {
-        server: 'cloudflare',
-        'cf-ray': `${opaque(8, 'hex')}-${pickOf(CF_POPS)}`,
-        'cf-cache-status': pickOf(['HIT', 'MISS', 'DYNAMIC'] as const),
-        'alt-svc': 'h3=":443"; ma=86400',
-      };
-    case 'aws':
-      return {
-        server: 'AmazonS3',
-        via: `1.1 ${opaque(16, 'hex')}.cloudfront.net (CloudFront)`,
-        'x-amz-cf-pop': pickOf(AWS_POPS),
-        'x-cache': pickOf(['Hit from cloudfront', 'Miss from cloudfront'] as const),
-        'x-amz-server-side-encryption': 'AES256',
-      };
-    case 'azure':
-      return {
-        server: 'Microsoft-IIS/10.0',
-        'x-azure-ref': opaque(48),
-        'x-cache': pickOf(['TCP_HIT', 'TCP_MISS'] as const),
-        'x-content-type-options': 'nosniff',
-      };
-    case 'firebase':
-      return {
-        'x-served-by': `cache-${pickOf(CF_POPS).toLowerCase()}${opaque(2, 'hex')}`,
-        'x-cache': pickOf(['HIT', 'MISS'] as const),
-        'alt-svc': 'h3=":443"; ma=2592000',
-      };
-    case 'gcp':
-      return {
-        server: 'Google Frontend',
-        via: '1.1 google',
-        'alt-svc': 'h3=":443"; ma=2592000',
-        'x-content-type-options': 'nosniff',
-      };
-    default:
-      return null;
-  }
-};
-
 await app.register(fastifyCompress, {
   encodings: ['br', 'gzip', 'deflate'],
 });
@@ -236,8 +175,11 @@ await app.register(fastifyHelmet, {
 
 await app.register(fastifyMiddie);
 
+const nightRelay = createAuthRelay({ prefix: '/night-auth' });
+app.all('/night-auth/*', { bodyLimit: 8 * 1024 * 1024 }, nightRelay.fastify());
+
 app.use((_req: any, res: any, next: any) => {
-  const headers = coverHeaders();
+  const headers = coverHeaders(startupManifest?.provider);
   if (headers) {
     for (const [name, value] of Object.entries(headers)) {
       try {
@@ -268,6 +210,10 @@ const staticFileOptions: FastifyStaticOptions = {
       );
     }
     if (filePath.endsWith('.sty')) reply.type('text/css; charset=utf-8');
+    if (filePath.endsWith('.svgz')) {
+      reply.header('Content-Encoding', 'gzip');
+      reply.type('image/svg+xml');
+    }
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'SAMEORIGIN');
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -286,17 +232,34 @@ const { handler } = await import(entryUrl);
 app.use(handler);
 
 app.setErrorHandler((err, req, reply) => {
-  console.error('[err]', req.url, err);
-  reply.status(500).send({
-    statusCode: 500,
-    error: 'Internal Server Error',
-    message: err instanceof Error ? err.message : String(err),
+  const error = err as { statusCode?: number; name?: string; message?: string };
+  const status =
+    error.statusCode && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+  if (status >= 500) console.error('[err]', req.url, err);
+  reply.status(status).send({
+    statusCode: status,
+    error: status >= 500 ? 'Internal Server Error' : error.name || 'Request Error',
+    message: status >= 500 ? 'Internal Server Error' : error.message,
   });
 });
+
+const shutdown = (signal: NodeJS.Signals) => {
+  console.log(chalk.gray(`[server] ${signal}, shutting down`));
+  try {
+    void wisp.stop();
+  } catch {}
+  void app.close().finally(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+};
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);
 
 app.listen({ host: '0.0.0.0', port }, err => {
   if (err) {
     console.error(chalk.red('Error starting server:'), err);
+    try {
+      void wisp.stop();
+    } catch {}
     process.exit(1);
   }
 

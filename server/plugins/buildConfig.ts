@@ -2,7 +2,9 @@ import { createHmac } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const identifierAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
 const derive = (seed: string, label: string, length: number): number[] => {
@@ -105,7 +107,49 @@ const coverProfiles: CoverProfile[] = [
     stream: segment => `/v1/${segment}/streamingPull/`,
     api: segment => `/v1/projects/${segment}/locations`,
   },
+  {
+    provider: 'vercel',
+    assetPrefix: '/_next/static',
+    worker: 'sw.js',
+    route: 'edge',
+    stream: segment => `/v1/${segment}/events/`,
+    api: segment => `/api/${segment}/edge-config`,
+  },
+  {
+    provider: 'netlify',
+    assetPrefix: '/static',
+    worker: 'sw.js',
+    route: 'cdn',
+    stream: segment => `/.netlify/functions/${segment}/`,
+    api: segment => `/.netlify/identity/${segment}`,
+  },
+  {
+    provider: 'deno',
+    assetPrefix: '/static',
+    worker: 'sw.js',
+    route: 'deploy',
+    stream: segment => `/v1/${segment}/events/`,
+    api: segment => `/v1/${segment}/tokens`,
+  },
+  {
+    provider: 'fly',
+    assetPrefix: '/static',
+    worker: 'sw.js',
+    route: 'machines',
+    stream: segment => `/v1/${segment}/machines/`,
+    api: segment => `/v1/apps/${segment}`,
+  },
+  {
+    provider: 'render',
+    assetPrefix: '/static',
+    worker: 'sw.js',
+    route: 'cdn',
+    stream: segment => `/v1/${segment}/events/`,
+    api: segment => `/v1/services/${segment}`,
+  },
 ];
+
+export const coverProviders: readonly string[] = coverProfiles.map(profile => profile.provider);
 
 export const artifactWords = [
   'scramjet',
@@ -195,11 +239,14 @@ export function createBuildConfig(seed: string): LunarBuildConfig {
   };
 }
 
+let gitSeed: string | null = null;
+
 export function resolveBuildSeed(): string {
   if (process.env.LUNAR_BUILD_SEED) return process.env.LUNAR_BUILD_SEED;
+  if (gitSeed) return gitSeed;
   try {
     const hash = execSync('git rev-parse HEAD').toString().trim();
-    if (hash) return hash;
+    if (hash) return (gitSeed = hash);
   } catch {}
   return 'lunar';
 }
@@ -230,7 +277,7 @@ export type LunarBuildManifest = {
   routeAliases?: Record<string, string>;
 };
 
-export const MANIFEST_PATH = path.resolve('dist/.lunar-build.json');
+export const MANIFEST_PATH = path.join(PROJECT_ROOT, 'dist/.lunar-build.json');
 
 export const FRAME_ENABLED = true;
 
@@ -343,10 +390,13 @@ export function getBuildDefines(): Record<string, string> {
 }
 
 export function loadBuildManifest(): LunarBuildManifest | null {
+  if (!fs.existsSync(MANIFEST_PATH)) return null;
   try {
-    if (!fs.existsSync(MANIFEST_PATH)) return null;
     return JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')) as LunarBuildManifest;
-  } catch {
+  } catch (error) {
+    console.warn(
+      `[lunar-build] ignoring unreadable manifest at ${MANIFEST_PATH}: ${(error as Error).message}`,
+    );
     return null;
   }
 }

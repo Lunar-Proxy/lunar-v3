@@ -9,6 +9,7 @@ type FilterRule = {
   excludedDomains: string[];
   thirdParty?: boolean;
   matchCase: boolean;
+  literal: string;
 };
 
 export type EasyListMatcher = {
@@ -42,6 +43,34 @@ const COSMETIC_ONLY_OPTIONS = new Set([
   'ehide',
   'shide',
 ]);
+
+const ACTION_ONLY_OPTIONS = new Set([
+  'removeparam',
+  'queryprune',
+  'csp',
+  'redirect',
+  'redirect-rule',
+  'rewrite',
+  'genericblock',
+  'header',
+  'method',
+  'to',
+  'from',
+  'permissions',
+  'uritransform',
+  'webrtc',
+  'inline-script',
+  'inline-font',
+  'empty',
+  'mp4',
+]);
+
+const TYPE_ALIASES: Record<string, string> = {
+  doc: 'document',
+  frame: 'subdocument',
+  xhr: 'xmlhttprequest',
+  'object-subrequest': 'object',
+};
 const MULTIPART_SUFFIXES = new Set([
   'co.uk',
   'org.uk',
@@ -63,24 +92,26 @@ function escapeRegex(value: string): string {
 }
 
 function patternRegex(pattern: string, matchCase: boolean): RegExp | null {
+  if (pattern.length > 2 && pattern.startsWith('/') && pattern.endsWith('/')) {
+    try {
+      return new RegExp(pattern.slice(1, -1), matchCase ? '' : 'i');
+    } catch {
+      return null;
+    }
+  }
+
   let source = '';
   let rest = pattern;
-  let anchoredStart = false;
-  let anchoredEnd = false;
 
   if (rest.startsWith('||')) {
     source = '^[a-z][a-z0-9+.-]*:\\/\\/(?:[^/?#]*\\.)?';
     rest = rest.slice(2);
-    anchoredStart = true;
   } else if (rest.startsWith('|')) {
     source = '^';
     rest = rest.slice(1);
-    anchoredStart = true;
   }
-  if (rest.endsWith('|')) {
-    rest = rest.slice(0, -1);
-    anchoredEnd = true;
-  }
+  const anchoredEnd = rest.endsWith('|');
+  if (anchoredEnd) rest = rest.slice(0, -1);
 
   for (const char of rest) {
     if (char === '*') source += '.*';
@@ -91,8 +122,29 @@ function patternRegex(pattern: string, matchCase: boolean): RegExp | null {
   try {
     return new RegExp(source, matchCase ? '' : 'i');
   } catch {
-    return anchoredStart ? null : null;
+    return null;
   }
+}
+
+function longestLiteral(pattern: string, matchCase: boolean): string {
+  if (pattern.length > 2 && pattern.startsWith('/') && pattern.endsWith('/')) return '';
+  let rest = pattern;
+  if (rest.startsWith('||')) rest = rest.slice(2);
+  else if (rest.startsWith('|')) rest = rest.slice(1);
+  if (rest.endsWith('|')) rest = rest.slice(0, -1);
+
+  let best = '';
+  let run = '';
+  for (const char of rest) {
+    if (char === '*' || char === '^') {
+      if (run.length > best.length) best = run;
+      run = '';
+    } else {
+      run += char;
+    }
+  }
+  if (run.length > best.length) best = run;
+  return matchCase ? best : best.toLowerCase();
 }
 
 function parseRule(line: string): FilterRule | null {
@@ -124,9 +176,10 @@ function parseRule(line: string): FilterRule | null {
     const option = rawOption.trim();
     const negated = option.startsWith('~');
     const name = (negated ? option.slice(1) : option).toLowerCase();
-    if (RESOURCE_TYPES.has(name)) {
+    const typeName = TYPE_ALIASES[name] ?? name;
+    if (RESOURCE_TYPES.has(typeName)) {
       hasResourceOption = true;
-      (negated ? excludedTypes : types).add(name === 'xhr' ? 'xmlhttprequest' : name);
+      (negated ? excludedTypes : types).add(typeName);
     } else if (name === 'third-party' || name === '3p') {
       thirdParty = !negated;
     } else if (name === 'match-case') {
@@ -145,7 +198,10 @@ function parseRule(line: string): FilterRule | null {
           .split('|')
           .map(domain => domain.toLowerCase()),
       );
-    } else if (COSMETIC_ONLY_OPTIONS.has(name)) {
+    } else if (
+      COSMETIC_ONLY_OPTIONS.has(name.split('=', 1)[0]) ||
+      ACTION_ONLY_OPTIONS.has(name.split('=', 1)[0])
+    ) {
       return null;
     }
   }
@@ -168,6 +224,7 @@ function parseRule(line: string): FilterRule | null {
     excludedDomains,
     thirdParty,
     matchCase,
+    literal: longestLiteral(pattern, matchCase),
   };
 }
 
@@ -208,7 +265,21 @@ export function compileEasyList(text: string): EasyListMatcher {
   const hostRules = new Map<string, FilterRule[]>();
   const genericRules: FilterRule[] = [];
 
-  for (const line of text.split(/\r?\n/)) {
+  const lines = text.split(/\r?\n/);
+  const disabled = new Set<string>();
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const optionIndex = trimmed.lastIndexOf('$');
+    if (optionIndex < 0) continue;
+    const options = trimmed.slice(optionIndex + 1).split(',');
+    if (!options.includes('badfilter')) continue;
+    const rest = options.filter(option => option !== 'badfilter');
+    const base = trimmed.slice(0, optionIndex);
+    disabled.add(rest.length ? `${base}$${rest.join(',')}` : base);
+  }
+
+  for (const line of lines) {
+    if (disabled.has(line.trim())) continue;
     const rule = parseRule(line);
     if (!rule) continue;
     if (rule.host) {
@@ -219,6 +290,44 @@ export function compileEasyList(text: string): EasyListMatcher {
       genericRules.push(rule);
     }
   }
+
+  const gramFrequency = new Map<string, number>();
+  for (const rule of genericRules) {
+    const literal = rule.literal.toLowerCase();
+    const seen = new Set<string>();
+    for (let i = 0; i + 4 <= literal.length; i++) {
+      const gram = literal.slice(i, i + 4);
+      if (seen.has(gram)) continue;
+      seen.add(gram);
+      gramFrequency.set(gram, (gramFrequency.get(gram) ?? 0) + 1);
+    }
+  }
+
+  const genericIndex = new Map<string, FilterRule[]>();
+  const genericAlways: FilterRule[] = [];
+  for (const rule of genericRules) {
+    const literal = rule.literal.toLowerCase();
+    let bestGram = '';
+    let bestFrequency = Infinity;
+    for (let i = 0; i + 4 <= literal.length; i++) {
+      const gram = literal.slice(i, i + 4);
+      const frequency = gramFrequency.get(gram) ?? 0;
+      if (frequency < bestFrequency) {
+        bestFrequency = frequency;
+        bestGram = gram;
+      }
+    }
+    if (!bestGram) {
+      genericAlways.push(rule);
+      continue;
+    }
+    const bucket = genericIndex.get(bestGram) ?? [];
+    bucket.push(rule);
+    genericIndex.set(bestGram, bucket);
+  }
+
+  const memo = new Map<string, boolean>();
+  const MEMO_LIMIT = 1024;
 
   return {
     isBlocked(input, options = {}) {
@@ -234,37 +343,92 @@ export function compileEasyList(text: string): EasyListMatcher {
         if (options.documentUrl) documentHost = new URL(options.documentUrl).hostname.toLowerCase();
       } catch {}
 
-      const candidates = new Set(genericRules);
-      let host = url.hostname.toLowerCase();
-      while (host) {
-        for (const rule of hostRules.get(host) ?? []) candidates.add(rule);
-        const separator = host.indexOf('.');
-        if (separator < 0) break;
-        host = host.slice(separator + 1);
+      const destination = options.destination ?? 'other';
+      const key = `${url.href}\n${documentHost}\n${destination}`;
+      const cached = memo.get(key);
+      if (cached !== undefined) {
+        memo.delete(key);
+        memo.set(key, cached);
+        return cached;
       }
 
+      const href = url.href;
+      const lowerHref = href.toLowerCase();
       let matchedBlock = false;
       let matchedImportantBlock = false;
       let matchedException = false;
-      for (const rule of candidates) {
+
+      const test = (rule: FilterRule): boolean => {
         if (
-          !destinationMatches(rule, options.destination ?? 'other') ||
+          !destinationMatches(rule, destination) ||
           (documentHost && !domainMatches(rule, documentHost)) ||
           (rule.domains.length + rule.excludedDomains.length > 0 && !documentHost) ||
           (rule.thirdParty !== undefined &&
             (!documentHost || !partyMatches(rule, url.hostname, documentHost))) ||
-          !rule.regex.test(url.href)
+          (rule.literal && !(rule.matchCase ? href : lowerHref).includes(rule.literal)) ||
+          !rule.regex.test(href)
         )
-          continue;
+          return false;
 
-        if (rule.exception) matchedException = true;
-        else {
-          matchedBlock = true;
-          if (rule.important) matchedImportantBlock = true;
+        if (rule.exception) {
+          matchedException = true;
+          return false;
+        }
+        matchedBlock = true;
+        if (rule.important) {
+          matchedImportantBlock = true;
+          return true;
+        }
+        return false;
+      };
+
+      let result: boolean | null = null;
+      for (const rule of genericAlways) {
+        if (test(rule)) {
+          result = true;
+          break;
+        }
+      }
+      if (result === null) {
+        const seenGrams = new Set<string>();
+        for (let i = 0; i + 4 <= lowerHref.length; i++) {
+          const gram = lowerHref.slice(i, i + 4);
+          if (seenGrams.has(gram)) continue;
+          seenGrams.add(gram);
+          const bucket = genericIndex.get(gram);
+          if (!bucket) continue;
+          for (const rule of bucket) {
+            if (test(rule)) {
+              result = true;
+              break;
+            }
+          }
+          if (result !== null) break;
+        }
+      }
+      if (result === null) {
+        let host = url.hostname.toLowerCase();
+        while (host) {
+          for (const rule of hostRules.get(host) ?? []) {
+            if (test(rule)) {
+              result = true;
+              break;
+            }
+          }
+          if (result !== null) break;
+          const separator = host.indexOf('.');
+          if (separator < 0) break;
+          host = host.slice(separator + 1);
         }
       }
 
-      return matchedBlock && (!matchedException || matchedImportantBlock);
+      const blocked = result ?? (matchedBlock && (!matchedException || matchedImportantBlock));
+      if (memo.size >= MEMO_LIMIT) {
+        const oldest = memo.keys().next().value;
+        if (oldest !== undefined) memo.delete(oldest);
+      }
+      memo.set(key, blocked);
+      return blocked;
     },
   };
 }

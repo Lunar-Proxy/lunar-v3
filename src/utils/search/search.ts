@@ -1,5 +1,5 @@
 import configAPI from '../config/config';
-import { DEFAULT_ENGINE, resolve } from './url';
+import { DEFAULT_ENGINE, resolve, searchUrl } from './url';
 import {
   tabs,
   getTabFrame,
@@ -54,6 +54,12 @@ let previewSelection: [number, number] | null = null;
 let debounce: ReturnType<typeof setTimeout>;
 let abort: AbortController | null = null;
 let seq = 0;
+
+function cancelSuggest(): void {
+  abort?.abort();
+  abort = null;
+  ++seq;
+}
 
 const displayUrls = new Map<number, string>();
 const cache = new Map<string, { ts: number; data: string[] }>();
@@ -157,7 +163,13 @@ function restorePreview(input: HTMLInputElement): void {
 function step(input: HTMLInputElement, delta: number): void {
   const list = items();
   if (!list.length) return;
-  const next = (Number(input.dataset.idx ?? '-1') + delta + list.length) % list.length;
+  const current = Number(input.dataset.idx ?? '-1');
+  const next =
+    current < 0
+      ? delta > 0
+        ? 0
+        : list.length - 1
+      : (current + delta + list.length) % list.length;
   input.dataset.idx = String(next);
   preview(input, list[next]);
   paint(input);
@@ -199,9 +211,8 @@ function show(rows: Row[], input: HTMLInputElement): void {
     return;
   }
 
+  restorePreview(input);
   input.dataset.idx = '-1';
-  previewQuery = null;
-  previewSelection = null;
 
   const [nav, ...rest] = rows;
   const parts: string[] = [row(nav, 0)];
@@ -328,7 +339,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
       ? /^[a-z][a-z\d+.-]*:\/\//i.test(text)
         ? text
         : `https://${text}`
-      : `${base}${encodeURIComponent(text)}`,
+      : searchUrl(base, text),
     icon: 'arrow-right',
     value: text,
   };
@@ -351,7 +362,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
   for (const phrase of results) {
     search.push({
       text: phrase,
-      url: base + encodeURIComponent(phrase),
+      url: searchUrl(base, phrase),
       icon: 'search',
       value: phrase,
     });
@@ -406,7 +417,7 @@ function resolveProto(input: string): string | null {
   const trimmed = input.trim();
   if (trimmed.startsWith('lunar://')) {
     const key = trimmed.slice(8).replace(/\/+$/, '');
-    if (key in protoMap) return ROUTE_ALIAS[key] ?? `/${key}`;
+    if (Object.hasOwn(protoMap, key)) return ROUTE_ALIAS[key] ?? `/${key}`;
     if (!key) return ROUTE_ALIAS.new;
     return null;
   }
@@ -429,58 +440,63 @@ function resolveProto(input: string): string | null {
 
 async function go(url: string, input: HTMLInputElement): Promise<void> {
   suppress = true;
+  const release = () => {
+    setTimeout(() => {
+      suppress = false;
+    }, 300);
+  };
 
   abort?.abort();
   abort = null;
   ++seq;
 
-  const protoResolved = resolveProto(url);
-  const resolved = protoResolved ?? url;
+  try {
+    const protoResolved = resolveProto(url);
+    const resolved = protoResolved ?? url;
 
-  let display: string;
-  if (protoResolved) {
-    const dk = protoResolved.slice(1);
-    const routeLabel = internalForPath(`/${dk}`);
-    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? protoMap[dk] ?? dk);
-  } else {
-    const routeLabel = internalForPath(url);
-    display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? displayAddress(url));
+    let display: string;
+    if (protoResolved) {
+      const dk = protoResolved.slice(1);
+      const routeLabel = internalForPath(`/${dk}`);
+      display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? protoMap[dk] ?? dk);
+    } else {
+      const routeLabel = internalForPath(url);
+      display = routeLabel === ROUTE_ALIAS.new ? '' : (routeLabel ?? displayAddress(url));
+    }
+    hide(input);
+    input.value = display;
+    input.blur();
+    const wrap = input.parentElement as HTMLElement | null;
+    if (wrap) renderMask(input, wrap);
+
+    const id = tabs.getActiveId();
+    if (id == null) return;
+
+    const frame = getTabFrame(id);
+    if (!frame) return;
+
+    displayUrls.set(id, display);
+
+    if (resolved.startsWith('/')) {
+      spinnerTimeout(id);
+      frame.src = resolved;
+      setTabUrl(id, resolved);
+      icons.delete(id);
+      const proto = internalForPath(resolved);
+      if (proto) emit(id, proto);
+    } else {
+      setTabUrl(id, resolved);
+      emit(id, resolved);
+      await visit(id, frame, resolved);
+    }
+    frame.focus();
+  } finally {
+    release();
   }
-  hide(input);
-  input.value = display;
-  input.blur();
-  const wrap = input.parentElement as HTMLElement | null;
-  if (wrap) renderMask(input, wrap);
-
-  const id = tabs.getActiveId();
-  if (id == null) return;
-
-  const frame = getTabFrame(id);
-  if (!frame) return;
-
-  displayUrls.set(id, display);
-
-  if (resolved.startsWith('/')) {
-    spinnerTimeout(id);
-    frame.src = resolved;
-    setTabUrl(id, resolved);
-    icons.delete(id);
-    const proto = internalForPath(resolved);
-    if (proto) emit(id, proto);
-  } else {
-    setTabUrl(id, resolved);
-    emit(id, resolved);
-    await visit(id, frame, resolved);
-  }
-  frame.focus();
-
-  setTimeout(() => {
-    suppress = false;
-  }, 300);
 }
 
 function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
-  if (!force && document.activeElement === input) return;
+  if (!force && host.activeElement === input) return;
 
   const id = tabs.getActiveId();
 
@@ -563,7 +579,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       if (panel?.contains(e.target as Node)) return;
       if (!wrap.contains(e.target as Node)) {
         hide(input);
-        if (document.activeElement === input) input.blur();
+        if (host.activeElement === input) input.blur();
       }
     },
     true,
@@ -571,6 +587,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 
   window.addEventListener('blur', () => {
     if (clicking) return;
+    cancelSuggest();
     hide(input);
     input.blur();
   });
@@ -581,6 +598,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     if (clicking) return;
     if (blurTimer) clearTimeout(blurTimer);
     clearTimeout(debounce);
+    cancelSuggest();
     blurTimer = setTimeout(() => {
       if (clicking) return;
       if (suppress) return;

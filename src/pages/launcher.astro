@@ -34,7 +34,12 @@ const hasLaunchRequest = Boolean(wanted);
           game || hasLaunchRequest ? (
             <>
               <header class="lesson-header">
-                <img data-lesson-icon src={game?.icon} alt="" class="lesson-icon" />
+                <img
+                  data-lesson-icon
+                  src={game?.icon && /^(?:\/|data:|blob:)/i.test(game.icon) ? game.icon : undefined}
+                  alt=""
+                  class="lesson-icon"
+                />
                 <h1 data-lesson-name class="lesson-title">
                   {game?.name}
                 </h1>

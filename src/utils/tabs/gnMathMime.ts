@@ -105,6 +105,7 @@ export async function createGnMathHtmlMimePlugin(): Promise<any> {
     install(frame: any) {
       super.install(frame);
       this.tap(frame.fetchHandler.hooks.fetch.intercept, async (context: any, props: any) => {
+        if (!/^\/gh\/gn-math\//i.test(context.parsed.url.pathname)) return;
         const target = rawGithubUrlFromJsdelivr(context.parsed.url);
         if (!target) return;
         const request = context.request;
@@ -125,39 +126,50 @@ export async function createGnMathHtmlMimePlugin(): Promise<any> {
           headers: ScramjetHeaders.fromRawHeaders(headers),
         };
       });
-      this.tap(frame.fetchHandler.hooks.fetch.preresponse, async (context: any, props: any) => {
-        const response = props.response;
-        if (!response?.rawHeaders || response.status < 200 || response.status >= 300) return;
+      this.tap(
+        frame.fetchHandler.hooks.fetch.preresponse,
+        async (context: any, props: any) => {
+          const response = props.response;
+          if (!response?.rawHeaders || response.status < 200 || response.status >= 300) return;
 
-        const url = context.parsed.url as URL;
-        if (url.hostname === 'raw.githubusercontent.com' && GN_MATH_HTML.test(url.pathname)) {
-          const headers = response.rawHeaders as RawResponseHeaders;
-          const content = await response.text();
-          const rewritten = rewriteGnMathAssetUrls(content);
-          fixGnMathHtmlMime(url, response.status, headers);
-          headers.splice(
-            0,
-            headers.length,
-            ...headers.filter(
-              ([name]) =>
-                !['content-length', 'content-encoding', 'transfer-encoding'].includes(
-                  name.toLowerCase(),
-                ),
-            ),
-          );
-          props.response = BareResponse.fromNativeResponse(
-            new Response(rewritten, {
-              status: response.status,
-              statusText: response.statusText,
-              headers: new Headers(headers),
-            }),
-          );
-          return;
-        }
+          const url = context.parsed.url as URL;
+          if (url.hostname === 'raw.githubusercontent.com' && GN_MATH_HTML.test(url.pathname)) {
+            const headers = response.rawHeaders as RawResponseHeaders;
+            const retained = headers.filter(([name]) => name.toLowerCase() !== 'cache-control');
+            headers.splice(0, headers.length, ...retained, ['cache-control', 'no-store']);
+            let content: string;
+            try {
+              content = await response.text();
+            } catch {
+              return;
+            }
+            const rewritten = rewriteGnMathAssetUrls(content);
+            fixGnMathHtmlMime(url, response.status, headers);
+            headers.splice(
+              0,
+              headers.length,
+              ...headers.filter(
+                ([name]) =>
+                  !['content-length', 'content-encoding', 'transfer-encoding'].includes(
+                    name.toLowerCase(),
+                  ),
+              ),
+            );
+            props.response = BareResponse.fromNativeResponse(
+              new Response(rewritten, {
+                status: response.status,
+                statusText: response.statusText,
+                headers: new Headers(headers),
+              }),
+            );
+            return;
+          }
 
-        const contentType = gnMathAssetMime(url);
-        if (contentType) setContentType(response.rawHeaders as RawResponseHeaders, contentType);
-      });
+          const contentType = gnMathAssetMime(url);
+          if (contentType) setContentType(response.rawHeaders as RawResponseHeaders, contentType);
+        },
+        { before: ['scramjet-http-cache'] },
+      );
     }
   }
 

@@ -111,20 +111,29 @@ function recordTabHistory(id: number, url: string) {
   const normalizedUrl = normalizeHistoryUrl(url);
 
   if (pending) {
-    const reconciled = reconcileHistoryMove(history, pending.targetIndex, pending.direction, url);
-    tabHistory.set(id, reconciled.entries);
-    tabHistoryIndex.set(id, reconciled.index);
-    pending.targetIndex = reconciled.index;
-    pending.targetUrl = url;
-    pending.observed = true;
+    const expected = [pending.targetUrl, history[pending.targetIndex], history[pending.targetIndex + pending.direction]];
+    const matchesTarget = expected.some(
+      entry => entry !== undefined && normalizeHistoryUrl(entry) === normalizedUrl,
+    );
+    if (matchesTarget) {
+      const reconciled = reconcileHistoryMove(history, pending.targetIndex, pending.direction, url);
+      tabHistory.set(id, reconciled.entries);
+      tabHistoryIndex.set(id, reconciled.index);
+      pending.targetIndex = reconciled.index;
+      pending.targetUrl = url;
+      pending.observed = true;
+      spinner(id, false);
+      if (pending.timeout) window.clearTimeout(pending.timeout);
+      pending.timeout = window.setTimeout(() => {
+        if (pendingHistoryMove.get(id) === pending) {
+          pendingHistoryMove.delete(id);
+          if (id === currentId()) syncNavButtons();
+        }
+      }, 900);
+      return;
+    }
     if (pending.timeout) window.clearTimeout(pending.timeout);
-    pending.timeout = window.setTimeout(() => {
-      if (pendingHistoryMove.get(id) === pending) {
-        pendingHistoryMove.delete(id);
-        if (id === currentId()) syncNavButtons();
-      }
-    }, 900);
-    return;
+    pendingHistoryMove.delete(id);
   }
 
   if (visitHasDispatched(id) && index >= 0) {
@@ -177,6 +186,7 @@ function moveHistory(direction: -1 | 1) {
 
     if (targetUrl.startsWith('/')) {
       iframe.src = targetUrl;
+      urls.set(id, targetUrl);
       emit(id, targetUrl);
       return;
     }
@@ -243,11 +253,12 @@ function urlsMatch(a: string, b: string): boolean {
       ua.pathname.replace(/\/$/, '') !== ub.pathname.replace(/\/$/, '')
     )
       return false;
-    const pa = new URLSearchParams(ua.search),
-      pb = new URLSearchParams(ub.search);
-    if (pa.size !== pb.size) return false;
-    for (const [k, v] of pa) if (pb.get(k) !== v) return false;
-    return true;
+    const sortedQuery = (search: string) =>
+      [...new URLSearchParams(search)]
+        .map(([key, value]) => `${key}=${value}`)
+        .sort()
+        .join('&');
+    return sortedQuery(ua.search) === sortedQuery(ub.search);
   } catch {
     return a.replace(/\/$/, '') === b.replace(/\/$/, '');
   }
@@ -349,8 +360,22 @@ const HIDDEN_FAVORITES = new Set(['lunar://g4m']);
 let bookmarkCache: Favorite[] | null = null;
 async function readFavorites(): Promise<Favorite[]> {
   if (bookmarkCache) return bookmarkCache;
-  const value = await configAPI.bookmarks.getItem<Favorite[]>('list');
-  bookmarkCache = Array.isArray(value) ? value : [];
+  const value = await configAPI.bookmarks.getItem<unknown>('list');
+  bookmarkCache = Array.isArray(value)
+    ? value.flatMap(item => {
+        if (!item || typeof item !== 'object') return [];
+        const entry = item as Partial<Favorite>;
+        const url = typeof entry.url === 'string' ? entry.url : '';
+        if (!url) return [];
+        return [
+          {
+            title: typeof entry.title === 'string' && entry.title ? entry.title : url,
+            url,
+            icon: typeof entry.icon === 'string' ? entry.icon : '',
+          },
+        ];
+      })
+    : [];
   return bookmarkCache;
 }
 
@@ -379,18 +404,16 @@ function makeFavChip(bm: Favorite) {
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.title = bm.title;
-  chip.className =
-    'group text-text-muted hover:bg-bg-hover hover:text-text-default focus-visible:outline-iris flex h-6 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium leading-none transition-colors duration-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1';
+  chip.className = 'favorite-chip group';
 
   const label = document.createElement('span');
-  label.className = 'max-w-[128px] truncate select-none';
+  label.className = 'favorite-label';
   label.textContent = bm.title;
 
   const del = document.createElement('span');
   del.setAttribute('role', 'button');
   del.dataset.removeFavorite = '';
-  del.className =
-    'text-text-subtle hover:bg-bg-active hover:text-text-default flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full opacity-0 transition-[opacity,background-color,color] duration-100 group-hover:opacity-100 group-focus-visible:opacity-100';
+  del.className = 'favorite-remove';
   del.innerHTML =
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 

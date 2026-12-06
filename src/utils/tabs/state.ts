@@ -13,6 +13,7 @@ import {
 import { getLinkTargetBehavior } from '../ui/settingsPrefs';
 import { createProxyPrivacyPlugin } from './proxyPrivacy';
 import { createProxyUserAgentPlugin } from '../proxy/userAgent';
+import { loadScramjetUtils } from '../proxy/scramjetUtils';
 
 let _UrlWatcherPlugin: any = null;
 let _urlWatcherPromise: Promise<any> | null = null;
@@ -22,7 +23,7 @@ function getUrlWatcherPlugin(): Promise<any> {
   if (!_urlWatcherPromise) {
     _urlWatcherPromise = (async () => {
       await wrapper.init();
-      const mod = await import('@mercuryworkshop/scramjet-utils');
+      const mod = await loadScramjetUtils();
       _UrlWatcherPlugin = mod.UrlWatcherPlugin;
       return _UrlWatcherPlugin;
     })().catch(error => {
@@ -40,7 +41,7 @@ export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
 
 export async function framePlugins(id: number): Promise<any[]> {
   await wrapper.init();
-  const { CatchEscapedLinksPlugin } = await import('@mercuryworkshop/scramjet-utils');
+  const { CatchEscapedLinksPlugin, HttpCachePlugin } = await loadScramjetUtils();
   const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
   class PageLinkHandler extends ManagedPlugin {
     private opener: (url: string) => WindowProxy | null;
@@ -53,45 +54,116 @@ export async function framePlugins(id: number): Promise<any[]> {
     install(frame: any) {
       super.install(frame);
       this.tap(frame.hooks.init.post, (page: any) => {
-        const root = page.window?.document?.documentElement;
-        if (!root) return;
+        const top = page.window as Window;
+        if (!top?.document) return;
+        const boundWindows = new WeakSet<Window>();
+        const observedDocuments = new WeakSet<Document>();
+        const boundFrames = new WeakSet<HTMLIFrameElement>();
 
-        const pageWindow = page.window as Window;
-        const nativeOpen = pageWindow.open.bind(pageWindow);
-        const guardedOpen = createLunarWindowOpenHandler(
-          pageWindow.location.href,
-          url =>
-            getLinkTargetBehavior() === 'same-tab'
-              ? ((pageWindow.location.href = url), pageWindow)
-              : this.opener(url),
-          nativeOpen as any,
-        );
-        try {
-          Object.defineProperty(pageWindow, 'open', {
-            configurable: true,
-            writable: true,
-            value: guardedOpen,
-          });
-        } catch {
-          try {
-            (pageWindow as any).open = guardedOpen;
-          } catch {}
-        }
-
-        const handle = (e: MouseEvent, button: 0 | 1) => {
-          const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-          if (!a || e.button !== button || a.hasAttribute('download')) return;
+        const handle = (win: Window, e: MouseEvent, button: 0 | 1) => {
+          if (e.button !== button) return;
+          const a =
+            e.composedPath().find((node): node is HTMLAnchorElement => {
+              const el = node as Element;
+              return el?.localName === 'a' && el.hasAttribute?.('href');
+            }) ?? null;
+          if (!a || a.hasAttribute('download')) return;
           openLinkInLunarTab(e, a.href, this.opener, {
             button,
             target: a.target,
             newTabBehavior: getLinkTargetBehavior(),
             navigateCurrent: url => {
-              pageWindow.location.href = url;
+              win.location.href = url;
             },
           });
         };
-        root.addEventListener('click', (e: MouseEvent) => handle(e, 0));
-        root.addEventListener('auxclick', (e: MouseEvent) => handle(e, 1));
+
+        const bindFrame = (iframe: HTMLIFrameElement) => {
+          if (boundFrames.has(iframe)) return;
+          boundFrames.add(iframe);
+          const bindContent = () => {
+            try {
+              if (iframe.contentWindow) bind(iframe.contentWindow);
+            } catch {}
+          };
+          bindContent();
+          iframe.addEventListener('load', bindContent);
+        };
+
+        const scan = (doc: Document) => {
+          try {
+            doc.querySelectorAll('iframe').forEach(iframe => bindFrame(iframe));
+          } catch {}
+        };
+
+        const bind = (win: Window) => {
+          let doc: Document;
+          try {
+            doc = win.document;
+          } catch {
+            return;
+          }
+          if (!doc) return;
+
+          if (!boundWindows.has(win)) {
+            boundWindows.add(win);
+            const nativeOpen = win.open.bind(win);
+            const guardedOpen = createLunarWindowOpenHandler(
+              win.location.href,
+              url =>
+                getLinkTargetBehavior() === 'same-tab'
+                  ? ((win.location.href = url), win)
+                  : this.opener(url),
+              nativeOpen as any,
+            );
+            try {
+              Object.defineProperty(win, 'open', {
+                configurable: true,
+                writable: true,
+                value: guardedOpen,
+              });
+            } catch {
+              try {
+                (win as any).open = guardedOpen;
+              } catch {}
+            }
+            win.addEventListener('click', (e: Event) => handle(win, e as MouseEvent, 0), true);
+            win.addEventListener('auxclick', (e: Event) => handle(win, e as MouseEvent, 1), true);
+            win.addEventListener(
+              'submit',
+              (e: Event) => {
+                const form = e.target as HTMLFormElement | null;
+                if (!form || typeof form.target !== 'string') return;
+                const submitter = (e as SubmitEvent).submitter as HTMLElement | null;
+                const target = (submitter?.getAttribute('formtarget') || form.target || '')
+                  .trim()
+                  .toLowerCase();
+                if (!target || target === '_self') return;
+                form.target = '_self';
+                submitter?.setAttribute('formtarget', '_self');
+              },
+              true,
+            );
+          }
+
+          if (observedDocuments.has(doc)) return;
+          observedDocuments.add(doc);
+          scan(doc);
+          new MutationObserver(records => {
+            for (const record of records) {
+              for (const node of record.addedNodes) {
+                const el = node as Element;
+                if (typeof el?.querySelectorAll !== 'function') continue;
+                if (el.localName === 'iframe') bindFrame(el as HTMLIFrameElement);
+                try {
+                  el.querySelectorAll('iframe').forEach(iframe => bindFrame(iframe));
+                } catch {}
+              }
+            }
+          }).observe(doc, { childList: true, subtree: true });
+        };
+
+        bind(top);
       });
     }
   }
@@ -101,6 +173,7 @@ export async function framePlugins(id: number): Promise<any[]> {
   if (watcher) plugins.push(watcher);
 
   plugins.push(
+    new HttpCachePlugin(),
     await createGnMathHtmlMimePlugin(),
     new PageLinkHandler(url => newTabHandler?.(url) ?? null),
     new CatchEscapedLinksPlugin(url => {
@@ -216,6 +289,7 @@ function isBogusNavigation(url: unknown): boolean {
 
 export function createWatcher(id: number): any {
   let plugin: any = null;
+  const pending: Record<string | symbol, unknown> = {};
 
   getUrlWatcherPlugin()
     .then(Base => {
@@ -257,15 +331,34 @@ export function createWatcher(id: number): any {
           emit(id, display);
         }
       });
+      for (const key of Reflect.ownKeys(pending)) {
+        if (key === 'install') continue;
+        try {
+          (plugin as any)[key] = pending[key as keyof typeof pending];
+        } catch {}
+      }
     })
-    .catch(() => {});
+    .catch(error => {
+      console.warn('[tabs] URL watcher plugin failed to load', error);
+    });
 
   return new Proxy(
     {},
     {
       get(_t, prop) {
-        if (plugin) return (plugin as any)[prop];
-        return undefined;
+        if (plugin) {
+          const value = (plugin as any)[prop];
+          return typeof value === 'function' ? value.bind(plugin) : value;
+        }
+        return pending[prop];
+      },
+      set(_t, prop, value) {
+        if (plugin) return Reflect.set(plugin, prop, value);
+        pending[prop] = value;
+        return true;
+      },
+      has(_t, prop) {
+        return plugin ? prop in plugin : prop in pending;
       },
     },
   );
@@ -333,7 +426,16 @@ export function tryDecodeURI(url: string): string | null {
   }
 }
 
+export function isScramjetErrorFrame(frame?: HTMLIFrameElement | null): boolean {
+  try {
+    return frame?.contentDocument?.documentElement?.dataset.lunarScramjetError === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function frameTitle(id: number, frame: HTMLIFrameElement): string {
+  if (isScramjetErrorFrame(frame)) return 'Site error';
   let text = '';
   try {
     text = frame.contentDocument?.title || frame.contentWindow?.document.title || '';

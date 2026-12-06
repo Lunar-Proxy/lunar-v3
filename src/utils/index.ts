@@ -1,14 +1,16 @@
 import { tabs } from './tabs/index';
 import { spinnerTimeout } from './tabs/favicon';
-import { emit, frames, icons, setTabUrl } from './tabs/state';
+import { currentId, emit, frames, icons, setTabUrl } from './tabs/state';
 import configAPI from './config/config';
 import { host } from './ui/shadow';
 import { toggleChiiDevtools } from './chii';
 import { wrapper } from './proxy/backend';
 import { initEnginePicker } from './search/enginePicker';
+import { storageReady } from './storage';
 
 void wrapper.prepareServiceWorker().catch(() => null);
 await configAPI.init();
+await storageReady();
 tabs.init();
 initEnginePicker();
 
@@ -21,6 +23,11 @@ window.addEventListener('message', event => {
   const [id, frame] = target;
   if (type === '_d1') {
     toggleChiiDevtools(frame);
+    return;
+  }
+  const backButton = host.querySelector<HTMLElement>('[data-nav="back"]');
+  if (id === currentId() && backButton && !backButton.hasAttribute('disabled')) {
+    backButton.click();
     return;
   }
   spinnerTimeout(id);

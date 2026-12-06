@@ -16,13 +16,19 @@ const UA =
 const SOURCE_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap';
 
 async function fetchSourceFont(): Promise<Buffer> {
-  const cssResponse = await fetch(SOURCE_CSS, { headers: { 'User-Agent': UA } });
+  const cssResponse = await fetch(SOURCE_CSS, {
+    headers: { 'User-Agent': UA },
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!cssResponse.ok) throw new Error(`Font stylesheet returned HTTP ${cssResponse.status}`);
   const css = await cssResponse.text();
   const match = css.match(/\/\* latin \*\/\s*@font-face \{[^}]*?url\((https:[^)]+)\)/s);
   if (!match) throw new Error('[fontsub] no latin block for Inter 400');
 
-  const fontResponse = await fetch(match[1], { headers: { 'User-Agent': UA } });
+  const fontResponse = await fetch(match[1], {
+    headers: { 'User-Agent': UA },
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!fontResponse.ok) throw new Error(`Font file returned HTTP ${fontResponse.status}`);
   return Buffer.from(await fontResponse.arrayBuffer());
 }
@@ -44,17 +50,21 @@ function pinTimestamps(ttf: Buffer): Buffer {
   const out = Buffer.from(ttf);
   const numTables = out.readUInt16BE(4);
   let headOff = -1;
+  let headEntry = -1;
   for (let i = 0; i < numTables; i++) {
     const off = 12 + i * 16;
     if (out.subarray(off, off + 4).toString('ascii') === 'head') {
       headOff = out.readUInt32BE(off + 8);
+      headEntry = off;
       break;
     }
   }
-  if (headOff < 0) throw new Error('[fontsub] no head table');
+  if (headOff < 0 || headEntry < 0) throw new Error('[fontsub] no head table');
+  const headLength = out.readUInt32BE(headEntry + 12);
   out.writeBigUInt64BE(1n, headOff + 20);
   out.writeBigUInt64BE(1n, headOff + 28);
   out.writeUInt32BE(0, headOff + 8);
+  out.writeUInt32BE(tableChecksum(out.subarray(headOff, headOff + headLength)), headEntry + 4);
   out.writeUInt32BE((0xb1b0afba - tableChecksum(out)) >>> 0, headOff + 8);
   return out;
 }

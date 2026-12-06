@@ -1,18 +1,20 @@
 export const codec = {
   encode: (url: string): string => {
+    if (!url) return url;
     let result = '';
     for (let i = 0; i < url.length; i++) {
-      const hex = url.charCodeAt(i).toString(16);
-      result += hex.length === 1 ? `0${hex}` : hex;
+      result += i % 2 ? String.fromCharCode(url.charCodeAt(i) ^ 2) : url[i];
     }
-    return result;
+    return encodeURIComponent(result);
   },
   decode: (url: string): string => {
+    if (!url) return url;
+    const [input, ...search] = url.split('?');
     let result = '';
-    const bytes = url.match(/.{1,2}/g) || [];
-    for (const byte of bytes) {
-      result += String.fromCharCode(parseInt(byte, 16));
+    const decoded = decodeURIComponent(input);
+    for (let i = 0; i < decoded.length; i++) {
+      result += i % 2 ? String.fromCharCode(decoded.charCodeAt(i) ^ 2) : decoded[i];
     }
-    return result;
+    return result + (search.length ? '?' + search.join('?') : '');
   },
 };

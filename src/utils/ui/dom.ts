@@ -30,12 +30,16 @@ import {
   ListPlus,
   ListX,
   Loader2,
+  LogIn,
+  LogOut,
+  MailCheck,
   Maximize,
   Maximize2,
   Menu,
   MicVocal,
   Minus,
   Moon,
+  MoonStar,
   MoreHorizontal,
   Network,
   Music,
@@ -49,6 +53,7 @@ import {
   RotateCw,
   Save,
   Search,
+  Send,
   Shield,
   Settings2,
   Shuffle,
@@ -100,12 +105,16 @@ const lucide: Record<string, any> = {
   ListPlus,
   ListX,
   Loader2,
+  LogIn,
+  LogOut,
+  MailCheck,
   Maximize,
   Maximize2,
   Menu,
   MicVocal,
   Minus,
   Moon,
+  MoonStar,
   MoreHorizontal,
   Network,
   Music,
@@ -119,6 +128,7 @@ const lucide: Record<string, any> = {
   RotateCw,
   Save,
   Search,
+  Send,
   Cog,
   Shield,
   Settings2,
@@ -198,12 +208,21 @@ export function replaceIcons(scope: ParentNode = app) {
 }
 
 async function boot() {
+  const home = new Set([
+    '/',
+    '/index.svg',
+    '/index.svgz',
+    '/index.xml',
+    '/index.xhtml',
+    '/index.xht',
+  ]);
+  const isHome = home.has(window.location.pathname);
   let template = document.querySelector<HTMLTemplateElement>('#browser-shell-template');
   let generatedShellStyles: string[] = [];
   let generatedInlineStyles: string[] = [];
 
   if (!template) {
-    if (window.location.pathname === '/') {
+    if (isHome) {
       await new Promise(resolve => setTimeout(resolve, 900));
       try {
         const moduleUrl = new URL('/shell.js', window.location.href);
@@ -223,7 +242,7 @@ async function boot() {
       await import('../index');
       return;
     }
-  } else if (window.location.pathname === '/') {
+  } else if (isHome) {
     const initialPageDelay = Number(template.dataset.initialPageDelay);
     if (initialPageDelay > 0) {
       await new Promise(resolve => setTimeout(resolve, Math.min(900, initialPageDelay)));
@@ -234,11 +253,14 @@ async function boot() {
   template.remove();
 
   const shell = document.body.attachShadow({ mode: 'closed' });
+  // Keep light DOM (Night's auth widget, toasts, dialogs) rendering under the
+  // shell; the shell's fixed app container paints over it.
+  shell.append(document.createElement('slot'));
   app = document.createElement('div');
   const container = app as HTMLDivElement;
   container.id = 'lunar-app';
   container.style.cssText =
-    'position:fixed;inset:0;z-index:10;overflow:auto;display:block;background:var(--color-bg-default);';
+    'position:fixed;inset:0;z-index:2147482999;overflow:auto;display:block;background:var(--color-bg-default);';
   shell.append(app);
   setShadowHost(shell);
   const seen = new Set<string>();

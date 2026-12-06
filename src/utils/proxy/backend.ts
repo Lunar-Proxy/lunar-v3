@@ -44,7 +44,10 @@ class ScramjetWrapper {
       const target = endpoint.href;
       installSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
       this.frameInstalled = true;
-    } catch {}
+    } catch (error) {
+      console.warn('[proxy] binary framing is disabled: invalid frame configuration', error);
+      this.frameInstalled = true;
+    }
   }
 
   private async loadRuntimeScript(src: string): Promise<void> {
@@ -89,6 +92,7 @@ class ScramjetWrapper {
     if (this.transportPromise && this.transportPromiseWisp === `${kind}:${wisp}`)
       return this.transportPromise;
 
+    const previous = this.transport as { close?: () => unknown } | null;
     let promise!: Promise<any>;
     promise = (async () => {
       const transport =
@@ -102,6 +106,15 @@ class ScramjetWrapper {
         this.transportKind = kind;
         this.transportPromise = null;
         this.transportPromiseWisp = null;
+        if (previous && previous !== transport) {
+          try {
+            await previous.close?.();
+          } catch {}
+        }
+      } else {
+        try {
+          await (transport as { close?: () => unknown }).close?.();
+        } catch {}
       }
       return transport;
     })();
@@ -204,12 +217,12 @@ class ScramjetWrapper {
             captureErrors: false,
             cleanErrors: true,
             scramitize: false,
-            sourcemaps: false,
-            destructureRewrites: false,
-            allowInvalidJs: false,
+            sourcemaps: true,
+            destructureRewrites: true,
+            allowInvalidJs: true,
             debugTrampolines: false,
             allowFailedIntercepts: true,
-            encapsulateWorkers: false,
+            encapsulateWorkers: true,
             debugSourceURL: false,
           },
           siteFlags: {},

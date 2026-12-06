@@ -2,7 +2,7 @@
 import '@/main.css';
 import Icons from '../components/lucide.astro';
 import PageHead from '../components/PageHead.astro';
-import { gameSlug } from '../utils/games/gameCatalog';
+import { gameSlug, GAME_PAGE_SIZE } from '../utils/games/gameCatalog';
 import { imageKey } from '../utils/games/imageCache';
 import { getGames } from '../../server/games';
 
@@ -61,7 +61,7 @@ const zw = (s: string) => Array.from(s).join('\u200B');
 
       <div id="items" class="lib-grid">
         {
-          sorted.slice(0, 100).map((game, index) => {
+          sorted.slice(0, GAME_PAGE_SIZE).map((game, index) => {
             const slug = gameSlug(game.name);
             return (
               <div

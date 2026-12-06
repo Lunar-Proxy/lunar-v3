@@ -9,6 +9,7 @@ import {
   type SearchEngine,
 } from './searchEngines';
 import { host } from '../ui/shadow';
+import { forEachFrame } from '../ui/frames';
 
 function favicon(engine: SearchEngine): HTMLImageElement {
   const image = document.createElement('img');
@@ -79,7 +80,11 @@ export function initEnginePicker(): void {
       : 'Search or enter a URL';
     button.title = onNewTabPage ? `Search with ${engine.name}` : 'Search';
     for (const frame of frames.values()) {
-      frame.contentWindow?.postMessage({ type: '_e1', engineUrl: engine.url }, '*');
+      try {
+        const url = new URL(frame.src, location.href);
+        if (url.origin !== location.origin || url.pathname !== '/new') continue;
+        frame.contentWindow?.postMessage({ type: '_e1', engineUrl: engine.url }, location.origin);
+      } catch {}
     }
     menu.querySelectorAll<HTMLButtonElement>('[data-engine-url]').forEach(option => {
       option.setAttribute('aria-checked', String(option.dataset.engineUrl === engine.url));
@@ -133,6 +138,11 @@ export function initEnginePicker(): void {
   menu.replaceChildren();
   for (const engine of [...SEARCH_ENGINES, ...customSearchEngines()]) addEngineOption(engine);
 
+  const activeElement = (): Element | null => {
+    const root = menu.getRootNode();
+    return root instanceof ShadowRoot ? root.activeElement : document.activeElement;
+  };
+
   button.addEventListener('click', event => {
     event.stopPropagation();
     if (!onNewTabPage) {
@@ -159,7 +169,7 @@ export function initEnginePicker(): void {
       menu.classList.add('hidden');
       button.setAttribute('aria-expanded', 'false');
       button.focus();
-    } else if (event.key === 'ArrowDown' && document.activeElement === button) {
+    } else if (event.key === 'ArrowDown' && activeElement() === button) {
       event.preventDefault();
       menu.classList.remove('hidden');
       button.setAttribute('aria-expanded', 'true');
@@ -167,13 +177,13 @@ export function initEnginePicker(): void {
     } else if (
       (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
       !menu.classList.contains('hidden') &&
-      menu.contains(document.activeElement)
+      menu.contains(activeElement())
     ) {
       event.preventDefault();
       const options = Array.from(
         menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'),
       );
-      const current = options.indexOf(document.activeElement as HTMLButtonElement);
+      const current = options.indexOf(activeElement() as HTMLButtonElement);
       const step = event.key === 'ArrowDown' ? 1 : -1;
       options[(current + step + options.length) % options.length]?.focus();
     }
@@ -184,7 +194,10 @@ export function initEnginePicker(): void {
     menu.classList.add('hidden');
     button.setAttribute('aria-expanded', 'false');
   };
+  const boundFrames = new WeakSet<HTMLIFrameElement>();
   const bindFrame = (frame: HTMLIFrameElement) => {
+    if (boundFrames.has(frame)) return;
+    boundFrames.add(frame);
     const bindWindow = () => {
       try {
         frame.contentWindow?.addEventListener('pointerdown', closeFromFrame);
@@ -194,16 +207,7 @@ export function initEnginePicker(): void {
     frame.addEventListener('load', bindWindow);
     bindWindow();
   };
-  root.querySelectorAll<HTMLIFrameElement>('iframe').forEach(bindFrame);
-  new MutationObserver(records => {
-    for (const record of records) {
-      record.addedNodes.forEach(node => {
-        if (!(node instanceof Element)) return;
-        if (node.matches('iframe')) bindFrame(node as HTMLIFrameElement);
-        node.querySelectorAll<HTMLIFrameElement>('iframe').forEach(bindFrame);
-      });
-    }
-  }).observe(root, { childList: true, subtree: true });
+  forEachFrame(root, bindFrame);
 
   void configAPI.get('engine').then(value => {
     const engineUrl = typeof value === 'string' ? value : SEARCH_ENGINES[0].url;
