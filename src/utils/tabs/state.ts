@@ -68,7 +68,7 @@ export async function framePlugins(id: number): Promise<any[]> {
               return el?.localName === 'a' && el.hasAttribute?.('href');
             }) ?? null;
           if (!a || a.hasAttribute('download')) return;
-          openLinkInLunarTab(e, a.href, this.opener, {
+          openLinkInLunarTab(e, resolveProxiedUrl(a.href), this.opener, {
             button,
             target: a.target,
             newTabBehavior: getLinkTargetBehavior(),
@@ -303,21 +303,29 @@ export function createWatcher(id: number): any {
           this.tap(ctx.hooks.init.post, (page: any) => {
             const proto = page.window.History?.prototype;
             if (!proto) return;
+            const clientUrl: string = page?.client?.url?.href ?? '';
+            let proxied = false;
+            try {
+              proxied =
+                /^https?:/i.test(clientUrl) &&
+                new URL(clientUrl).origin !== page.window.location.origin;
+            } catch {}
+            if (!proxied) return;
             for (const method of ['pushState', 'replaceState'] as const) {
               const native = proto[method];
-              proto[method] = function (
-                this: History,
-                state: unknown,
-                title: string,
-                url?: string | URL | null,
-              ) {
-                return native.call(
-                  this,
-                  state,
-                  title,
-                  url === undefined ? page.client.url.href : url,
-                );
-              };
+              if (typeof native !== 'function') continue;
+              try {
+                proto[method] = new Proxy(native, {
+                  apply(target, thisArg, args) {
+                    const [state, title, url] = args;
+                    return Reflect.apply(target, thisArg, [
+                      state,
+                      title,
+                      url === undefined ? page.client.url.href : url,
+                    ]);
+                  },
+                });
+              } catch {}
             }
           });
         }
@@ -404,6 +412,30 @@ export function decodeUrl(raw: string): string | null {
   }
 }
 
+/**
+ * The real URL behind an already-rewritten proxy URL, or the URL unchanged.
+ *
+ * Links inside a proxied page carry the rewritten URL. Feeding that back into
+ * another rewrite (a new tab, a reload, location.href) nests the proxy prefix,
+ * and the nested request decodes to a proxy URL on our own origin, which
+ * scramjet aborts as "attempted to fetch from same origin".
+ */
+export function resolveProxiedUrl(url: string): string {
+  let resolved = url;
+  for (let depth = 0; depth < 4; depth++) {
+    const decoded = decodeUrl(resolved);
+    if (!decoded || decoded === resolved) break;
+    resolved = decoded;
+  }
+  if (resolved === url) return url;
+  try {
+    const { hash } = new URL(url);
+    return hash && !resolved.includes('#') ? resolved + hash : resolved;
+  } catch {
+    return resolved;
+  }
+}
+
 export function tryDecodeURI(url: string): string | null {
   try {
     let decoded: string;
@@ -460,5 +492,5 @@ export function frameTitle(id: number, frame: HTMLIFrameElement): string {
     }
   }
 
-  return text || 'New Tab';
+  return text || 'New';
 }

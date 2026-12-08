@@ -351,7 +351,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
   if (text.startsWith('lunar://')) {
     for (const [key, protoUrl] of Object.entries(protoMap)) {
       if (protoUrl.startsWith(text)) {
-        const labels: Record<string, string> = { new: 'New Tab', g4m: 'Games' };
+        const labels: Record<string, string> = { new: 'New', g4m: 'Games' };
         const label = labels[key] || key;
         internal.push({ text: label, url: protoUrl, icon: 'file-code', value: protoUrl });
       }

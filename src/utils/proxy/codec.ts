@@ -18,3 +18,5 @@ export const codec = {
     return result + (search.length ? '?' + search.join('?') : '');
   },
 };
+
+Object.defineProperty(codec, 'codecId', { value: 'lunar-codec-v1' });

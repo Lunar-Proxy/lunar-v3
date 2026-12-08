@@ -5,11 +5,13 @@ import {
   currentId,
   tryDecodeURI,
   decodeUrl,
+  resolveProxiedUrl,
   urls,
   framePlugins,
   ensureWatcher,
   scramFrames,
   frames,
+  emit,
   onTabRemoved,
 } from './state';
 
@@ -166,6 +168,7 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 }
 
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
+  url = resolveProxiedUrl(url);
   const pending = inflight.get(id);
   if (pending?.url === url) return;
   const token = (visitTokens.get(id) ?? 0) + 1;
@@ -183,6 +186,22 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     }
     return;
   }
+
+  try {
+    const internal = new URL(url, window.location.href);
+    if (
+      internal.origin === window.location.origin &&
+      !internal.pathname.startsWith(wrapper.getConfig().prefix)
+    ) {
+      urls.set(id, url);
+      emit(id, url);
+      if (frameEl.getAttribute('src') !== url) frameEl.src = url;
+      finishVisit(id, token);
+      spinner(id, false);
+      return;
+    }
+  } catch {}
+
   const early = decodeUrl(url) ?? tryDecodeURI(url) ?? url;
   if (early.startsWith('http')) void fetchIcon(id, early);
 

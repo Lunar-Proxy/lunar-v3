@@ -12,7 +12,7 @@ export type UrlCallback = (id: TabId, url: string) => void;
 export type InternalRoute = '/new' | '/games';
 
 export const INTERNAL_LABELS: Record<InternalRoute, string> = {
-  '/new': 'New Tab',
+  '/new': 'New',
   '/games': 'Games',
 };
 

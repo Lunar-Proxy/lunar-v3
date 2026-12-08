@@ -16,7 +16,8 @@ const NIGHT_THEME: Array<[string, string]> = [
   ['--night-border', '--color-border'],
 ];
 
-export function syncNightTheme(app: HTMLElement): void {
+export function syncNightTheme(app: HTMLElement | null): void {
+  if (!app) return;
   const computed = getComputedStyle(app);
   const font = computed.fontFamily || 'inherit';
   for (const target of [app, document.documentElement]) {

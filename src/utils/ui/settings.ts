@@ -248,7 +248,7 @@ const root = host;
 const overlay = root.querySelector<HTMLElement>('#settings-overlay')!;
 const dialog = root.querySelector<HTMLElement>('#settings-dialog')!;
 const title = root.querySelector<HTMLElement>('#settings-title')!;
-const app = root.querySelector<HTMLElement>('#lunar-app')!;
+const app = root.querySelector<HTMLElement>('#lunar-app');
 enhanceSettingsDropdowns(root);
 
 const sections = new Map(
@@ -326,6 +326,7 @@ let returnFocus: HTMLElement | null = null;
 let themeTransitionTimer = 0;
 
 function applyTheme(name: ThemeName): void {
+  if (!app) return;
   const shouldAnimate = !!app.dataset.theme && app.dataset.theme !== name;
   if (shouldAnimate) {
     window.clearTimeout(themeTransitionTimer);
@@ -393,7 +394,7 @@ window.addEventListener('message', event => {
   )
     return;
   const frame = [...frames.values()].find(candidate => candidate.contentWindow === event.source);
-  if (!frame) return;
+  if (!frame || !app) return;
   const computed = getComputedStyle(app);
   const variables = Object.fromEntries(
     Object.keys(themes['rose-pine']).map(property => [

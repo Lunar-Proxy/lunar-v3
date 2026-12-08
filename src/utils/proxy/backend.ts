@@ -215,7 +215,7 @@ class ScramjetWrapper {
             strictRewrites: true,
             rewriterLogs: false,
             captureErrors: false,
-            cleanErrors: true,
+            cleanErrors: false,
             scramitize: false,
             sourcemaps: true,
             destructureRewrites: true,
@@ -231,6 +231,11 @@ class ScramjetWrapper {
       });
 
       await controller.wait();
+      
+      try {
+        delete (window.history as unknown as Record<string, unknown>).pushState;
+        delete (window.history as unknown as Record<string, unknown>).replaceState;
+      } catch {}
       this.instance = controller;
       return controller;
     })();

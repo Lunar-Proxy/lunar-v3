@@ -9,6 +9,7 @@ import {
   tabButtons,
   titles,
   decodeUrl,
+  resolveProxiedUrl,
   urls,
   watchers,
   setNewTabHandler,
@@ -91,9 +92,9 @@ onRefresh((id, url) => {
   }
   if (frame) {
     const title = frameTitle(id, frame);
-    if (title && title !== 'New Tab') setLabel(id, title);
-    else if (url && url !== 'New Tab') setLabel(id, url);
-  } else if (url && url !== 'New Tab') {
+    if (title && title !== 'New') setLabel(id, title);
+    else if (url && url !== 'New') setLabel(id, url);
+  } else if (url && url !== 'New') {
     setLabel(id, url);
   }
   if (url?.startsWith('http')) void fetchIcon(id, url);
@@ -202,7 +203,7 @@ export function makeTab(id: number): HTMLButtonElement {
   <span class="flex-shrink-0 w-4 h-4 flex items-center justify-center" data-tab-icon>
   <span data-lucide="globe"></span>
   </span>
-  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[1px] mr-1" style="font-size:14px;font-weight:500;line-height:18px;">New Tab</span>
+  <span data-title class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left pl-[1px] mr-1" style="font-size:14px;font-weight:500;line-height:18px;">New</span>
   <span data-close class="flex-shrink-0 rounded-full cursor-pointer flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-150" style="width:20px;height:20px;">
   <span data-lucide="x" style="width:14px;height:14px;"></span>
   </span>
@@ -223,7 +224,7 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     const doc = frame.contentDocument;
     if (!doc || doc !== observed) return;
     const title = frameTitle(id, frame).replace(/\s+/g, ' ').trim();
-    if (!title || title === 'New Tab') return;
+    if (!title || title === 'New') return;
     if (titles.get(id) !== title) setLabel(id, title);
   };
 
@@ -328,10 +329,14 @@ setNewTabHandler(url => {
   const id = currentId();
   const frame = id != null ? frames.get(id) : null;
   if (id == null || !frame) return null;
-  urls.set(id, url);
-  emit(id, url);
-  void visit(id, frame, url);
-  return frame.contentWindow;
+  const target = resolveProxiedUrl(url);
+  urls.set(id, target);
+  emit(id, target);
+  void visit(id, frame, target);
+  // Never hand the calling page a WindowProxy for the real-origin tab frame.
+  // Proxied pages that receive it can read/build URLs against the real origin,
+  // which scramjet (correctly) aborts with "attempted to fetch from same origin".
+  return null;
 });
 
 export function addTab(bar: HTMLElement, url = '/new') {
