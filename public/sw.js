@@ -2,8 +2,6 @@ const fromScope = value => new URL(value.replace(/^\/+/, ''), self.registration.
 importScripts(fromScope('__CONTROLLER_SW__').href);
 
 const VIRTUAL_PREFIX = fromScope('__PREFIX__').pathname;
-const VIRTUAL_WASM = '__VIRTUAL_WASM__';
-const STATIC_WASM = fromScope('__STATIC_WASM__').pathname;
 const STATIC_BUILD = __STATIC_BUILD__;
 
 const PACKAGE_HTML = /^[\w-]+\.html$/;
@@ -43,47 +41,20 @@ const packageHtml = async request => {
   });
 };
 
-const wasmResponse = async () => {
-  if (!self.__wasmPayload) {
-    const response = await fetch(STATIC_WASM);
-    if (!response.ok) return new Response('', { status: response.status });
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    let binary = '';
-    const step = 0x8000;
-    for (let index = 0; index < bytes.length; index += step) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(index, index + step));
-    }
-    self.__wasmPayload = `self.WASM = '${btoa(binary)}';`;
-  }
-  return new Response(self.__wasmPayload, {
-    status: 200,
-    headers: {
-      'content-type': 'application/javascript; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
-};
-
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
 
 addEventListener('fetch', event => {
-  const requestUrl = new URL(event.request.url);
-  const requestPath = requestUrl.pathname;
-
-  if (requestPath.startsWith(VIRTUAL_PREFIX) && requestPath.endsWith(`/${VIRTUAL_WASM}`)) {
-    event.respondWith(wasmResponse());
-    return;
-  }
-
   if (isPackageHtml(event.request)) {
     event.respondWith(packageHtml(event.request));
     return;
   }
 
+  const requestUrl = new URL(event.request.url);
   const internal =
-    requestUrl.origin === self.location.origin && !requestPath.startsWith(VIRTUAL_PREFIX);
+    requestUrl.origin === self.location.origin &&
+    !requestUrl.pathname.startsWith(VIRTUAL_PREFIX);
   if (!internal && $scramjetController.shouldRoute(event)) {
     event.respondWith($scramjetController.route(event));
   }
