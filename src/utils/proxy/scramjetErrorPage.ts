@@ -1,10 +1,10 @@
 import errorPage from '../../error-page/error.html?raw';
 import errorPageCss from '../../styles/errors/error-page.css?raw';
-import { errorMessage, renderErrorPage } from '../ui/errorPage';
 import { subEncode } from '../ui/fontsub';
 import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../ui/fontmap';
 import { host } from '../ui/shadow';
 import { codec } from './codec';
+import { appUrl } from '../build';
 
 let buildSeed = '';
 try {
@@ -18,7 +18,7 @@ let fontSourcePromise: Promise<string | undefined> | null = null;
 function loadFontSource(): Promise<string | undefined> {
   fontSourcePromise ??= (async () => {
     try {
-      const response = await fetch(new URL(fontFileForSeed(buildSeed), location.origin));
+      const response = await fetch(appUrl(fontFileForSeed(buildSeed)));
       if (!response.ok) return undefined;
       const bytes = new Uint8Array(await response.arrayBuffer());
       let binary = '';
@@ -93,10 +93,10 @@ export function isNavigationRequest(request: any): boolean {
 }
 
 function themeVars(): Record<string, string> {
-  const themeRoot = host.querySelector<HTMLElement>('#lunar-app') ?? document.documentElement;
-  const root = getComputedStyle(themeRoot);
-  const body = getComputedStyle(themeRoot);
-  const color = (name: string, fallback: string) => root.getPropertyValue(name).trim() || fallback;
+  const themeRoot = host.querySelector<HTMLElement>('#app') ?? document.documentElement;
+  const computed = getComputedStyle(themeRoot);
+  const color = (name: string, fallback: string) =>
+    computed.getPropertyValue(name).trim() || fallback;
   return {
     '--background': color('--color-bg-default', '#1e1e2e'),
     '--surface': color('--color-bg-surface', '#313244'),
@@ -107,7 +107,7 @@ function themeVars(): Record<string, string> {
     '--subtle': color('--color-text-subtle', '#7f849c'),
     '--iris': color('--color-iris', '#cba6f7'),
     '--rose': color('--color-rose', '#f5c2e7'),
-    '--font': body.fontFamily.replace(/[^\w\s,"'-]/g, '') || 'system-ui, sans-serif',
+    '--font': computed.fontFamily.replace(/[^\w\s,"'-]/g, '') || 'system-ui, sans-serif',
   };
 }
 
@@ -120,7 +120,7 @@ export function scramjetErrorDocument(
   try {
     if (typeof __LUNAR_BUILD_ID__ === 'string') seed = __LUNAR_BUILD_ID__;
   } catch {}
-  const fontFile = fontSource || new URL(fontFileForSeed(seed), location.origin).href;
+  const fontFile = fontSource || appUrl(fontFileForSeed(seed));
   const fontFace = `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;font-display:swap;src:url('${fontFile}') format('woff2');}`;
   const parsed = new DOMParser().parseFromString(errorPage, 'text/html');
   const walker = parsed.createTreeWalker(parsed, NodeFilter.SHOW_TEXT);
@@ -149,10 +149,63 @@ export function scramjetErrorDocument(
       '--font': `'${FONT_FAMILY}', ${vars['--font']}`,
     },
   });
-  const themeBridge = `<script>(()=>{const map={"--color-bg-default":"--background","--color-bg-surface":"--surface","--color-bg-hover":"--hover","--color-border":"--border","--color-text-default":"--text","--color-text-muted":"--muted","--color-text-subtle":"--subtle","--color-iris":"--iris","--color-rose":"--rose"};let timer=0;addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==parent||event.data?.type!=="lunar-error-theme-update")return;clearTimeout(timer);document.documentElement.classList.add("theme-transition");for(const target of Object.values(map)){const value=event.data.variables?.[target];if(typeof value==="string")document.documentElement.style.setProperty(target,value)}timer=setTimeout(()=>document.documentElement.classList.remove("theme-transition"),220)});if(parent!==window)parent.postMessage({type:"lunar-error-theme-request"},location.origin)})();</script>`;
+  const themeBridge = `<script>(()=>{const map={"--color-bg-default":"--background","--color-bg-surface":"--surface","--color-bg-hover":"--hover","--color-border":"--border","--color-text-default":"--text","--color-text-muted":"--muted","--color-text-subtle":"--subtle","--color-iris":"--iris","--color-rose":"--rose"};addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==parent||event.data?.type!=="error-theme-update")return;for(const target of Object.values(map)){const value=event.data.variables?.[target];if(typeof value==="string")document.documentElement.style.setProperty(target,value)}});if(parent!==window)parent.postMessage({type:"error-theme-request"},location.origin)})();</script>`;
   return html
-    .replace('<html', '<html data-lunar-scramjet-error="true"')
+    .replace('<html', '<html data-frame-error="true"')
     .replace('</body>', `${themeBridge}${clipboardDecoderScript()}</body>`);
+}
+
+type ErrorPageOptions = {
+  address?: string;
+  detail?: string;
+  vars?: Record<string, string>;
+};
+
+function errorMessage(error: unknown): string {
+  const raw =
+    typeof error === 'number'
+      ? `HTTP ${Math.trunc(error)}`
+      : error instanceof Error
+        ? error.message
+        : String(error || 'Connection failed');
+  return raw
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[address]')
+    .replace(/\s+/g, ' ')
+    .slice(0, 320);
+}
+
+function renderErrorPage(template: string, css: string, options: ErrorPageOptions = {}): string {
+  const defaults: Record<string, string> = {
+    '--background': '#1e1e2e',
+    '--surface': '#313244',
+    '--hover': '#45475a',
+    '--text': '#cdd6f4',
+    '--muted': '#a6adc8',
+    '--subtle': '#7f849c',
+    '--iris': '#cba6f7',
+    '--rose': '#f5c2e7',
+    '--font': 'system-ui, sans-serif',
+  };
+  const vars = { ...defaults, ...(options.vars || {}) };
+  const declarations = Object.keys(vars)
+    .map(name => `${name}:${String(vars[name]).replace(/[<>{};\r\n]/g, '')}`)
+    .join(';');
+  const escape = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  const replacements: Record<string, string> = {
+    __ERROR_PAGE_STYLE__: `<style>:root{${declarations}}\n${css}</style>`,
+    __ADDRESS__: escape(options.address || 'the requested page'),
+    __ERROR__: escape(options.detail || 'Connection failed'),
+  };
+  return template.replace(
+    /__ERROR_PAGE_STYLE__|__ADDRESS__|__ERROR__/g,
+    marker => replacements[marker],
+  );
 }
 
 export async function createScramjetErrorPagePlugin(): Promise<any> {

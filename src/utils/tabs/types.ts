@@ -9,23 +9,23 @@ export type TabId = number;
 
 export type UrlCallback = (id: TabId, url: string) => void;
 
-export type InternalRoute = '/new' | '/games';
+export type InternalRoute = '/new' | '/gm4';
 
 export const INTERNAL_LABELS: Record<InternalRoute, string> = {
   '/new': 'New',
-  '/games': 'Games',
+  '/gm4': 'Games',
 };
 
 export const INTERNAL_PROTOS: Record<InternalRoute, string> = {
   '/new': '/new',
-  '/games': 'lunar://g4m',
+  '/gm4': 'lunar://gm4',
 };
 
 export const INTERNAL_ROUTES: readonly string[] = Object.keys(INTERNAL_LABELS);
 
 export const ROUTE_ALIAS: Record<string, string> = {
   new: '/new',
-  g4m: '/games',
+  gm4: '/gm4',
   browser: '/browser',
 };
 

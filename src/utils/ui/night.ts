@@ -8,28 +8,6 @@ import {
 } from '@nightnetwork/night-plus';
 import '@nightnetwork/night-plus/style.css';
 
-const NIGHT_THEME: Array<[string, string]> = [
-  ['--night-accent', '--color-iris'],
-  ['--night-fg', '--color-text-default'],
-  ['--night-muted', '--color-text-muted'],
-  ['--night-surface', '--color-bg-surface'],
-  ['--night-border', '--color-border'],
-];
-
-export function syncNightTheme(app: HTMLElement | null): void {
-  if (!app) return;
-  const computed = getComputedStyle(app);
-  const font = computed.fontFamily || 'inherit';
-  for (const target of [app, document.documentElement]) {
-    target.style.setProperty('--night-radius', '0.625rem');
-    target.style.setProperty('--night-font', font);
-    for (const [nightVariable, lunarVariable] of NIGHT_THEME) {
-      const value = computed.getPropertyValue(lunarVariable).trim();
-      if (value) target.style.setProperty(nightVariable, value);
-    }
-  }
-}
-
 function query<T extends Element>(root: ParentNode, selector: string): T | null {
   return root.querySelector<T>(selector);
 }

@@ -139,7 +139,7 @@ function applyIcon(id: number, html: string) {
 
 const PAGE_ICONS: Record<string, { icon: string; color: string }> = {
   '/new': { icon: 'globe', color: '--color-text-muted' },
-  'lunar://g4m': { icon: 'gamepad-2', color: '--color-iris' },
+  'lunar://gm4': { icon: 'gamepad-2', color: '--color-iris' },
 };
 
 function internalIcon(id: number): { icon: string; color: string } | null {

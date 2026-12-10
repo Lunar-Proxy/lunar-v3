@@ -6,7 +6,7 @@ import { ROUTE_ALIAS } from '../tabs/types';
 
 const items: Record<string, { url: string; descendants?: boolean }> = {
   home: { url: '/new' },
-  g4m: { url: '/games' },
+  gm4: { url: '/gm4' },
 };
 
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
@@ -14,7 +14,7 @@ let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 const tooltipEl = document.createElement('span');
 tooltipEl.className = 'sidebar-tooltip';
 tooltipEl.setAttribute('aria-hidden', 'true');
-const app = host.querySelector<HTMLElement>('#lunar-app');
+const app = host.querySelector<HTMLElement>('#app');
 if (app) app.append(tooltipEl);
 else appendHost(tooltipEl);
 

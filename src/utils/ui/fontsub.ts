@@ -1,11 +1,12 @@
 import { createFontMap, fontFileForSeed, FONT_FAMILY } from './fontmap';
+import { appUrl } from '../build';
 
 let buildSeed = '';
 try {
   if (typeof __LUNAR_BUILD_ID__ === 'string') buildSeed = __LUNAR_BUILD_ID__;
 } catch {}
 const { TO_CJK, TO_LATIN } = createFontMap(buildSeed);
-const FONT_FILE = fontFileForSeed(buildSeed);
+const FONT_FILE = appUrl(fontFileForSeed(buildSeed));
 
 const FALLBACK_STACK = `'${FONT_FAMILY}','Inter',sans-serif`;
 const CJK_RE = /[\u3400-\u4DBF\u4E00-\u9FFF]/;
@@ -36,22 +37,22 @@ function visible(el: Element | null): boolean {
 }
 
 function encode(text: string): string {
-  let out = '';
+  const out = new Array<string>(text.length);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    out += TO_CJK[ch] ?? ch;
+    out[i] = TO_CJK[ch] ?? ch;
   }
-  return out;
+  return out.join('');
 }
 
 function decode(text: string): string {
   if (!CJK_RE.test(text)) return text;
-  let out = '';
+  const out = new Array<string>(text.length);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    out += TO_LATIN[ch] ?? ch;
+    out[i] = TO_LATIN[ch] ?? ch;
   }
-  return out;
+  return out.join('');
 }
 
 function dress(el: Element): void {

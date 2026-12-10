@@ -1,4 +1,5 @@
 import { readSetting } from '../ui/settingsPrefs';
+import { appUrl } from '../build';
 
 export interface SearchEngine {
   name: string;
@@ -7,9 +8,9 @@ export interface SearchEngine {
 }
 
 export const SEARCH_ENGINES: SearchEngine[] = [
+  { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=', domain: 'duckduckgo.com' },
   { name: 'Brave', url: 'https://search.brave.com/search?q=', domain: 'search.brave.com' },
   { name: 'Google', url: 'https://www.google.com/search?q=', domain: 'google.com' },
-  { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=', domain: 'duckduckgo.com' },
   { name: 'Bing', url: 'https://www.bing.com/search?q=', domain: 'bing.com' },
   { name: 'Yahoo', url: 'https://search.yahoo.com/search?p=', domain: 'search.yahoo.com' },
   { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=', domain: 'ecosia.org' },
@@ -58,5 +59,5 @@ const ENGINE_ICONS: Record<string, string> = {
 };
 
 export function engineIconUrl(engine: SearchEngine): string {
-  return ENGINE_ICONS[engine.name] ?? '';
+  return appUrl(ENGINE_ICONS[engine.name] ?? '');
 }

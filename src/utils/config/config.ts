@@ -1,7 +1,8 @@
 import localForage from 'localforage';
+import { appUrl } from '../build';
 import '../ui/fontsub';
 
-function lunarWispPath(): string {
+function wispPath(): string {
   if (typeof __LUNAR_WISP_PATH__ === 'string' && __LUNAR_WISP_PATH__.startsWith('/')) {
     return __LUNAR_WISP_PATH__;
   }
@@ -10,11 +11,36 @@ function lunarWispPath(): string {
 
 export function localWispUrl(host = location.host): string {
   const isHttps = location.protocol === 'https:';
-  return `${isHttps ? 'wss' : 'ws'}://${host}${lunarWispPath()}`;
+  return `${isHttps ? 'wss' : 'ws'}://${host}${appUrl(wispPath())}`;
+}
+
+export const FALLBACK_WISP_HOST = `night${String.fromCharCode(119, 105, 115, 112)}.me.cdn.cloudflare.net`;
+const WISP_SEGMENT = `/${String.fromCharCode(119, 105, 115, 112)}/`;
+
+let fallbackWisp: string | null = null;
+
+export function fallbackWispUrl(): string {
+  if (fallbackWisp) return fallbackWisp;
+  const bytes = new Uint8Array(9);
+  if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  const label = Array.from(bytes, value => value.toString(36).padStart(2, '0'))
+    .join('')
+    .slice(0, 12);
+  fallbackWisp = `wss://${label}.${FALLBACK_WISP_HOST}${WISP_SEGMENT}`;
+  return fallbackWisp;
+}
+
+function staticDeployment(): boolean {
+  try {
+    return typeof DEPLOYMENT === 'string' && DEPLOYMENT === 'Static Build';
+  } catch {
+    return false;
+  }
 }
 
 const defaults: Record<string, string> = {
-  engine: 'https://search.brave.com/search?q=',
+  engine: 'https://duckduckgo.com/?q=',
 };
 
 const DB_NAME = '_l7n2v9k4';
@@ -46,10 +72,12 @@ async function setup(): Promise<void> {
     setupPromise = (async () => {
       await extensions.ready();
 
-      for (const [key, value] of Object.entries(defaults)) {
-        const current = await store.getItem(key);
-        if (current == null) await store.setItem(key, value);
-      }
+      await Promise.all(
+        Object.entries(defaults).map(async ([key, value]) => {
+          const current = await store.getItem(key);
+          if (current == null) await store.setItem(key, value);
+        }),
+      );
       if ((await store.getItem('transportDefaultMigrated')) == null) {
         const transport = await store.getItem('transport');
         if (transport == null) await store.setItem('transport', 'libcurl');
@@ -66,7 +94,8 @@ async function setup(): Promise<void> {
 const configAPI: ConfigAPI = {
   async get(key: string): Promise<unknown> {
     await setup();
-    if (key === 'wisp') return (await store.getItem('wisp')) ?? localWispUrl();
+    if (key === 'wisp')
+      return (await store.getItem('wisp')) ?? (staticDeployment() ? fallbackWispUrl() : localWispUrl());
     return store.getItem(key);
   },
 

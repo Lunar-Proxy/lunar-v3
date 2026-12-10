@@ -23,6 +23,7 @@ import {
   onCurrentChange,
   isScramjetErrorFrame,
 } from './state';
+import { internalAppUrl } from '../build';
 import { host } from '../ui/shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
 import { cancelVisit, visit } from './navigation';
@@ -135,7 +136,7 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   const tracked = urls.get(id);
   if (!tracked) return;
   if (isInternal(tracked)) {
-    frame.src = tracked;
+    frame.src = internalAppUrl(tracked);
     return;
   }
   void visit(id, frame, tracked).catch(() => spinner(id, false));
@@ -216,7 +217,6 @@ export function makeTab(id: number): HTMLButtonElement {
 
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   let observed: Document | null = null;
-  let pollTimer = 0;
   let active = false;
 
   const syncTitle = () => {
@@ -249,19 +249,11 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     active = false;
   };
 
-  const updatePolling = (activeId: number | null) => {
-    if (activeId === id) {
-      observe();
-      if (!pollTimer) pollTimer = window.setInterval(syncTitle, 500);
-    } else {
-      unobserve();
-      if (pollTimer) {
-        window.clearInterval(pollTimer);
-        pollTimer = 0;
-      }
-    }
+  const updateActive = (activeId: number | null) => {
+    if (activeId === id) observe();
+    else unobserve();
   };
-  const unsubscribeCurrent = onCurrentChange(updatePolling);
+  const unsubscribeCurrent = onCurrentChange(updateActive);
 
   const connect = () => {
     unobserve();
@@ -278,11 +270,11 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
         doc.addEventListener('DOMContentLoaded', syncTitle, { once: true });
       }
     } catch {}
-    updatePolling(currentId());
+    updateActive(currentId());
     syncTitle();
   };
 
-  updatePolling(currentId());
+  updateActive(currentId());
   connect();
   frame.addEventListener('load', connect);
   return () => {
@@ -291,7 +283,6 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
       observed.removeEventListener('readystatechange', syncTitle);
       observed.removeEventListener('DOMContentLoaded', syncTitle);
     }
-    if (pollTimer) window.clearInterval(pollTimer);
     unsubscribeCurrent();
     unobserve();
   };
@@ -333,9 +324,6 @@ setNewTabHandler(url => {
   urls.set(id, target);
   emit(id, target);
   void visit(id, frame, target);
-  // Never hand the calling page a WindowProxy for the real-origin tab frame.
-  // Proxied pages that receive it can read/build URLs against the real origin,
-  // which scramjet (correctly) aborts with "attempted to fetch from same origin".
   return null;
 });
 

@@ -44,7 +44,7 @@ function releaseBuildLock(): void {
   } catch {}
 }
 
-const ROUTES = ['new', 'browser', 'games', 'chii', 'launcher'];
+const ROUTES = ['new', 'browser', 'gm4', 'chii', 'launcher'];
 
 const ROUTE_WORDS = [
   'home',
@@ -469,6 +469,8 @@ async function main() {
         ['astro', ['telemetry', 'disable']],
         ['astro', ['build']],
         ['tsx', ['server/plugins/buildShellModule.ts']],
+        ['tsx', ['server/plugins/relativePreload.ts']],
+        ['tsx', ['server/plugins/renameGameLabels.ts']],
         ['tsx', ['server/plugins/publicRename.ts']],
         ['tsx', ['server/plugins/fontsub.ts']],
         ['tsx', ['server/plugins/obfuscate.ts']],

@@ -1,7 +1,10 @@
-import configAPI from '../config/config';
+import configAPI, { fallbackWispUrl } from '../config/config';
+import { tryServer } from '../config/ping';
 import { codec } from './codec';
 import { createFrameCodec, installSocketCodec } from './frame-codec';
 import {
+  appBasePath,
+  appUrl,
   engineController,
   engineCore,
   engineInject,
@@ -11,14 +14,22 @@ import {
   virtualWasmPath,
 } from '../build';
 
-function getController(): ScramjetControllerGlobal {
-  return window.$scramjetController;
-}
-
 const config: ScramjetConfig = {
-  prefix: routePrefix(),
+  prefix: appUrl(routePrefix()),
   codec,
 };
+
+function normalizeWispUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:') url.protocol = 'wss:';
+    else if (url.protocol === 'http:') url.protocol = 'ws:';
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    return url.href;
+  } catch {
+    return value;
+  }
+}
 
 class ScramjetWrapper {
   instance: ScramjetControllerInstance | null = null;
@@ -39,7 +50,7 @@ class ScramjetWrapper {
   private ensureFrameCodec(): void {
     if (this.frameInstalled) return;
     try {
-      const endpoint = new URL(__LUNAR_WISP_PATH__, location.origin);
+      const endpoint = new URL(appUrl(__LUNAR_WISP_PATH__), location.origin);
       endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const target = endpoint.href;
       installSocketCodec(url => url === target, createFrameCodec(__LUNAR_FRAME__));
@@ -50,28 +61,34 @@ class ScramjetWrapper {
     }
   }
 
-  private async loadRuntimeScript(src: string): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.async = false;
-      script.src = src;
-      script.onload = () => resolve();
-      script.onerror = () => {
-        script.remove();
-        reject(new Error(`Failed to load Scramjet runtime: ${src}`));
-      };
-      (document.head ?? document.documentElement).appendChild(script);
-    });
+  private async loadRuntimeScripts(sources: string[]): Promise<void> {
+    const parent = document.head ?? document.documentElement;
+    await Promise.all(
+      sources.map(
+        src =>
+          new Promise<void>((resolve, reject) => {
+            const script = document.createElement('script');
+            script.async = false;
+            script.src = src;
+            script.onload = () => resolve();
+            script.onerror = () => {
+              script.remove();
+              reject(new Error(`Failed to load Scramjet runtime: ${src}`));
+            };
+            parent.appendChild(script);
+          }),
+      ),
+    );
   }
 
   private async ensureRuntime(): Promise<void> {
     if (window.$scramjetController?.Controller) return;
     if (!this.runtimePromise) {
       this.runtimePromise = (async () => {
-        if (!window.$scramjet) await this.loadRuntimeScript(engineCore());
-        if (!window.$scramjetController?.Controller) {
-          await this.loadRuntimeScript(engineController());
-        }
+        const sources: string[] = [];
+        if (!window.$scramjet) sources.push(appUrl(engineCore()));
+        if (!window.$scramjetController?.Controller) sources.push(appUrl(engineController()));
+        if (sources.length) await this.loadRuntimeScripts(sources);
         if (!window.$scramjetController?.Controller) {
           throw new Error('Scramjet controller did not initialize');
         }
@@ -85,8 +102,12 @@ class ScramjetWrapper {
 
   async getTransport(): Promise<any> {
     this.ensureFrameCodec();
-    const wisp = (await configAPI.get('wisp')) as string;
-    const kind = (await configAPI.get('transport')) === 'epoxy' ? 'epoxy' : 'libcurl';
+    const [wispValue, transportValue] = await Promise.all([
+      configAPI.get('wisp'),
+      configAPI.get('transport'),
+    ]);
+    const wisp = normalizeWispUrl(wispValue as string);
+    const kind = transportValue === 'epoxy' ? 'epoxy' : 'libcurl';
     if (this.transport && this.transportWisp === wisp && this.transportKind === kind)
       return this.transport;
     if (this.transportPromise && this.transportPromiseWisp === `${kind}:${wisp}`)
@@ -95,11 +116,24 @@ class ScramjetWrapper {
     const previous = this.transport as { close?: () => unknown } | null;
     let promise!: Promise<any>;
     promise = (async () => {
-      const transport =
-        kind === 'libcurl'
-          ? new (await import('@mercuryworkshop/libcurl-transport')).default({ wisp })
-          : new (await import('@mercuryworkshop/epoxy-transport')).default({ wisp });
-      await transport.init();
+      const connect = async (endpoint: string): Promise<any> => {
+        const transport =
+          kind === 'libcurl'
+            ? new (await import('@mercuryworkshop/libcurl-transport')).default({ wisp: endpoint })
+            : new (await import('@mercuryworkshop/epoxy-transport')).default({ wisp: endpoint });
+        await transport.init();
+        return transport;
+      };
+      let transport: any;
+      if ((await tryServer(wisp, 1500)) !== '-') {
+        try {
+          transport = await connect(wisp);
+        } catch {
+          transport = await connect(fallbackWispUrl());
+        }
+      } else {
+        transport = await connect(fallbackWispUrl());
+      }
       if (this.transportPromise === promise) {
         this.transport = transport;
         this.transportWisp = wisp;
@@ -139,15 +173,10 @@ class ScramjetWrapper {
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
     const controller = navigator.serviceWorker.controller;
-    if (controller) {
-      void navigator.serviceWorker
-        .register(swScript(), { scope: '/', updateViaCache: 'none' })
-        .catch(() => {});
-      return controller;
-    }
+    if (controller) return controller;
     if (!this.serviceWorkerPromise) {
       this.serviceWorkerPromise = navigator.serviceWorker
-        .register(swScript(), { scope: '/', updateViaCache: 'none' })
+        .register(appUrl(swScript()), { scope: appBasePath(), updateViaCache: 'none' })
         .then(registration => this.waitForController(registration))
         .catch(error => {
           this.serviceWorkerPromise = null;
@@ -193,21 +222,23 @@ class ScramjetWrapper {
     if (this.initPromise) return this.initPromise;
 
     this.initPromise = (async () => {
-      await this.ensureRuntime();
-      const sw = await this.prepareServiceWorker();
-      const transport = await this.getTransport();
+      const [, sw, transport] = await Promise.all([
+        this.ensureRuntime(),
+        this.prepareServiceWorker(),
+        this.getTransport(),
+      ]);
 
-      const Controller = getController().Controller;
+      const Controller = window.$scramjetController.Controller;
       const controller = new Controller({
         serviceworker: sw,
         transport,
         config: {
           prefix: config.prefix,
           codec: config.codec,
-          scramjetPath: engineCore(),
-          injectPath: engineInject(),
-          wasmPath: engineWasm(),
-          virtualWasmPath: virtualWasmPath(),
+          scramjetPath: appUrl(engineCore()),
+          injectPath: appUrl(engineInject()),
+          wasmPath: appUrl(engineWasm()),
+          virtualWasmPath: appUrl(virtualWasmPath()),
         },
         scramjetConfig: {
           flags: {
@@ -231,7 +262,17 @@ class ScramjetWrapper {
       });
 
       await controller.wait();
-      
+
+      try {
+        const globals = (controller as any).scramjetConfig?.globals as
+          | Record<string, string>
+          | undefined;
+        const name = globals?.pushsourcemapfn;
+        if (typeof name === 'string' && name.startsWith('$$')) {
+          globals!.pushsourcemapfn = name.slice(1);
+        }
+      } catch {}
+
       try {
         delete (window.history as unknown as Record<string, unknown>).pushState;
         delete (window.history as unknown as Record<string, unknown>).replaceState;

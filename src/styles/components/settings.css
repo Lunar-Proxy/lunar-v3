@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(10 9 15 / 72%);
+  background: color-mix(in srgb, var(--color-bg-default) 55%, rgb(0 0 0 / 55%));
 }
 
 .settings-overlay[hidden],
@@ -18,12 +18,13 @@
   display: grid;
   width: min(1040px, 100%);
   height: min(720px, 100%);
-  min-height: 500px;
+  min-height: min(500px, 100%);
   grid-template-columns: 220px minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
-  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  border-radius: 10px;
   background: var(--color-bg-default);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
   color: var(--color-text-default);
   outline: none;
 }
@@ -34,7 +35,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 18px 12px 12px;
-  border-right: 1px solid var(--color-border, var(--color-bg-hover));
+  border-right: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
   background: var(--color-bg-overlay);
 }
 
@@ -68,9 +69,11 @@
   align-items: center;
   gap: 8px;
   padding: 0 9px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid var(--color-border);
   border-radius: 6px;
+  background: var(--color-bg-surface);
   color: var(--color-text-subtle);
+  transition: border-color 120ms ease;
 }
 
 .settings-filter svg {
@@ -87,10 +90,49 @@
   color: var(--color-text-default);
   font-size: 13px;
   outline: 0;
+  appearance: none;
+}
+
+.settings-filter input::-webkit-search-cancel-button,
+.settings-filter input::-webkit-search-decoration {
+  display: none;
+}
+
+.settings-filter-clear {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.settings-filter-clear:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-default);
+}
+
+.settings-filter-clear svg {
+  width: 13px;
+  height: 13px;
 }
 
 .settings-filter input::placeholder {
   color: var(--color-text-subtle);
+}
+
+.settings-filter:focus-within {
+  border-color: var(--color-iris);
+}
+
+#settings-dialog .settings-filter input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .settings-nav {
@@ -124,21 +166,6 @@
   color: var(--color-iris);
 }
 
-.settings-nav button:focus-visible,
-.settings-header button:focus-visible,
-.settings-theme-card:focus-visible,
-.settings-button:focus-visible,
-.settings-rule-remove:focus-visible,
-.settings-source input:focus-visible,
-.settings-filter:focus-within,
-.settings-field select:focus-visible,
-.settings-field input:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--color-bg-overlay),
-    0 0 0 4px var(--color-iris);
-}
-
 .settings-nav button svg {
   width: 16px;
   height: 16px;
@@ -170,7 +197,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 18px 0 22px;
-  border-bottom: 1px solid var(--color-border, var(--color-bg-hover));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
 }
 
 .settings-header h2 {
@@ -250,7 +277,7 @@
 .settings-theme-card {
   min-width: 0;
   padding: 7px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 8px;
   background: var(--color-bg-overlay);
   color: var(--color-text-default);
@@ -262,13 +289,12 @@
 }
 
 .settings-theme-card:hover {
-  border-color: var(--color-border, var(--color-bg-active));
-  background: var(--color-bg-surface);
+  border-color: color-mix(in srgb, var(--color-iris) 45%, var(--color-border));
 }
 
 .settings-theme-card[aria-pressed="true"] {
   border-color: var(--color-iris);
-  background: var(--color-bg-surface);
+  background: color-mix(in srgb, var(--color-iris) 9%, var(--color-bg-overlay));
 }
 
 .settings-theme-preview {
@@ -278,9 +304,8 @@
   gap: 7px;
   overflow: hidden;
   padding: 7px;
-  border: 1px solid color-mix(in srgb, var(--preview-accent) 42%, var(--preview-surface));
-  border-radius: 5px;
-  background: var(--preview-bg);
+  border-radius: 6px;
+  background: linear-gradient(var(--preview-chrome), var(--preview-bg) 42%);
 }
 
 .settings-preview-tabs {
@@ -372,6 +397,7 @@
   height: 15px;
   margin: 6px 3px 0 0;
   color: var(--color-iris);
+  stroke-width: 2.4;
 }
 
 .settings-theme-card[aria-pressed="true"] [data-theme-check] {
@@ -439,7 +465,7 @@
   gap: 24px;
   margin: 0;
   padding: 10px 0;
-  border-bottom: 1px solid var(--color-border, var(--color-bg-hover));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
   color: var(--color-text-default);
   font-size: 13px;
   font-weight: 500;
@@ -456,6 +482,7 @@
 }
 
 .settings-field > span,
+.settings-field > label,
 .settings-switch > span {
   pointer-events: auto;
 }
@@ -475,18 +502,29 @@
 }
 
 .settings-field select,
-.settings-field input {
+.settings-field input,
+.settings-dropdown-trigger,
+.night-field input {
   width: 100%;
   min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--color-text-subtle) 40%, var(--color-bg-surface));
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: 13px;
+  appearance: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.settings-field select,
+.settings-field input {
   max-width: 360px;
   justify-self: end;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
-  border-radius: 6px;
-  background: var(--color-bg-overlay);
-  color: var(--color-text-default);
-  font-size: 13px;
 }
 
 .settings-field select {
@@ -501,38 +539,27 @@
 
 .settings-dropdown-trigger {
   display: flex;
-  width: 100%;
   min-height: 38px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 11px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
-  border-radius: 7px;
-  background: var(--color-bg-overlay);
-  color: var(--color-text-default);
   cursor: pointer;
-  font-size: 13px;
   text-align: left;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
 }
 
-.settings-dropdown-trigger:hover,
+.settings-dropdown-trigger:hover {
+  border-color: var(--color-bg-active);
+  background: var(--color-bg-hover);
+}
+
 .settings-dropdown-trigger[aria-expanded="true"] {
   border-color: var(--color-bg-active);
-  background: var(--color-bg-surface);
+  background: var(--color-bg-hover);
 }
 
 .settings-dropdown-trigger:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.settings-dropdown-trigger:focus-visible {
-  outline: 2px solid var(--color-iris);
-  outline-offset: 2px;
 }
 
 .settings-dropdown-value {
@@ -565,9 +592,10 @@
   gap: 2px;
   overflow-y: auto;
   padding: 5px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-bg-overlay);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   scrollbar-color: var(--color-bg-active) transparent;
   scrollbar-width: thin;
 }
@@ -599,7 +627,9 @@
 }
 
 .settings-dropdown-option[aria-selected="true"] {
-  background: var(--color-bg-active);
+  background: var(--color-bg-hover);
+  box-shadow: inset 2px 0 0 var(--color-iris);
+  color: var(--color-text-default);
 }
 
 .settings-dropdown-option:disabled {
@@ -611,7 +641,7 @@
   width: 14px;
   height: 14px;
   flex: 0 0 14px;
-  color: var(--color-foam);
+  color: var(--color-iris);
   visibility: hidden;
 }
 
@@ -619,12 +649,14 @@
   visibility: visible;
 }
 
-.settings-field input:hover {
-  border-color: var(--color-iris);
-  background-color: var(--color-bg-surface);
+.settings-field input:hover,
+.settings-field select:hover,
+.night-field input:hover {
+  border-color: color-mix(in srgb, var(--color-iris) 55%, var(--color-border));
 }
 
-.settings-field input::placeholder {
+.settings-field input::placeholder,
+.night-field input::placeholder {
   color: var(--color-text-subtle);
 }
 
@@ -661,7 +693,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 7px;
   background: var(--color-bg-overlay);
 }
@@ -721,7 +753,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 9px 11px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 7px;
   background: var(--color-bg-overlay);
 }
@@ -745,7 +777,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 2px;
-  border-bottom: 1px solid var(--color-border, var(--color-bg-hover));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
 }
 
 .settings-switch > span,
@@ -830,7 +862,7 @@
   min-height: 32px;
   flex: 0 0 auto;
   padding: 0 11px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 6px;
   background: var(--color-bg-surface);
   color: var(--color-text-default);
@@ -880,7 +912,7 @@
   min-width: 0;
   overflow: hidden;
   padding: 10px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 6px;
   background: var(--color-bg-overlay);
   color: var(--color-text-muted);
@@ -1093,7 +1125,7 @@
   gap: 12px;
   margin-top: 18px;
   padding: 14px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   border-radius: 10px;
   background: var(--color-bg-overlay);
 }
@@ -1119,18 +1151,7 @@
 }
 
 .night-field input {
-  padding: 8px 10px;
-  border: 1px solid var(--color-border, var(--color-bg-hover));
-  border-radius: 8px;
-  background: var(--color-bg-default);
-  color: var(--color-text-default);
-  font: inherit;
-  font-size: 13px;
-}
-
-.night-field input:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-iris);
+  border-radius: 6px;
 }
 
 .night-actions .np-plus-link {

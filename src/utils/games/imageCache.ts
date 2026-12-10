@@ -1,4 +1,5 @@
 import { wrapper } from '../proxy/backend';
+import { appUrl } from '../build';
 
 const DATABASE = '_im2c';
 const STORE = 'images';
@@ -106,7 +107,7 @@ export function imageTag(url: string, attributes = 'alt=""'): string {
   if (!url) return '';
   const attrs = attributes ? ` ${attributes}` : '';
   if (/^(?:\/|data:|blob:)/i.test(url)) {
-    return `<img src="${escapeAttr(url)}"${attrs} />`;
+    return `<img src="${escapeAttr(appUrl(url))}"${attrs} />`;
   }
   const key = registerImageUrl(url);
   return `<img data-image-key="${key}"${attrs} />`;
@@ -319,7 +320,7 @@ export function observeCachedImages(root: ParentNode = document): void {
 
 export function loadImageElement(image: HTMLImageElement, url: string): void {
   if (/^(?:\/|data:|blob:)/i.test(url)) {
-    image.src = url;
+    image.src = appUrl(url);
     return;
   }
   image.dataset.imageKey = registerImageUrl(url);

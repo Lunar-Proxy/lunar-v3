@@ -9,246 +9,17 @@ import { clearSpaceGameCache } from '../games/spaceGames';
 import { clearImageCache } from '../games/imageCache';
 import { wrapper } from '../proxy/backend';
 import { enhanceSettingsDropdowns, syncSettingsDropdowns } from './settingsDropdown';
-import { initNightSettings, syncNightTheme } from './night';
+import { applyThemeVariables, isThemeName, syncNightTheme, themes, type ThemeName } from './themes';
 import { tryServer } from '../config/ping';
 import { clearStored, exportStored, importStored, removeStored } from '../storage';
-
-const makeTheme = (
-  bg: string,
-  overlay: string,
-  surface: string,
-  hover: string,
-  active: string,
-  fg: string,
-  muted: string,
-  subtle: string,
-  accent: string,
-  foam: string,
-  pine: string,
-  love: string,
-  gold: string,
-  rose: string,
-) => ({
-  '--color-bg-default': bg,
-  '--color-bg-overlay': overlay,
-  '--color-bg-surface': surface,
-  '--color-bg-hover': hover,
-  '--color-bg-active': active,
-  '--color-border': hover,
-  '--color-text-default': fg,
-  '--color-text-muted': muted,
-  '--color-text-subtle': subtle,
-  '--color-blue': '#89b4fa',
-  '--color-iris': accent,
-  '--color-foam': foam,
-  '--color-pine': pine,
-  '--color-love': love,
-  '--color-gold': gold,
-  '--color-rose': rose,
-});
-
-const themes = {
-  mocha: makeTheme(
-    '#20191f',
-    '#292027',
-    '#352832',
-    '#44323e',
-    '#58404e',
-    '#f1e7ed',
-    '#c5b2bd',
-    '#96818d',
-    '#e3a6cb',
-    '#a8d5c5',
-    '#7eafbd',
-    '#e7869a',
-    '#e8c080',
-    '#d5a3bb',
-  ),
-  macchiato: makeTheme(
-    '#19232e',
-    '#202d39',
-    '#293a48',
-    '#354b5b',
-    '#466174',
-    '#e6edf1',
-    '#b5c7d0',
-    '#8299a5',
-    '#8fc7d7',
-    '#9bd2c2',
-    '#76a8d2',
-    '#e58292',
-    '#e4c17d',
-    '#c3a7d8',
-  ),
-  frappe: makeTheme(
-    '#211d2b',
-    '#2a2537',
-    '#373149',
-    '#48405d',
-    '#5b5073',
-    '#eee9f4',
-    '#c3b9d2',
-    '#9389a5',
-    '#c0a0e5',
-    '#91cdbf',
-    '#91afd9',
-    '#e88991',
-    '#e8c27e',
-    '#d6a7d2',
-  ),
-  'rose-pine': makeTheme(
-    '#191724',
-    '#1f1d2e',
-    '#26233a',
-    '#2a273f',
-    '#3b3754',
-    '#e0def4',
-    '#a09bb2',
-    '#a6a1b8',
-    '#c4a7e7',
-    '#9ccfd8',
-    '#31748f',
-    '#eb6f92',
-    '#f6c177',
-    '#ebbcba',
-  ),
-  nord: makeTheme(
-    '#202832',
-    '#27323e',
-    '#323f4d',
-    '#3e4d5d',
-    '#4e6072',
-    '#e9eff2',
-    '#bbc9d0',
-    '#899ba4',
-    '#83c4c9',
-    '#9dc8b7',
-    '#85aecd',
-    '#df8490',
-    '#e8c77d',
-    '#bba7d0',
-  ),
-  dracula: makeTheme(
-    '#201d2b',
-    '#292536',
-    '#363047',
-    '#473d5b',
-    '#5b4d72',
-    '#f1edf5',
-    '#c7bfd2',
-    '#958aa4',
-    '#c5a0f0',
-    '#91d7dc',
-    '#89d3a5',
-    '#f17d8c',
-    '#eed784',
-    '#ee9bc3',
-  ),
-  gruvbox: makeTheme(
-    '#211e1a',
-    '#29251f',
-    '#373129',
-    '#473d31',
-    '#5b4c3b',
-    '#f0e2c5',
-    '#cbb895',
-    '#98876b',
-    '#e2a16d',
-    '#a4bd73',
-    '#83b5a3',
-    '#e87965',
-    '#e7bd63',
-    '#d99a9f',
-  ),
-  everforest: makeTheme(
-    '#1d2925',
-    '#24322d',
-    '#303f38',
-    '#3d5045',
-    '#4d6354',
-    '#e5e8d6',
-    '#bdc8ad',
-    '#899985',
-    '#dfa1a4',
-    '#a5c77f',
-    '#85c3ad',
-    '#e68172',
-    '#dfc27a',
-    '#d3a6be',
-  ),
-  tokyo: makeTheme(
-    '#171b29',
-    '#1e2434',
-    '#293247',
-    '#35415b',
-    '#455575',
-    '#e1e8f7',
-    '#b2bfd9',
-    '#8493b0',
-    '#b5a4ec',
-    '#a8cf83',
-    '#79a9e6',
-    '#ed8297',
-    '#e8bd78',
-    '#ed9a75',
-  ),
-  cherry: makeTheme(
-    '#21171b',
-    '#2b1d22',
-    '#38242a',
-    '#4a2d35',
-    '#603a44',
-    '#f5e8e9',
-    '#cbb1b4',
-    '#9c7e83',
-    '#ed8d9b',
-    '#dfb4ad',
-    '#bd7180',
-    '#f07882',
-    '#eac27d',
-    '#e9a6b5',
-  ),
-  ocean: makeTheme(
-    '#14232b',
-    '#192c35',
-    '#203943',
-    '#2b4b55',
-    '#39616a',
-    '#e1eef0',
-    '#a9c5c8',
-    '#7c9da0',
-    '#69c2bc',
-    '#9ad9ca',
-    '#5b9eae',
-    '#e6818b',
-    '#e9c47c',
-    '#bea5dd',
-  ),
-  midnight: makeTheme(
-    '#171d2b',
-    '#1e2636',
-    '#293449',
-    '#36445d',
-    '#485a76',
-    '#e5eaf4',
-    '#b2bfd2',
-    '#8292aa',
-    '#91b6ed',
-    '#92d1c7',
-    '#76a4ce',
-    '#e98796',
-    '#e8c27e',
-    '#c2a9e3',
-  ),
-} as const;
-
-type ThemeName = keyof typeof themes;
+import { INTERNAL_ROUTES } from '../tabs/types';
+import { appBasePath } from '../build';
 
 const root = host;
 const overlay = root.querySelector<HTMLElement>('#settings-overlay')!;
 const dialog = root.querySelector<HTMLElement>('#settings-dialog')!;
 const title = root.querySelector<HTMLElement>('#settings-title')!;
-const app = root.querySelector<HTMLElement>('#lunar-app');
+const app = root.querySelector<HTMLElement>('#app');
 enhanceSettingsDropdowns(root);
 
 const sections = new Map(
@@ -259,6 +30,16 @@ const sections = new Map(
 );
 const pages = [...root.querySelectorAll<HTMLElement>('[data-settings-page]')];
 const themeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')];
+for (const button of themeButtons) {
+  const name = button.dataset.themeChoice;
+  const preview = button.querySelector<HTMLElement>('.settings-theme-preview');
+  if (!preview || !isThemeName(name)) continue;
+  const palette = themes[name];
+  preview.style.setProperty('--preview-bg', palette['--color-bg-default']);
+  preview.style.setProperty('--preview-chrome', palette['--color-bg-overlay']);
+  preview.style.setProperty('--preview-surface', palette['--color-bg-surface']);
+  preview.style.setProperty('--preview-accent', palette['--color-iris']);
+}
 const engineSelect = root.querySelector<HTMLSelectElement>('#settings-engine');
 const suggestionsToggle = root.querySelector<HTMLInputElement>('#settings-suggestions');
 const favoritesToggle = root.querySelector<HTMLInputElement>('#settings-favorites');
@@ -323,42 +104,22 @@ customUserAgentInput?.addEventListener('change', () => {
 });
 let returnFocus: HTMLElement | null = null;
 
-let themeTransitionTimer = 0;
-
 function applyTheme(name: ThemeName): void {
-  if (!app) return;
-  const shouldAnimate = !!app.dataset.theme && app.dataset.theme !== name;
-  if (shouldAnimate) {
-    window.clearTimeout(themeTransitionTimer);
-    app.classList.add('theme-transition');
-  }
-  for (const [property, value] of Object.entries(themes[name])) {
-    app.style.setProperty(property, value);
-  }
-  syncNightTheme(app);
-  const computed = getComputedStyle(app);
-  const variables = Object.fromEntries(
-    Object.keys(themes[name]).map(property => [
-      property,
-      computed.getPropertyValue(property).trim(),
-    ]),
-  );
+  if (!app || app.dataset.theme === name) return;
+  const variables = applyThemeVariables(app, name);
+  applyThemeVariables(document.documentElement, name);
+  syncNightTheme(app, variables);
   for (const frame of frames.values()) {
     if (isLunarInternalFrame(frame)) {
-      frame.contentWindow?.postMessage({ type: 'lunar-theme-update', variables }, location.origin);
+      frame.contentWindow?.postMessage({ type: 'theme-update', variables }, location.origin);
     } else if (isScramjetErrorFrame(frame)) {
       frame.contentWindow?.postMessage(
-        { type: 'lunar-error-theme-update', variables: errorThemeVariables(variables) },
+        { type: 'error-theme-update', variables: errorThemeVariables(variables) },
         location.origin,
       );
     }
   }
   app.dataset.theme = name;
-  if (shouldAnimate) {
-    themeTransitionTimer = window.setTimeout(() => {
-      app.classList.remove('theme-transition');
-    }, 220);
-  }
   themeButtons.forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.themeChoice === name));
   });
@@ -367,7 +128,14 @@ function applyTheme(name: ThemeName): void {
 function isLunarInternalFrame(frame: HTMLIFrameElement): boolean {
   try {
     const url = new URL(frame.src, location.href);
-    return url.origin === location.origin && ['/new', '/games', '/launcher'].includes(url.pathname);
+    if (url.origin !== location.origin) return false;
+    const base = appBasePath();
+    const relative = url.pathname.startsWith(base)
+      ? `/${url.pathname.slice(base.length)}`
+      : url.pathname;
+    const pathname =
+      relative.replace(/\.(?:svg|xml|html?)$/i, '').replace(/\/+$/, '') || '/';
+    return INTERNAL_ROUTES.includes(pathname);
   } catch {
     return false;
   }
@@ -390,23 +158,17 @@ function errorThemeVariables(variables: Record<string, string>): Record<string, 
 window.addEventListener('message', event => {
   if (
     event.origin !== location.origin ||
-    !['lunar-theme-request', 'lunar-error-theme-request'].includes(event.data?.type)
+    !['theme-request', 'error-theme-request'].includes(event.data?.type)
   )
     return;
   const frame = [...frames.values()].find(candidate => candidate.contentWindow === event.source);
   if (!frame || !app) return;
-  const computed = getComputedStyle(app);
-  const variables = Object.fromEntries(
-    Object.keys(themes['rose-pine']).map(property => [
-      property,
-      computed.getPropertyValue(property).trim(),
-    ]),
-  );
-  if (event.data.type === 'lunar-theme-request' && isLunarInternalFrame(frame)) {
-    frame.contentWindow?.postMessage({ type: 'lunar-theme-update', variables }, location.origin);
-  } else if (event.data.type === 'lunar-error-theme-request' && isScramjetErrorFrame(frame)) {
+  const variables = themes[isThemeName(app.dataset.theme) ? app.dataset.theme : 'rose-pine'];
+  if (event.data.type === 'theme-request' && isLunarInternalFrame(frame)) {
+    frame.contentWindow?.postMessage({ type: 'theme-update', variables }, location.origin);
+  } else if (event.data.type === 'error-theme-request' && isScramjetErrorFrame(frame)) {
     frame.contentWindow?.postMessage(
-      { type: 'lunar-error-theme-update', variables: errorThemeVariables(variables) },
+      { type: 'error-theme-update', variables: errorThemeVariables(variables) },
       location.origin,
     );
   }
@@ -432,8 +194,18 @@ function closeSettings(): void {
   returnFocus = null;
 }
 
+let nightInitialized = false;
+function ensureNightSettings(): void {
+  if (nightInitialized) return;
+  nightInitialized = true;
+  void import('./night')
+    .then(({ initNightSettings }) => initNightSettings(root))
+    .catch(() => undefined);
+}
+
 function openSettings(): void {
   if (!overlay.hidden) return;
+  ensureNightSettings();
   returnFocus = root.querySelector<HTMLElement>(':focus');
   overlay.hidden = false;
   overlay.setAttribute('aria-hidden', 'false');
@@ -443,7 +215,7 @@ function openSettings(): void {
 function focusableItems(): HTMLElement[] {
   return [
     ...dialog.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]',
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
     ),
   ].filter(element => element.getClientRects().length > 0);
 }
@@ -482,9 +254,10 @@ sections.forEach((button, name) => {
 });
 
 const filter = root.querySelector<HTMLInputElement>('#settings-filter');
+const filterClear = root.querySelector<HTMLButtonElement>('#settings-filter-clear');
 const noResults = root.querySelector<HTMLElement>('#settings-no-results');
-filter?.addEventListener('input', () => {
-  const query = filter.value.trim().toLowerCase();
+const applyFilter = (): void => {
+  const query = filter?.value.trim().toLowerCase() ?? '';
   let visible = 0;
   sections.forEach(button => {
     const matches = button.textContent?.toLowerCase().includes(query) ?? false;
@@ -492,7 +265,18 @@ filter?.addEventListener('input', () => {
     if (matches) visible++;
   });
   if (noResults) noResults.hidden = visible !== 0;
+  if (filterClear) filterClear.hidden = !query;
+};
+filter?.addEventListener('input', applyFilter);
+filterClear?.addEventListener('click', event => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (!filter) return;
+  filter.value = '';
+  applyFilter();
+  filter.focus();
 });
+applyFilter();
 
 themeButtons.forEach(button => {
   button.addEventListener('click', async () => {
@@ -612,7 +396,7 @@ adBlockToggle?.addEventListener('change', () => {
   writeSetting('adBlock', adBlockToggle.checked);
   for (const frame of frames.values()) {
     frame.contentWindow?.postMessage(
-      { type: '_lunar-adblock', enabled: adBlockToggle.checked },
+      { type: '_adblock', enabled: adBlockToggle.checked },
       location.origin,
     );
   }
@@ -629,7 +413,7 @@ root.querySelectorAll<HTMLButtonElement>('[data-clear-game-data]').forEach(butto
       window.dispatchEvent(new CustomEvent('_settings-clear-game-data', { detail: kind }));
       for (const frame of frames.values()) {
         try {
-          if (new URL(frame.src, location.href).pathname === '/games') {
+          if (new URL(frame.src, location.href).pathname === '/gm4') {
             frame.contentWindow?.postMessage(
               { type: '_settings-clear-game-data', kind },
               location.origin,
@@ -659,7 +443,7 @@ function showSettingsError(message: string) {
 async function clearGameFrameCaches(): Promise<void> {
   const targets = [...frames.values()].filter(frame => {
     try {
-      return new URL(frame.src, location.href).pathname === '/games';
+      return new URL(frame.src, location.href).pathname === '/gm4';
     } catch {
       return false;
     }
@@ -675,12 +459,12 @@ async function clearGameFrameCaches(): Promise<void> {
     }
     function onMessage(event: MessageEvent) {
       if (event.origin !== location.origin) return;
-      if (event.data?.type !== '_lunar-clear-caches-done') return;
+      if (event.data?.type !== '_clear-caches-done') return;
       if (--remaining <= 0) finish();
     }
     window.addEventListener('message', onMessage);
     for (const frame of targets) {
-      frame.contentWindow?.postMessage({ type: '_lunar-clear-caches' }, location.origin);
+      frame.contentWindow?.postMessage({ type: '_clear-caches' }, location.origin);
     }
   });
 }
@@ -693,7 +477,7 @@ async function exportStore(store: LocalForage): Promise<Record<string, unknown>>
 root.querySelector('#settings-export')?.addEventListener('click', async () => {
   const browserData = await exportStored();
   const payload = {
-    format: 'lunar-data-v1',
+    format: 'data-v1',
     browserData,
     settings: await exportStore(configAPI.store),
     extensions: await exportStore(configAPI.extensions),
@@ -705,7 +489,7 @@ root.querySelector('#settings-export')?.addEventListener('click', async () => {
   );
   const anchor = document.createElement('a');
   anchor.href = blobUrl;
-  anchor.download = `lunar-data-${new Date().toISOString().slice(0, 10)}.json`;
+  anchor.download = `site-data-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -755,7 +539,8 @@ importFile?.addEventListener('change', async () => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data?.format !== 'lunar-data-v1') throw new Error('Invalid export');
+    if (data?.format !== 'data-v1' && data?.format !== 'lunar-data-v1')
+      throw new Error('Invalid export');
     await importStored(data.browserData ?? {});
     for (const [name, store] of [
       ['settings', configAPI.store],
@@ -844,13 +629,13 @@ const cloakFavicons: Record<string, string> = {
 };
 
 function setCloakFavicon(value: string): void {
-  document.querySelector('[data-lunar-cloak-favicon]')?.remove();
+  document.querySelector('[data-cloak-favicon]')?.remove();
   const href = cloakFavicons[value];
   if (!href) return;
   const icon = document.createElement('link');
   icon.rel = 'icon';
   icon.href = href;
-  icon.dataset.lunarCloakFavicon = '';
+  icon.dataset.cloakFavicon = '';
   document.head.append(icon);
 }
 
@@ -860,8 +645,7 @@ sitePreset?.addEventListener('change', async () => {
   setCloakFavicon(sitePreset.value);
   if (sitePreset.value) {
     const previousTransport = ((await configAPI.get('transport').catch(() => null)) ?? 'epoxy') as
-      | 'epoxy'
-      | 'libcurl';
+      'epoxy' | 'libcurl';
     try {
       await configAPI.set('transport', 'libcurl');
       await wrapper.applyTransport();
@@ -953,9 +737,8 @@ void configAPI.get('wisp').then(value => {
 });
 
 const cachedTheme = readSetting<string>('theme', 'rose-pine');
-applyTheme(Object.hasOwn(themes, cachedTheme) ? (cachedTheme as ThemeName) : 'rose-pine');
+applyTheme(isThemeName(cachedTheme) ? cachedTheme : 'rose-pine');
 document.title = 'SuperMath';
-initNightSettings(root);
 
 const clearCacheButton = root.querySelector<HTMLButtonElement>('#settings-clear-cache');
 clearCacheButton?.addEventListener('click', async () => {
@@ -984,8 +767,7 @@ void Promise.all([
   configAPI.get('showQuote'),
   configAPI.get('transport'),
 ]).then(([theme, engine, suggestions, favorites, quote, transport]) => {
-  const selectedTheme =
-    typeof theme === 'string' && Object.hasOwn(themes, theme) ? (theme as ThemeName) : 'rose-pine';
+  const selectedTheme = isThemeName(theme) ? theme : 'rose-pine';
   applyTheme(selectedTheme);
   writeSetting('theme', selectedTheme);
   if (engineSelect) {

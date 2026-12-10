@@ -38,13 +38,11 @@ const deployment = process.env.STATIC_BUILD
 const viteConfig = {
   server: {
     allowedHosts: true,
-    proxy: {
-      '/night-auth': `http://127.0.0.1:${Number(process.env.PORT) || 8080}`,
-    },
   },
   build: {
     minify: 'terser',
     sourcemap: false,
+    modulePreload: process.env.STATIC_BUILD ? false : undefined,
     terserOptions: {
       compress: {
         drop_debugger: true,
@@ -157,6 +155,7 @@ const viteConfig = {
 export default defineConfig({
   output: 'server',
   fetchFile: null,
+  base: process.env.STATIC_BUILD ? './' : '/',
   adapter: node({ mode: 'middleware' }),
   devToolbar: {
     enabled: false,
@@ -167,8 +166,6 @@ export default defineConfig({
   integrations: [
     playformCompress({
       CSS: true,
-      // Vite already runs Terser for every client chunk; a second Terser pass
-      // adds build time for only a few kilobytes of extra compression.
       JavaScript: false,
       JSON: true,
       HTML: {

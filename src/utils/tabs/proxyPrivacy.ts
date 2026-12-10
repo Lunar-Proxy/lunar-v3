@@ -24,7 +24,7 @@ export async function createProxyPrivacyPlugin(): Promise<any> {
   const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
   return new (class extends ManagedPlugin {
     constructor() {
-      super('lunar-proxy-privacy', []);
+      super('proxy-privacy', []);
     }
 
     install(frame: any): void {
@@ -54,7 +54,7 @@ export async function createProxyPrivacyPlugin(): Promise<any> {
       this.tap(frame.hooks.init.post, (page: any) => {
         const win = page.window as Window;
         win.addEventListener('message', event => {
-          if (event.source !== win.parent || event.data?.type !== '_lunar-adblock') return;
+          if (event.source !== win.parent || event.data?.type !== '_adblock') return;
           enabled = event.data.enabled === true;
         });
       });

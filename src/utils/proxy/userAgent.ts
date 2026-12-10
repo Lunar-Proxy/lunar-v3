@@ -87,7 +87,7 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
   const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
   return new (class extends ManagedPlugin {
     constructor() {
-      super('lunar-proxy-user-agent', []);
+      super('proxy-user-agent', []);
     }
 
     install(frame: any): void {

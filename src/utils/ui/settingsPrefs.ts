@@ -1,7 +1,7 @@
 import { readStored, writeStored } from '../storage';
 
 export type LinkTargetBehavior = 'new-tab' | 'same-tab';
-const PREFIX = 'lunar.settings.';
+const PREFIX = 'prefs.';
 
 export function readSetting<T>(key: string, fallback: T): T {
   return readStored<T>(PREFIX + key, fallback);

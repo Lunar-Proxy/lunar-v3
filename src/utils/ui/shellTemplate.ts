@@ -10,7 +10,7 @@ export type ShellTemplate = {
 };
 
 const TEMPLATE =
-  /<template\b(?=[^>]*\bid=(?:"|')?build-shell-template(?:"|')?(?:\s|>))[^>]*>([\s\S]*?)<\/template>/i;
+  /<template\b(?=[^>]*\bid=(?:"|')?app-source(?:"|')?(?:\s|>))[^>]*>([\s\S]*?)<\/template>/i;
 const COMPONENT_STYLE_MARKERS = ['.settings-overlay', '.menu-item'];
 
 function attribute(tag: string, name: string): string | undefined {
@@ -32,8 +32,8 @@ export function extractShellTemplate(html: string, cssAssets: ShellCssAsset[] = 
 
   const inlineStyles = Array.from(
     shellPageWithoutTemplate.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi),
-    ([, css]) => css,
-  );
+    ([, css]) => css.replace(/@import[^;]+;/gi, '').trim(),
+  ).filter(Boolean);
 
   for (const asset of cssAssets) {
     if (COMPONENT_STYLE_MARKERS.some(marker => asset.content.includes(marker))) {

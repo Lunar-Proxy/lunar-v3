@@ -20,6 +20,7 @@ import { createFramedWispRouter } from './server/plugins/framedWisp';
 import { createChiiUpgradeRouter } from './server/plugins/chii';
 import { routeUpgrade } from './src/utils/upgrade-router';
 import { createAuthRelay } from '@nightnetwork/night-plus/server';
+import { extraNightAuthFastify } from './server/index/nightAuth';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
@@ -176,6 +177,8 @@ await app.register(fastifyHelmet, {
 await app.register(fastifyMiddie);
 
 const nightRelay = createAuthRelay({ prefix: '/night-auth' });
+app.all('/night-auth/login/mfa', { bodyLimit: 8 * 1024 * 1024 }, extraNightAuthFastify());
+app.all('/night-auth/passkey/*', { bodyLimit: 8 * 1024 * 1024 }, extraNightAuthFastify());
 app.all('/night-auth/*', { bodyLimit: 8 * 1024 * 1024 }, nightRelay.fastify());
 
 app.use((_req: any, res: any, next: any) => {

@@ -1,21 +1,41 @@
 import { createServer } from 'node:http';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { convertHtmlToSvg, convertHtmlToXml } from './svgWrapper';
 
 interface Page {
   route: string;
-  svg: string;
-  xml: string;
+  file: string;
+  entry: boolean;
 }
-
-const PAGES: Page[] = [{ route: '/', svg: 'index.svg', xml: 'index.xml' }];
 
 const distClient = path.resolve('dist/client');
 const entry = path.resolve('dist/server/entry.mjs');
+const manifestPath = path.resolve('dist/.lunar-build.json');
+
+const aliases: Record<string, string> = existsSync(manifestPath)
+  ? (JSON.parse(readFileSync(manifestPath, 'utf8')).routeAliases ?? {})
+  : {};
+
+const PAGES: Page[] = [
+  { route: '/', file: 'index', entry: true },
+  ...Object.values(aliases).map(alias => ({ route: `/${alias}`, file: alias, entry: false })),
+];
+
+function relativizeHtml(html: string): string {
+  return html
+    .replace(
+      /\b(src|href|action|poster|data)=(["'])(\/(?!\/)[^"']*)\2/gi,
+      (_match, attribute: string, quote: string, url: string) =>
+        `${attribute}=${quote}.${url}${quote}`,
+    )
+    .replace(
+      /url\(\s*(["']?)(\/(?!\/)[^)"']*)\1\s*\)/gi,
+      (_match, quote: string, url: string) => `url(${quote}.${url}${quote})`,
+    );
+}
 
 async function renderPages(): Promise<void> {
   if (!existsSync(entry)) {
@@ -48,20 +68,17 @@ async function renderPages(): Promise<void> {
     for (const page of PAGES) {
       const response = await fetch(`${origin}${page.route}`);
       if (!response.ok) {
-        throw new Error(`Rendering ${page.route} failed with ${response.status}`);
+        console.warn(`[svg] skipping ${page.route} (${response.status})`);
+        continue;
       }
       const html = await response.text();
 
-      const svg = convertHtmlToSvg(html);
-      const xml = convertHtmlToXml(html);
-      const outputs: Array<[string, string | Buffer]> = [
-        ['index.html', html],
-        [page.svg, svg],
-        [page.xml, xml],
-        ['index.xhtml', xml],
-        ['index.xht', xml],
-        ['index.svgz', gzipSync(svg)],
-      ];
+      const outputs: Array<[string, string]> = page.entry
+        ? [
+            ['index.svg', convertHtmlToSvg(html)],
+            ['index.xml', convertHtmlToXml(html)],
+          ]
+        : [[`${page.file}.html`, relativizeHtml(html)]];
       for (const [name, content] of outputs) {
         await writeFile(path.join(distClient, name), content);
       }

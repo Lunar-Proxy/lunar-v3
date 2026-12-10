@@ -10,7 +10,7 @@ import FontPreload from '../layouts/FontPreload.astro';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <FontPreload />
-    <style is:inline data-shell-ignore>
+    <style is:inline data-keep>
       :root {
         --crust: #191724;
         --mantle: #191724;
@@ -52,21 +52,17 @@ import FontPreload from '../layouts/FontPreload.astro';
       }
 
       body {
-        background: var(--base);
+        background-color: var(--base);
+        background-image:
+          linear-gradient(var(--surface0) 1px, transparent 1px),
+          linear-gradient(90deg, var(--surface0) 1px, transparent 1px);
+        background-size: 48px 48px;
         color: var(--text);
         font-family: 'Outfit', sans-serif;
         font-weight: 400;
         line-height: 1.75;
         min-height: 100vh;
         overflow: auto;
-      }
-
-      body {
-        background-image:
-          linear-gradient(var(--surface0) 1px, transparent 1px),
-          linear-gradient(90deg, var(--surface0) 1px, transparent 1px);
-        background-size: 48px 48px;
-        background-color: var(--base);
       }
 
       img {
@@ -609,8 +605,6 @@ import FontPreload from '../layouts/FontPreload.astro';
       }
 
       .ew-note {
-        font-size: 0.82rem;
-        color: var(--subtext0);
         font-family: 'Inter', sans-serif;
         font-size: 0.75rem;
         color: var(--overlay1);
@@ -1000,10 +994,11 @@ import FontPreload from '../layouts/FontPreload.astro';
     />
     <title>SuperMath</title>
     <script src="../utils/ui/dom"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" data-keep />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+      data-keep
     />
   </head>
   <body>
@@ -1502,6 +1497,6 @@ import FontPreload from '../layouts/FontPreload.astro';
         <span>v1.0</span>
       </div>
     </footer>
-    <template id="browser-shell-template" data-initial-page-delay="2500"><BrowserShell /></template>
+    <template id="app-template" data-delay="2500"><BrowserShell /></template>
   </body>
 </html>

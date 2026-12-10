@@ -72,6 +72,9 @@ import {
   Wrench,
 } from 'lucide';
 import { setShadowHost } from './shadow';
+import { applyThemeVariables, isThemeName } from './themes';
+import { readStored, storageReady } from '../storage';
+import { appBasePath, appUrl } from '../build';
 import './fontsub';
 
 const lucide: Record<string, any> = {
@@ -172,9 +175,6 @@ Event.prototype.stopImmediatePropagation = function (this: Event, ...args: unkno
   return origStop.apply(this, args as []);
 };
 
-const yieldToMain = (): Promise<unknown> =>
-  (globalThis as any).scheduler?.yield?.() ?? new Promise(r => setTimeout(r, 0));
-
 export function replaceIcons(scope: ParentNode = app) {
   const targets = Array.from(scope.querySelectorAll(ICON_SELECTOR));
   if (scope instanceof Element && scope.matches(ICON_SELECTOR)) targets.unshift(scope);
@@ -207,96 +207,126 @@ export function replaceIcons(scope: ParentNode = app) {
   }
 }
 
+const HOME_PATHS = new Set(['/', '/index.html', '/index.svg', '/index.xml']);
+
+function isHomePath(): boolean {
+  const base = appBasePath();
+  const pathname = window.location.pathname;
+  if (pathname === base) return true;
+  const relative = pathname.startsWith(base) ? `/${pathname.slice(base.length)}` : pathname;
+  return HOME_PATHS.has(relative);
+}
+
+function waitForStorage(): Promise<void> {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, 300);
+    void storageReady().then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 async function boot() {
-  const home = new Set([
-    '/',
-    '/index.svg',
-    '/index.svgz',
-    '/index.xml',
-    '/index.xhtml',
-    '/index.xht',
-  ]);
-  const isHome = home.has(window.location.pathname);
-  let template = document.querySelector<HTMLTemplateElement>('#browser-shell-template');
+  if (document.contentType !== 'text/html') {
+    const ns = 'http://www.w3.org/1999/xhtml';
+    document.createElement = function (tag: string, options?: ElementCreationOptions) {
+      return document.createElementNS(ns, tag, options);
+    } as typeof document.createElement;
+    for (const name of ['head', 'body'] as const) {
+      if (document[name]) continue;
+      const element = document.querySelector(name);
+      if (element)
+        Object.defineProperty(document, name, { get: () => element, configurable: true });
+    }
+  }
+  const isHome = isHomePath();
+  let template = document.querySelector<HTMLTemplateElement>('#app-template');
   let generatedShellStyles: string[] = [];
   let generatedInlineStyles: string[] = [];
 
-  if (!template) {
-    if (isHome) {
-      await new Promise(resolve => setTimeout(resolve, 900));
-      try {
-        const moduleUrl = new URL('/shell.js', window.location.href);
-        const shellModule = await import(/* @vite-ignore */ moduleUrl.href);
-        generatedShellStyles = shellModule.styles ?? [];
-        generatedInlineStyles = shellModule.inlineStyles ?? [];
-        template = document.createElement('template');
-        template.dataset.initialPageDelay = '900';
-        template.innerHTML = shellModule.default;
-      } catch (error) {
-        console.error('[shell] failed to import the browser shell', error);
-      }
-    }
-
-    if (!template) {
-      replaceIcons(document);
-      await import('../index');
-      return;
-    }
-  } else if (isHome) {
-    const initialPageDelay = Number(template.dataset.initialPageDelay);
-    if (initialPageDelay > 0) {
-      await new Promise(resolve => setTimeout(resolve, Math.min(900, initialPageDelay)));
+  if (!template && isHome) {
+    await new Promise(resolve => setTimeout(resolve, 900));
+    try {
+      const moduleUrl = new URL('shell.js', new URL('.', document.baseURI));
+      const shellModule = await import(/* @vite-ignore */ moduleUrl.href);
+      generatedShellStyles = shellModule.styles ?? [];
+      generatedInlineStyles = shellModule.inlineStyles ?? [];
+      template = document.createElement('template');
+      template.innerHTML = shellModule.default;
+    } catch (error) {
+      console.error('[shell] failed to import the browser shell', error);
     }
   }
 
-  const shellFragment = template.content;
+  if (!template) {
+    replaceIcons(document);
+    await import('../index');
+    return;
+  }
+
+  if (isHome) {
+    const delay = Number(template.dataset.delay);
+    if (delay > 0) {
+      await new Promise(resolve => setTimeout(resolve, Math.min(900, delay)));
+    }
+  }
+
+  await waitForStorage();
+  const cachedTheme = readStored<string>('prefs.theme', '');
+  let shellFragment = template.content;
+  if (!shellFragment?.childNodes.length) {
+    shellFragment = document.createDocumentFragment();
+    while (template.firstChild) shellFragment.appendChild(template.firstChild);
+  }
   template.remove();
 
   const shell = document.body.attachShadow({ mode: 'closed' });
-  // Keep light DOM (Night's auth widget, toasts, dialogs) rendering under the
-  // shell; the shell's fixed app container paints over it.
   shell.append(document.createElement('slot'));
   app = document.createElement('div');
   const container = app as HTMLDivElement;
-  container.id = 'lunar-app';
+  container.id = 'app';
   container.style.cssText =
-    'position:fixed;inset:0;z-index:2147482999;overflow:auto;display:block;background:var(--color-bg-default);';
+    'position:fixed;inset:0;z-index:2147482999;overflow:auto;display:block;background:var(--color-bg-default,#191724);visibility:hidden;';
+  if (isThemeName(cachedTheme)) {
+    applyThemeVariables(container, cachedTheme);
+    applyThemeVariables(document.documentElement, cachedTheme);
+  }
   shell.append(app);
   setShadowHost(shell);
+
   const seen = new Set<string>();
   const addLink = (href: string) => {
     if (!href || seen.has(href)) return;
     seen.add(href);
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = href;
+    link.href = appUrl(href);
     shell.appendChild(link);
   };
 
   for (const el of document.head.children) {
-    if (el.hasAttribute('data-shell-ignore')) continue;
-    if (el instanceof HTMLStyleElement && el.textContent?.trim()) {
+    if (el.hasAttribute('data-keep')) continue;
+    const tag = el.localName;
+    if (tag === 'style' && el.textContent?.trim()) {
       shell.appendChild(el.cloneNode(true));
-    } else if (el instanceof HTMLLinkElement && el.rel === 'stylesheet') {
-      addLink(el.href);
+    } else if (tag === 'link' && el.getAttribute('rel') === 'stylesheet') {
+      addLink(el.getAttribute('href') ?? (el as HTMLLinkElement).href);
     }
   }
-  for (const href of generatedShellStyles) addLink(new URL(href, document.baseURI).href);
+  for (const href of generatedShellStyles) addLink(href);
   for (const content of generatedInlineStyles) {
     const style = document.createElement('style');
     style.textContent = content;
     shell.appendChild(style);
   }
 
-  app.append(shellFragment.cloneNode(true));
-  await yieldToMain();
-
-  await import('../index');
-  await import('./sidebar');
-  await import('./settings');
-
+  app.append(shellFragment);
   replaceIcons();
+  container.style.visibility = '';
+
+  await Promise.all([import('../index'), import('./sidebar'), import('./settings')]);
 }
 
-if (document.body) boot();
+if (document.body || document.querySelector('body')) boot();
 else document.addEventListener('DOMContentLoaded', boot, { once: true });

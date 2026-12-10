@@ -337,7 +337,10 @@ function toXhtml(source: string, rewriteUrls: boolean, neutralizeModuleScripts =
     if (RAW_TEXT_ELEMENTS.has(tag)) {
       const serializeRaw = (body: string): string => {
         if (body.length === 0) return '';
-        if (tag === 'style') return cdata(stripCssComments(body));
+        if (tag === 'style') {
+          const css = stripCssComments(body);
+          return cdata(rewriteUrls ? rewriteCssUrls(css) : css);
+        }
         return tag === 'script' ? cdata(body) : escapeXmlText(body);
       };
       const closePattern = new RegExp(`</${rawName}\\s*>`, 'i');
@@ -765,7 +768,7 @@ export function convertHtmlToXml(html: string): string {
     ? stripped.replace(/<html(\s[^>]*)?>/i, `<html xmlns="${XHTML_NS}"$1>`)
     : `<html xmlns="${XHTML_NS}"><body>${stripped}</body></html>`;
 
-  let serialized = toXhtml(withNamespace, false, true);
+  let serialized = toXhtml(withNamespace, true, true);
 
   const bootstrap = `<script>${cdata(DOCUMENT_SHIM + '\n' + XML_MODULE_FALLBACK)}</script>`;
   serialized = /<\/body\s*>/i.test(serialized)

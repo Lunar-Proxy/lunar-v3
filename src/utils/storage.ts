@@ -2,6 +2,14 @@ import localForage from 'localforage';
 
 const DB_NAME = '_l7n2v9k4';
 const STORE_NAME = '_p4f';
+const SETTINGS_PREFIX = 'prefs.';
+const LEGACY_SETTINGS_PREFIX = 'lunar.settings.';
+
+function legacyKeyFor(key: string): string | null {
+  return key.startsWith(SETTINGS_PREFIX)
+    ? LEGACY_SETTINGS_PREFIX + key.slice(SETTINGS_PREFIX.length)
+    : null;
+}
 
 const store = localForage.createInstance({ name: DB_NAME, storeName: STORE_NAME });
 const cache = new Map<string, string | null>();
@@ -39,7 +47,19 @@ export function storageReady(): Promise<void> {
 }
 
 export function readStored<T>(key: string, fallback: T): T {
-  const raw = cache.get(key);
+  let raw = cache.get(key);
+  if (raw === undefined) {
+    const legacy = legacyKeyFor(key);
+    if (legacy !== null) {
+      const legacyRaw = cache.get(legacy);
+      if (legacyRaw !== undefined) {
+        cache.set(key, legacyRaw);
+        void store.setItem(key, legacyRaw).catch(() => {});
+        void store.removeItem(legacy).catch(() => {});
+        raw = legacyRaw;
+      }
+    }
+  }
   if (raw === undefined) {
     void storageReady();
     return fallback;
@@ -61,16 +81,6 @@ export function writeStored<T>(key: string, value: T): void {
   }
   cache.set(key, raw);
   void store.setItem(key, raw).catch(() => {});
-}
-
-export async function readStoredAsync<T>(key: string, fallback: T): Promise<T> {
-  await storageReady();
-  return readStored(key, fallback);
-}
-
-export async function writeStoredAsync<T>(key: string, value: T): Promise<void> {
-  await storageReady();
-  writeStored(key, value);
 }
 
 export async function removeStored(key: string): Promise<void> {

@@ -186,6 +186,10 @@
   }
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   height: 100%;
@@ -207,17 +211,6 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  #lunar-app.theme-transition,
-  #lunar-app.theme-transition *,
-  html.theme-transition,
-  html.theme-transition * {
-    transition-property: color, background-color, border-color, outline-color, fill, stroke;
-    transition-duration: 180ms;
-    transition-timing-function: ease-out;
   }
 }
 

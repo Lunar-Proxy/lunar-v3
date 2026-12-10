@@ -1,6 +1,7 @@
 import { gameSlug, uniqueGames, GAME_PAGE_SIZE, type Game } from './gameCatalog';
 import { imageTag, observeCachedImages, registerImageUrl, clearImageCache } from './imageCache';
 import { readStored, storageReady, writeStored, forgetStored } from '../storage';
+import { internalAppUrl } from '../build';
 
 await storageReady();
 
@@ -297,7 +298,7 @@ function navGame(card: HTMLElement) {
   try {
     sessionStorage.setItem('_g7l', JSON.stringify(game));
   } catch {}
-  window.location.href = '/launcher?g=' + encodeURIComponent(s);
+  window.location.href = internalAppUrl('/launcher') + '?g=' + encodeURIComponent(s);
 }
 
 function mergeProviderGames(imported: Game[]) {
@@ -379,7 +380,7 @@ window.addEventListener('message', event => {
 });
 
 window.addEventListener('message', event => {
-  if (event.origin !== location.origin || event.data?.type !== '_lunar-clear-caches') return;
+  if (event.origin !== location.origin || event.data?.type !== '_clear-caches') return;
   void (async () => {
     try {
       const { clearSpaceGameCache } = await import('./spaceGames');
@@ -387,10 +388,7 @@ window.addEventListener('message', event => {
     } catch {}
     await clearImageCache().catch(() => {});
     try {
-      (event.source as Window | null)?.postMessage(
-        { type: '_lunar-clear-caches-done' },
-        location.origin,
-      );
+      (event.source as Window | null)?.postMessage({ type: '_clear-caches-done' }, location.origin);
     } catch {}
   })();
 });

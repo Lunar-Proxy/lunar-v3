@@ -3,6 +3,7 @@ export type ServiceWorkerConfig = {
   prefix: string;
   virtualWasm: string;
   wasmAsset: string;
+  staticBuild: boolean;
 };
 
 export function renderServiceWorker(template: string, config: ServiceWorkerConfig): string {
@@ -11,6 +12,7 @@ export function renderServiceWorker(template: string, config: ServiceWorkerConfi
     PREFIX: config.prefix,
     VIRTUAL_WASM: config.virtualWasm,
     STATIC_WASM: config.wasmAsset,
+    STATIC_BUILD: String(config.staticBuild),
   };
   const output = template.replace(/__([A-Z_]+)__/g, (token, key: string) => {
     const value = replacements[key];

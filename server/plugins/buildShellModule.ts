@@ -13,9 +13,7 @@ async function findPage(): Promise<string> {
     try {
       await fs.access(candidate);
       return candidate;
-    } catch {
-      // Try Astro's alternate trailing-slash output path.
-    }
+    } catch {}
   }
   throw new Error('Prerendered shell page was not found');
 }
@@ -48,7 +46,7 @@ const shell = extractShellTemplate(html, cssFiles);
 
 await fs.writeFile(
   path.join(clientDir, 'shell.js'),
-  `/* lunar-shell-module */\nexport const styles = ${JSON.stringify(shell.styles)};\nexport const inlineStyles = ${JSON.stringify(shell.inlineStyles)};\nexport default ${JSON.stringify(shell.html)};\n`,
+  `/* shell-module */\nexport const styles = ${JSON.stringify(shell.styles)};\nexport const inlineStyles = ${JSON.stringify(shell.inlineStyles)};\nexport default ${JSON.stringify(shell.html)};\n`,
 );
 await fs.rm(pagePath, { force: true });
 if (pagePath.endsWith(`${path.sep}index.html`)) {

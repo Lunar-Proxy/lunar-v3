@@ -1,3 +1,52 @@
+let cachedBase: string | null = null;
+
+export function appBasePath(): string {
+  if (cachedBase !== null) return cachedBase;
+  if (typeof document === 'undefined') return (cachedBase = '/');
+  const directory = (href: string): string => {
+    try {
+      return new URL(href).pathname.replace(/[^/]*$/, '') || '/';
+    } catch {
+      return '/';
+    }
+  };
+  const ownAbout = /^about:/i.test(location.href);
+  for (const frame of [window.top, window.parent, window]) {
+    try {
+      if (!frame) continue;
+      const href = frame.location.href;
+      if (!/^https?:/i.test(href)) continue;
+      if (!ownAbout && frame !== window && frame.location.origin !== location.origin) continue;
+      return (cachedBase = directory(href));
+    } catch {}
+  }
+  return (cachedBase = directory(location.href));
+}
+
+export function appUrl(value: string): string {
+  if (!value.startsWith('/') || value.startsWith('//')) return value;
+  const base = appBasePath();
+  return base === '/' ? value : `${base.replace(/\/$/, '')}${value}`;
+}
+
+function staticDeployment(): boolean {
+  try {
+    return typeof DEPLOYMENT === 'string' && DEPLOYMENT === 'Static Build';
+  } catch {
+    return false;
+  }
+}
+
+export function internalAppUrl(value: string): string {
+  if (!value.startsWith('/') || value.startsWith('//')) return value;
+  const match = /^([^?#]*)([?#].*)?$/.exec(value);
+  const pathname = match?.[1] ?? value;
+  const rest = match?.[2] ?? '';
+  if (!staticDeployment()) return appUrl(pathname) + rest;
+  const trimmed = pathname.replace(/\/+$/, '');
+  return appUrl(trimmed ? `${trimmed}.html` : '/index.svg') + rest;
+}
+
 export function routePrefix(): string {
   try {
     if (typeof __LUNAR_PREFIX__ === 'string' && __LUNAR_PREFIX__) return __LUNAR_PREFIX__;

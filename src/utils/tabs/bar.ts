@@ -12,6 +12,7 @@ import {
   replaceIcons,
   onTabRemoved,
 } from './state';
+import { internalAppUrl } from '../build';
 import { appendHost, host } from '../ui/shadow';
 import { INTERNAL_PROTOS } from './types';
 import { spinnerTimeout, spinner } from './favicon';
@@ -111,7 +112,11 @@ function recordTabHistory(id: number, url: string) {
   const normalizedUrl = normalizeHistoryUrl(url);
 
   if (pending) {
-    const expected = [pending.targetUrl, history[pending.targetIndex], history[pending.targetIndex + pending.direction]];
+    const expected = [
+      pending.targetUrl,
+      history[pending.targetIndex],
+      history[pending.targetIndex + pending.direction],
+    ];
     const matchesTarget = expected.some(
       entry => entry !== undefined && normalizeHistoryUrl(entry) === normalizedUrl,
     );
@@ -185,7 +190,7 @@ function moveHistory(direction: -1 | 1) {
     if (stepFrameHistory(scramFrame, direction)) return;
 
     if (targetUrl.startsWith('/')) {
-      iframe.src = targetUrl;
+      iframe.src = internalAppUrl(targetUrl);
       urls.set(id, targetUrl);
       emit(id, targetUrl);
       return;
@@ -229,7 +234,7 @@ reload?.addEventListener('click', () => {
     const url = iframe.src && iframe.src !== 'about:blank' ? iframe.src : urls.get(id);
     if (!url) return;
     navAction(id, () => {
-      iframe.src = url;
+      iframe.src = internalAppUrl(url);
     });
   }
 });
@@ -355,7 +360,7 @@ const favoritesRow = host.querySelector('#pin-row') as HTMLElement | null;
 
 type Favorite = { title: string; url: string; icon: string };
 
-const HIDDEN_FAVORITES = new Set(['lunar://g4m']);
+const HIDDEN_FAVORITES = new Set(['lunar://gm4']);
 
 let bookmarkCache: Favorite[] | null = null;
 async function readFavorites(): Promise<Favorite[]> {

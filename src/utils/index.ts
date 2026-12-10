@@ -7,10 +7,10 @@ import { toggleChiiDevtools } from './chii';
 import { wrapper } from './proxy/backend';
 import { initEnginePicker } from './search/enginePicker';
 import { storageReady } from './storage';
+import { internalAppUrl } from './build';
 
-void wrapper.prepareServiceWorker().catch(() => null);
-await configAPI.init();
-await storageReady();
+void wrapper.init().catch(() => null);
+await Promise.all([configAPI.init(), storageReady()]);
 tabs.init();
 initEnginePicker();
 
@@ -31,7 +31,7 @@ window.addEventListener('message', event => {
     return;
   }
   spinnerTimeout(id);
-  frame.src = '/new';
+  frame.src = internalAppUrl('/new');
   setTabUrl(id, '/new');
   icons.delete(id);
   emit(id, '/new');

@@ -1,5 +1,4 @@
-const SHELL_TEMPLATE =
-  /<template\b(?=[^>]*\bid=["']browser-shell-template["'])[^>]*>[\s\S]*?<\/template>/i;
+const SHELL_TEMPLATE = /<template\b(?=[^>]*\bid=["']app-template["'])[^>]*>[\s\S]*?<\/template>/i;
 
 export function stripShellTemplate(source: string): string {
   return source.replace(SHELL_TEMPLATE, '');

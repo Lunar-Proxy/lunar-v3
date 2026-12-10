@@ -302,7 +302,7 @@ const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
 };
 
 function isCodecScript(code: string): boolean {
-  return code.includes('lunar-codec-v1') || code.includes('/.{1,2}/g');
+  return code.includes('codec-v1') || code.includes('/.{1,2}/g');
 }
 
 function serializesInjectedFunctions(code: string): boolean {
@@ -351,7 +351,7 @@ async function main() {
   const obfuscateTasks = files.map(async filePath => {
     const label = path.relative(distClient, filePath);
     const source = await fs.readFile(filePath, 'utf8');
-    if (source.startsWith('/* lunar-shell-module */')) return false;
+    if (source.startsWith('/* shell-module */')) return false;
     const relativePath = label.split(path.sep).join('/');
     const engineDir = manifest?.engineDir.replace(/^\//, '').replace(/\/$/, '');
     const isEngineScript = !!engineDir && relativePath.startsWith(`${engineDir}/`);

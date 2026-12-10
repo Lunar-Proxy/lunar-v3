@@ -1,6 +1,6 @@
 const TIMEOUT_MS = 3000;
 
-export async function tryServer(url: string): Promise<number | '-'> {
+export async function tryServer(url: string, timeoutMs = TIMEOUT_MS): Promise<number | '-'> {
   return new Promise(resolve => {
     const start = Date.now();
     let socket: WebSocket;
@@ -21,7 +21,7 @@ export async function tryServer(url: string): Promise<number | '-'> {
       } catch {}
       resolve(result);
     };
-    const timer = setTimeout(() => finish('-'), TIMEOUT_MS);
+    const timer = setTimeout(() => finish('-'), timeoutMs);
 
     socket.onopen = () => finish(Date.now() - start);
     socket.onerror = () => finish('-');

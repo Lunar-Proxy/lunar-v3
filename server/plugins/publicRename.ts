@@ -53,7 +53,8 @@ if (fsSync.existsSync(serverEngineDir)) {
   fsSync.cpSync(serverEngineDir, clientEngineDir, { recursive: true });
 }
 
-async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {  const renameMap = new Map<string, string>();
+async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {
+  const renameMap = new Map<string, string>();
   const usedNames = new Set<string>();
   const chunkPool = [
     'main',
@@ -104,7 +105,7 @@ async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, str
       const poolIndex =
         [...pathHash].reduce((sum, char) => sum + char.charCodeAt(0), 0) % chunkPool.length;
       const directory = rel.startsWith(`${engineDir}/`) ? engineDir : 'chunks';
-      const outputExt = ext === '.css' ? '.sty' : ext;
+      const outputExt = ext === '.css' && !process.env.STATIC_BUILD ? '.sty' : ext;
       let name: string;
       let collision = 0;
       do {
@@ -247,6 +248,7 @@ async function writeSeededSw(renameMap: Map<string, string>) {
     prefix: manifest.prefix,
     virtualWasm: virtualWasmPath,
     wasmAsset: staticWasmPath,
+    staticBuild: Boolean(process.env.STATIC_BUILD),
   });
   const swName = manifest.sw.replace(/^\//, '');
   await fs.writeFile(path.join(distClient, swName), content);

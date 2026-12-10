@@ -4,17 +4,17 @@ import Icons from '../components/lucide.astro';
 import PageHead from '../components/PageHead.astro';
 import { gameSlug } from '../utils/games/gameCatalog';
 import { getGames } from '../../server/games';
+import { internalAppUrl } from '../utils/build';
 
 const wanted = Astro.url.searchParams.get('g') || '';
 const game = getGames().find(entry => gameSlug(entry.name) === wanted) ?? null;
 const gameData = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
-const hasLaunchRequest = Boolean(wanted);
 ---
 
 <!doctype html>
 <html lang="en" class="h-full">
   <head>
-    <PageHead title="SuperSite — Game" description="Play games in SuperSite." analytics preloadFont />
+    <PageHead title="SuperSite" description="SuperSite." analytics preloadFont />
     <style is:global>
       @import '../styles/pages/launcher.css';
     </style>
@@ -24,73 +24,58 @@ const hasLaunchRequest = Boolean(wanted);
       import '../utils/ui/themeBridge';
     </script>
     <main class="lesson-shell">
-      <a href="/games" class="lesson-back">
+      <a href={internalAppUrl('/gm4')} class="lesson-back">
         <i data-lucide="chevron-left"></i>
         Games
       </a>
 
       <div class="lesson-content">
-        {
-          game || hasLaunchRequest ? (
-            <>
-              <header class="lesson-header">
-                <img
-                  data-lesson-icon
-                  src={game?.icon && /^(?:\/|data:|blob:)/i.test(game.icon) ? game.icon : undefined}
-                  alt=""
-                  class="lesson-icon"
-                />
-                <h1 data-lesson-name class="lesson-title">
-                  {game?.name}
-                </h1>
-                <div class="lesson-actions">
-                  <button data-lesson-mark type="button" class="lesson-btn lesson-mark" title="Favorite">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="14"
-                      height="14"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                    </svg>
-                    <span data-lesson-mark-label>Favorite</span>
-                  </button>
-                  <button data-lesson-expand type="button" class="lesson-btn">
-                    <i data-lucide="maximize" />
-                    Fullscreen
-                  </button>
-                </div>
-              </header>
+        <header class="lesson-header">
+          <img
+            data-lesson-icon
+            src={game?.icon && /^(?:\/|data:|blob:)/i.test(game.icon) ? game.icon : undefined}
+            alt=""
+            class="lesson-icon"
+          />
+          <h1 data-lesson-name class="lesson-title">
+            {game?.name}
+          </h1>
+          <div class="lesson-actions">
+            <button data-lesson-mark type="button" class="lesson-btn lesson-mark" title="Favorite">
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+              </svg>
+              <span data-lesson-mark-label>Favorite</span>
+            </button>
+            <button data-lesson-expand type="button" class="lesson-btn">
+              <i data-lucide="maximize" />
+              Fullscreen
+            </button>
+          </div>
+        </header>
 
-              <div class="lesson-stage">
-                <iframe data-lesson-embed title="Game" class="lesson-embed" allowfullscreen />
-                <div data-lesson-loading class="lesson-loading">
-                  <span class="lesson-spinner" aria-hidden="true" />
-                  <span data-lesson-status>Loading…</span>
-                </div>
-              </div>
-              {game && <script id="item-data" type="application/json" set:html={gameData} />}
-            </>
-          ) : (
-            <div class="lesson-empty">
-              <i data-lucide="gamepad-2" class="h-8 w-8" />
-              <h1>Game not found.</h1>
-              <a href="/games" class="lesson-btn">
-                <i data-lucide="chevron-left" />
-                Back to library
-              </a>
-            </div>
-          )
-        }
+        <div class="lesson-stage">
+          <iframe data-lesson-embed title="Game" class="lesson-embed" allowfullscreen />
+          <div data-lesson-loading class="lesson-loading">
+            <span class="lesson-spinner" aria-hidden="true" />
+            <span data-lesson-status>Loading…</span>
+          </div>
+        </div>
+        {game && <script id="item-data" type="application/json" set:html={gameData} />}
       </div>
     </main>
 
     <Icons />
-    {(game || hasLaunchRequest) && <script src="../utils/games/launcher" />}
+    <script src="../utils/games/launcher" />
   </body>
 </html>

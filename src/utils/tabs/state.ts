@@ -41,13 +41,15 @@ export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
 
 export async function framePlugins(id: number): Promise<any[]> {
   await wrapper.init();
-  const { CatchEscapedLinksPlugin, HttpCachePlugin } = await loadScramjetUtils();
-  const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
+  const [{ CatchEscapedLinksPlugin, HttpCachePlugin }, { ManagedPlugin }] = await Promise.all([
+    loadScramjetUtils(),
+    import('@mercuryworkshop/scramjet-controller'),
+  ]);
   class PageLinkHandler extends ManagedPlugin {
     private opener: (url: string) => WindowProxy | null;
 
     constructor(onNewTab: (url: string) => WindowProxy | null) {
-      super('lunar-link-handler', []);
+      super('link-handler', []);
       this.opener = onNewTab;
     }
 
@@ -60,6 +62,12 @@ export async function framePlugins(id: number): Promise<any[]> {
         const observedDocuments = new WeakSet<Document>();
         const boundFrames = new WeakSet<HTMLIFrameElement>();
 
+        const navigateInPlace = (url: string) => {
+          try {
+            frame.go(url);
+          } catch {}
+        };
+
         const handle = (win: Window, e: MouseEvent, button: 0 | 1) => {
           if (e.button !== button) return;
           const a =
@@ -68,12 +76,48 @@ export async function framePlugins(id: number): Promise<any[]> {
               return el?.localName === 'a' && el.hasAttribute?.('href');
             }) ?? null;
           if (!a || a.hasAttribute('download')) return;
-          openLinkInLunarTab(e, resolveProxiedUrl(a.href), this.opener, {
+          let realBase = win.location.href;
+          try {
+            realBase = resolveProxiedUrl(realBase);
+          } catch {}
+          let href = a.getAttribute('href') || a.href;
+          try {
+            href = resolveProxiedUrl(new URL(href, realBase).href);
+          } catch {}
+          const target = (a.target || '').trim().toLowerCase();
+          const wantsNewTab =
+            button === 1 ||
+            Boolean(e.ctrlKey || e.metaKey || e.shiftKey) ||
+            (target !== '' && target !== '_self' && target !== '_top' && target !== '_parent');
+          let inside = false;
+          try {
+            inside = new URL(href).origin === new URL(realBase).origin;
+          } catch {}
+          if (inside) {
+            if (!wantsNewTab) return;
+            if (button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+              if (target && target !== '_self') {
+                a.target = '_self';
+                window.setTimeout(() => {
+                  try {
+                    a.target = target;
+                  } catch {}
+                }, 0);
+              }
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            navigateInPlace(href);
+            return;
+          }
+          openLinkInLunarTab(e, href, this.opener, {
             button,
             target: a.target,
             newTabBehavior: getLinkTargetBehavior(),
             navigateCurrent: url => {
-              win.location.href = url;
+              navigateInPlace(url);
             },
           });
         };
@@ -108,12 +152,26 @@ export async function framePlugins(id: number): Promise<any[]> {
           if (!boundWindows.has(win)) {
             boundWindows.add(win);
             const nativeOpen = win.open.bind(win);
+            let realBase = win.location.href;
+            try {
+              realBase = resolveProxiedUrl(realBase);
+            } catch {}
             const guardedOpen = createLunarWindowOpenHandler(
-              win.location.href,
-              url =>
-                getLinkTargetBehavior() === 'same-tab'
-                  ? ((win.location.href = url), win)
-                  : this.opener(url),
+              realBase,
+              url => {
+                let inside = false;
+                try {
+                  const origin = new URL(url).origin;
+                  inside =
+                    origin === window.location.origin || origin === new URL(realBase).origin;
+                } catch {}
+                if (inside) return null;
+                if (getLinkTargetBehavior() === 'same-tab') {
+                  navigateInPlace(url);
+                  return win;
+                }
+                return this.opener(url);
+              },
               nativeOpen as any,
             );
             try {
@@ -172,26 +230,29 @@ export async function framePlugins(id: number): Promise<any[]> {
   const watcher = watchers.get(id);
   if (watcher) plugins.push(watcher);
 
+  const [gnMath, errorPage, skipViewTransitions, privacy, userAgent] = await Promise.all([
+    createGnMathHtmlMimePlugin(),
+    createScramjetErrorPagePlugin(),
+    createSkipViewTransitionsPlugin(),
+    createProxyPrivacyPlugin(),
+    createProxyUserAgentPlugin(),
+  ]);
   plugins.push(
     new HttpCachePlugin(),
-    await createGnMathHtmlMimePlugin(),
+    gnMath,
     new PageLinkHandler(url => newTabHandler?.(url) ?? null),
     new CatchEscapedLinksPlugin(url => {
       const { prefix, codec } = wrapper.getConfig();
       return scramjetLocationFor(url, window.location.origin, prefix, value => codec.encode(value));
     }),
-    await createScramjetErrorPagePlugin(),
-    await createSkipViewTransitionsPlugin(),
-    await createProxyPrivacyPlugin(),
-    await createProxyUserAgentPlugin(),
+    errorPage,
+    skipViewTransitions,
+    privacy,
+    userAgent,
   );
   return plugins;
 }
 
-export const getShadowRoot = (): ShadowRoot | null => {
-  const root = host;
-  return root instanceof ShadowRoot ? root : null;
-};
 export const getViewContainer = () =>
   host.querySelector<HTMLElement>('[data-view]') ?? host.querySelector<HTMLElement>('.container');
 export const replaceIcons = (scope?: ParentNode) => renderIcons(scope);
@@ -392,9 +453,10 @@ export const findTab = (id: number) =>
 export function decodeUrl(raw: string): string | null {
   try {
     const { prefix, codec } = wrapper.getConfig();
-    if (raw.includes(prefix)) {
-      const after = raw.split(prefix)[1] ?? '';
-      const segment = after.replace(/^\/+/, '').split(/[?#]/)[0];
+    const prefixIndex = raw.indexOf(prefix);
+    if (prefixIndex >= 0) {
+      const after = raw.slice(prefixIndex + prefix.length).replace(/^\/+/, '');
+      const segment = after.split(/[?#]/, 1)[0];
       if (segment) {
         const decoded = codec.decode(segment);
         if (decoded.startsWith('http')) return decoded;
@@ -412,14 +474,6 @@ export function decodeUrl(raw: string): string | null {
   }
 }
 
-/**
- * The real URL behind an already-rewritten proxy URL, or the URL unchanged.
- *
- * Links inside a proxied page carry the rewritten URL. Feeding that back into
- * another rewrite (a new tab, a reload, location.href) nests the proxy prefix,
- * and the nested request decodes to a proxy URL on our own origin, which
- * scramjet aborts as "attempted to fetch from same origin".
- */
 export function resolveProxiedUrl(url: string): string {
   let resolved = url;
   for (let depth = 0; depth < 4; depth++) {
@@ -460,7 +514,7 @@ export function tryDecodeURI(url: string): string | null {
 
 export function isScramjetErrorFrame(frame?: HTMLIFrameElement | null): boolean {
   try {
-    return frame?.contentDocument?.documentElement?.dataset.lunarScramjetError === 'true';
+    return frame?.contentDocument?.documentElement?.dataset.frameError === 'true';
   } catch {
     return false;
   }

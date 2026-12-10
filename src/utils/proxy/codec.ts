@@ -1,22 +1,24 @@
 export const codec = {
   encode: (url: string): string => {
     if (!url) return url;
-    let result = '';
+    const output = new Array<string>(url.length);
     for (let i = 0; i < url.length; i++) {
-      result += i % 2 ? String.fromCharCode(url.charCodeAt(i) ^ 2) : url[i];
+      output[i] = i % 2 ? String.fromCharCode(url.charCodeAt(i) ^ 2) : url[i];
     }
-    return encodeURIComponent(result);
+    return encodeURIComponent(output.join(''));
   },
   decode: (url: string): string => {
     if (!url) return url;
-    const [input, ...search] = url.split('?');
-    let result = '';
+    const index = url.indexOf('?');
+    const input = index < 0 ? url : url.slice(0, index);
+    const search = index < 0 ? '' : url.slice(index);
     const decoded = decodeURIComponent(input);
+    const output = new Array<string>(decoded.length);
     for (let i = 0; i < decoded.length; i++) {
-      result += i % 2 ? String.fromCharCode(decoded.charCodeAt(i) ^ 2) : decoded[i];
+      output[i] = i % 2 ? String.fromCharCode(decoded.charCodeAt(i) ^ 2) : decoded[i];
     }
-    return result + (search.length ? '?' + search.join('?') : '');
+    return output.join('') + search;
   },
 };
 
-Object.defineProperty(codec, 'codecId', { value: 'lunar-codec-v1' });
+Object.defineProperty(codec, 'codecId', { value: 'codec-v1' });

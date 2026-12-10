@@ -11,7 +11,7 @@
       <div class="settings-sidebar-heading">
         <i data-lucide="cog" aria-hidden="true"></i><span>Settings</span>
       </div>
-      <label class="settings-filter">
+      <div class="settings-filter">
         <i data-lucide="search" aria-hidden="true"></i>
         <input
           id="settings-filter"
@@ -20,7 +20,10 @@
           aria-label="Find a setting"
           autocomplete="off"
         />
-      </label>
+        <button type="button" id="settings-filter-clear" class="settings-filter-clear" aria-label="Clear search" hidden>
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
       <nav class="settings-nav" aria-label="Settings">
         <button
           type="button"
@@ -80,11 +83,7 @@
           </div>
           <div class="settings-theme-grid">
             <button type="button" class="settings-theme-card" data-theme-choice="mocha" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#20191f;--preview-chrome:#292027;--preview-surface:#352832;--preview-accent:#e3a6cb"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -96,11 +95,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="macchiato" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#19232e;--preview-chrome:#202d39;--preview-surface:#293a48;--preview-accent:#8fc7d7"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -112,11 +107,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="frappe" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#211d2b;--preview-chrome:#2a2537;--preview-surface:#373149;--preview-accent:#c0a0e5"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -128,11 +119,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="rose-pine" aria-pressed="true">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#191724;--preview-chrome:#1f1d2e;--preview-surface:#26233a;--preview-accent:#c4a7e7"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -144,11 +131,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="nord" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#202832;--preview-chrome:#27323e;--preview-surface:#323f4d;--preview-accent:#83c4c9"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -160,11 +143,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="dracula" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#201d2b;--preview-chrome:#292536;--preview-surface:#363047;--preview-accent:#c5a0f0"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -176,11 +155,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="gruvbox" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#211e1a;--preview-chrome:#29251f;--preview-surface:#373129;--preview-accent:#e7bd63"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -192,11 +167,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="everforest" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#1d2925;--preview-chrome:#24322d;--preview-surface:#303f38;--preview-accent:#a5c77f"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
                   class="settings-preview-address"
                 >
@@ -208,11 +179,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="tokyo" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#171b29;--preview-chrome:#1e2434;--preview-surface:#293247;--preview-accent:#b5a4ec"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div>
                 <div class="settings-preview-address"><i></i><b></b></div>
                 <div class="settings-preview-page"><i></i><span></span></div>
@@ -221,11 +188,7 @@
               <i data-theme-check data-lucide="check" aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="cherry" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#21171b;--preview-chrome:#2b1d22;--preview-surface:#38242a;--preview-accent:#ed8d9b"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div>
                 <div class="settings-preview-address"><i></i><b></b></div>
                 <div class="settings-preview-page"><i></i><span></span></div>
@@ -236,11 +199,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="ocean" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#14232b;--preview-chrome:#192c35;--preview-surface:#203943;--preview-accent:#69c2bc"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div>
                 <div class="settings-preview-address"><i></i><b></b></div>
                 <div class="settings-preview-page"><i></i><span></span></div>
@@ -251,11 +210,7 @@
                 aria-hidden="true"></i>
             </button>
             <button type="button" class="settings-theme-card" data-theme-choice="midnight" aria-pressed="false">
-              <div
-                class="settings-theme-preview"
-                style="--preview-bg:#171d2b;--preview-chrome:#1e2636;--preview-surface:#293449;--preview-accent:#91b6ed"
-                aria-hidden="true"
-              >
+              <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div>
                 <div class="settings-preview-address"><i></i><b></b></div>
                 <div class="settings-preview-page"><i></i><span></span></div>
@@ -386,8 +341,8 @@
           <label class="settings-field"
             ><span>Transport</span>
             <select id="settings-transport"
-              ><option value="libcurl">Libcurl · broader compatibility (default)</option><option value="epoxy"
-                >Epoxy · faster, fewer compatible sites</option
+              ><option value="libcurl">Libcurl (broader compatibility, default)</option><option value="epoxy"
+                >Epoxy (faster, fewer compatible sites)</option
               ></select
             >
           </label>
@@ -403,12 +358,9 @@
                 autocomplete="url"
                 spellcheck="false"
               />
-              <button
-                type="button"
-                class="settings-button"
-                id="settings-reset-wisp"
-                data-setting-connection-reset
-              >Reset</button>
+              <button type="button" class="settings-button" id="settings-reset-wisp" data-setting-connection-reset
+                >Reset</button
+              >
             </div>
           </div>
           <div class="settings-action-row">
@@ -420,13 +372,14 @@
               <i data-lucide="activity" aria-hidden="true"></i>Test Wisp
             </button>
           </div>
-              <p
-                id="settings-wisp-status"
-                data-setting-connection-status
-                class="settings-note"
-                role="status"
-                aria-live="polite"
-              ></p>
+          <p
+            id="settings-wisp-status"
+            data-setting-connection-status
+            class="settings-note"
+            role="status"
+            aria-live="polite"
+          >
+          </p>
         </section>
 
         <section class="settings-page" data-settings-page="night" hidden>
@@ -458,9 +411,7 @@
               <strong data-night-tier>Night</strong>
               <small data-night-plus-line></small>
             </div>
-            <a class="np-plus-link" data-night-plus-link hidden target="_blank" rel="noreferrer"
-              >Get Night+</a
-            >
+            <a class="np-plus-link" data-night-plus-link hidden target="_blank" rel="noreferrer">Get Night+</a>
           </div>
 
           <div class="settings-action-row" data-night-verify-row hidden>
@@ -478,12 +429,7 @@
           <div class="night-verify" data-night-verify-panel hidden>
             <div class="night-verify-head">
               <strong data-night-verify-title>Verify your email</strong>
-              <button
-                type="button"
-                class="settings-button"
-                data-night-verify-dismiss
-                aria-label="Close verification"
-              >
+              <button type="button" class="settings-button" data-night-verify-dismiss aria-label="Close verification">
                 <i data-lucide="x" aria-hidden="true"></i>
               </button>
             </div>
@@ -578,6 +524,9 @@
               <span><strong>EasyList</strong><small>Ad filter list</small></span>
             </div>
             <div class="settings-source">
+              <span><strong>Game Providers</strong><small>Truffled, GN-math, Selenite & Velara</small></span>
+            </div>
+            <div class="settings-source">
               <span>
                 <strong>Catppuccin, Rose Pine, Nord, Dracula, Gruvbox, Everforest, Tokyo Night</strong>
                 <small>Palette inspiration</small>
@@ -593,10 +542,18 @@
 <style is:global>
   @import '../styles/components/settings.css';
 
-  #settings-dialog :focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 2px var(--color-bg-overlay),
-      0 0 0 4px var(--color-iris);
+  #settings-dialog button:focus-visible,
+  #settings-dialog .settings-theme-card:focus-visible,
+  #settings-dialog .settings-source input:focus-visible,
+  #settings-dialog a[href]:focus-visible {
+    outline: 2px solid var(--color-iris);
+    outline-offset: 2px;
+  }
+
+  #settings-dialog input:focus-visible,
+  #settings-dialog select:focus-visible,
+  #settings-dialog .settings-dropdown-trigger:focus-visible {
+    outline: 2px solid var(--color-iris);
+    outline-offset: -1px;
   }
 </style>

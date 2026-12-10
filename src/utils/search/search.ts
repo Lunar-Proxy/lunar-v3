@@ -1,4 +1,5 @@
 import configAPI from '../config/config';
+import { internalAppUrl } from '../build';
 import { DEFAULT_ENGINE, resolve, searchUrl } from './url';
 import {
   tabs,
@@ -22,7 +23,7 @@ import { SEARCH_ENGINES } from './searchEngines';
 
 const protoMap: Record<string, string> = {
   new: '/new',
-  g4m: 'lunar://g4m',
+  gm4: 'lunar://gm4',
 };
 
 type Row = { text: string; url: string; icon: string; value: string; section?: string };
@@ -165,11 +166,7 @@ function step(input: HTMLInputElement, delta: number): void {
   if (!list.length) return;
   const current = Number(input.dataset.idx ?? '-1');
   const next =
-    current < 0
-      ? delta > 0
-        ? 0
-        : list.length - 1
-      : (current + delta + list.length) % list.length;
+    current < 0 ? (delta > 0 ? 0 : list.length - 1) : (current + delta + list.length) % list.length;
   input.dataset.idx = String(next);
   preview(input, list[next]);
   paint(input);
@@ -351,7 +348,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
   if (text.startsWith('lunar://')) {
     for (const [key, protoUrl] of Object.entries(protoMap)) {
       if (protoUrl.startsWith(text)) {
-        const labels: Record<string, string> = { new: 'New', g4m: 'Games' };
+        const labels: Record<string, string> = { new: 'New', gm4: 'Games' };
         const label = labels[key] || key;
         internal.push({ text: label, url: protoUrl, icon: 'file-code', value: protoUrl });
       }
@@ -479,7 +476,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
 
     if (resolved.startsWith('/')) {
       spinnerTimeout(id);
-      frame.src = resolved;
+      frame.src = internalAppUrl(resolved);
       setTabUrl(id, resolved);
       icons.delete(id);
       const proto = internalForPath(resolved);
@@ -507,8 +504,7 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   }
 
   const requestedDisplay = id != null ? displayUrls.get(id) : null;
-  let staleInternalUrl =
-    currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
+  let staleInternalUrl = currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
   if (!staleInternalUrl && currentUrl) {
     try {
       staleInternalUrl = !!internalForPath(new URL(currentUrl, window.location.origin).pathname);

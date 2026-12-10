@@ -74,6 +74,7 @@ export function wispServer(): any {
               prefix: build.prefix,
               virtualWasm: 'w.wasm.js',
               wasmAsset: '/v1/engine/w.wasm',
+              staticBuild: false,
             });
             res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store');

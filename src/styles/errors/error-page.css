@@ -1,17 +1,6 @@
 * {
   box-sizing: border-box;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html.theme-transition,
-  html.theme-transition * {
-    transition:
-      color 180ms ease-out,
-      background-color 180ms ease-out,
-      border-color 180ms ease-out,
-      fill 180ms ease-out,
-      stroke 180ms ease-out;
-  }
-}
 html,
 body {
   min-height: 100%;

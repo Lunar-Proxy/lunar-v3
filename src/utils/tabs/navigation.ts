@@ -1,3 +1,4 @@
+import { internalAppUrl } from '../build';
 import { wrapper } from '../proxy/backend';
 import { scramjetErrorDocument } from '../proxy/scramjetErrorPage';
 import { spinnerTimeout, fetchIcon, beginProgress, updateProgress, spinner } from './favicon';
@@ -113,10 +114,10 @@ export async function waitForFrameController(frame: HTMLIFrameElement): Promise<
         timeout = window.setTimeout(finish, 1_200);
         frame.addEventListener('load', finish, { once: true });
         try {
-          if (frameUrl.protocol === 'about:') frame.src = '/new';
+          if (frameUrl.protocol === 'about:') frame.src = internalAppUrl('/new');
           else frame.contentWindow?.location.reload();
         } catch {
-          frame.src = frame.src || '/new';
+          frame.src = frame.src || internalAppUrl('/new');
         }
       });
       serviceWorker = frame.contentWindow?.navigator.serviceWorker;
@@ -195,7 +196,7 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     ) {
       urls.set(id, url);
       emit(id, url);
-      if (frameEl.getAttribute('src') !== url) frameEl.src = url;
+      if (frameEl.getAttribute('src') !== url) frameEl.src = internalAppUrl(url);
       finishVisit(id, token);
       spinner(id, false);
       return;

@@ -3,6 +3,7 @@ import { createGnMathHtmlMimePlugin } from '../tabs/gnMathMime';
 import { gameSlug } from './gameCatalog';
 import { loadImageElement } from './imageCache';
 import { createScramjetErrorPagePlugin } from '../proxy/scramjetErrorPage';
+import { internalAppUrl } from '../build';
 import { createSkipViewTransitionsPlugin } from '../tabs/skipViewTransitions';
 import { loadScramjetUtils } from '../proxy/scramjetUtils';
 import { readStored, storageReady, writeStored } from '../storage';
@@ -157,7 +158,7 @@ window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== '_h1') return;
   if (!embed || event.source !== embed.contentWindow) return;
   const fallback = window.setTimeout(() => {
-    window.location.href = '/games';
+    window.location.href = internalAppUrl('/gm4');
   }, 600);
   window.addEventListener(
     'pagehide',

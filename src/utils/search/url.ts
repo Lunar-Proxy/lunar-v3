@@ -4,7 +4,7 @@ export function isUrl(input: string): boolean {
   return /^https?:\/\//i.test(input.trim());
 }
 
-export const DEFAULT_ENGINE = 'https://search.brave.com/search?q=';
+export const DEFAULT_ENGINE = 'https://duckduckgo.com/?q=';
 let cachedEngine: string | null = null;
 export function resetEngineCache() {
   cachedEngine = null;
