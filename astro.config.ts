@@ -42,7 +42,6 @@ const viteConfig = {
   build: {
     minify: 'terser',
     sourcemap: false,
-    modulePreload: process.env.STATIC_BUILD ? false : undefined,
     terserOptions: {
       compress: {
         drop_debugger: true,

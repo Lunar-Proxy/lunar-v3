@@ -23,10 +23,10 @@ import {
   onCurrentChange,
   isScramjetErrorFrame,
 } from './state';
-import { internalAppUrl } from '../build';
+import { internalAppUrl, isStaticDeployment } from '../build';
 import { host } from '../ui/shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
-import { cancelVisit, visit } from './navigation';
+import { cancelVisit, visit, waitForController } from './navigation';
 import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
 import { siteIdentityFor } from './siteIdentity';
 
@@ -136,7 +136,14 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   const tracked = urls.get(id);
   if (!tracked) return;
   if (isInternal(tracked)) {
-    frame.src = internalAppUrl(tracked);
+    const target = internalAppUrl(tracked);
+    if (isStaticDeployment()) {
+      void waitForController().then(() => {
+        frame.src = target;
+      });
+    } else {
+      frame.src = target;
+    }
     return;
   }
   void visit(id, frame, tracked).catch(() => spinner(id, false));

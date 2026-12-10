@@ -245,17 +245,24 @@ async function boot() {
   let generatedShellStyles: string[] = [];
   let generatedInlineStyles: string[] = [];
 
+  let shellImport: Promise<any> | null = null;
   if (!template && isHome) {
-    await new Promise(resolve => setTimeout(resolve, 900));
-    try {
-      const moduleUrl = new URL('shell.js', new URL('.', document.baseURI));
-      const shellModule = await import(/* @vite-ignore */ moduleUrl.href);
+    const moduleUrl = new URL('shell.js', new URL('.', document.baseURI));
+    shellImport = import(/* @vite-ignore */ moduleUrl.href).catch(error => {
+      console.error('[shell] failed to import the browser shell', error);
+      return null;
+    });
+  }
+
+  await waitForStorage();
+
+  if (shellImport) {
+    const shellModule = await shellImport;
+    if (shellModule) {
       generatedShellStyles = shellModule.styles ?? [];
       generatedInlineStyles = shellModule.inlineStyles ?? [];
       template = document.createElement('template');
       template.innerHTML = shellModule.default;
-    } catch (error) {
-      console.error('[shell] failed to import the browser shell', error);
     }
   }
 
@@ -272,7 +279,6 @@ async function boot() {
     }
   }
 
-  await waitForStorage();
   const cachedTheme = readStored<string>('prefs.theme', '');
   let shellFragment = template.content;
   if (!shellFragment?.childNodes.length) {

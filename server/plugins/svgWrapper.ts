@@ -575,18 +575,14 @@ const XML_MODULE_FALLBACK = [
   '(function() {',
   '  var list = Array.prototype.slice.call(document.querySelectorAll(\'script[type="text/x-module"]\'));',
   '  if (!list.length) return;',
-  '  var chain = Promise.resolve();',
-  '  list.forEach(function(old) {',
+  '  Promise.all(list.map(function(old) {',
   '    var src = old.getAttribute("src");',
   '    var code = src ? null : old.textContent;',
   '    var url = src;',
   '    if (!url && code) { try { url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })); } catch (e) {} }',
   '    if (!url) return;',
-  '    chain = chain.then(function() {',
-  '      return import(url).catch(function(error) { console.error("[xml] module failed", url, error); });',
-  '    });',
-  '  });',
-  '  chain.then(function() { document.dispatchEvent(new Event("DOMContentLoaded")); });',
+  '    return import(url).catch(function(error) { console.error("[xml] module failed", url, error); });',
+  '  })).then(function() { document.dispatchEvent(new Event("DOMContentLoaded")); });',
   '})();',
 ].join('\n');
 
@@ -633,15 +629,11 @@ function buildScriptSection(scripts: ScriptEntry[], rewriteUrls: boolean): strin
             })),
           ) +
           ';',
-        '    var chain = Promise.resolve();',
-        '    mods.forEach(function(m) {',
-        '      chain = chain.then(function() {',
-        '        var url = m.src;',
-        '        if (!url) url = URL.createObjectURL(new Blob([m.code], { type: "text/javascript" }));',
-        '        return import(url).catch(function(error) { console.error("[svg] module failed", url, error); });',
-        '      });',
-        '    });',
-        '    chain.then(function() { d.dispatchEvent(new Event("DOMContentLoaded")); });',
+        '    Promise.all(mods.map(function(m) {',
+        '      var url = m.src;',
+        '      if (!url) url = URL.createObjectURL(new Blob([m.code], { type: "text/javascript" }));',
+        '      return import(url).catch(function(error) { console.error("[svg] module failed", url, error); });',
+        '    })).then(function() { d.dispatchEvent(new Event("DOMContentLoaded")); });',
       );
     } else {
       lines.push('    d.dispatchEvent(new Event("DOMContentLoaded"));');

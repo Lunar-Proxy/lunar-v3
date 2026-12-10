@@ -1,5 +1,6 @@
 import { BareResponse } from '@mercuryworkshop/proxy-transports';
 import { readSetting } from '../ui/settingsPrefs';
+import { appUrl } from '../build';
 import { compileEasyList, type EasyListMatcher } from './easylist';
 
 let easyListPromise: Promise<EasyListMatcher> | null = null;
@@ -7,7 +8,7 @@ let easyListPromise: Promise<EasyListMatcher> | null = null;
 function loadEasyList(): Promise<EasyListMatcher> {
   if (!easyListPromise) {
     easyListPromise = (async () => {
-      const response = await fetch(new URL('/filterlists/easylist.txt', location.origin));
+      const response = await fetch(new URL(appUrl('/filterlists/easylist.txt'), location.origin));
       if (!response.ok) throw new Error(`EasyList could not be loaded (${response.status}).`);
       return compileEasyList(await response.text());
     })().catch(error => {

@@ -1,4 +1,4 @@
-import { internalAppUrl } from '../build';
+import { internalAppUrl, isStaticDeployment } from '../build';
 import { wrapper } from '../proxy/backend';
 import { scramjetErrorDocument } from '../proxy/scramjetErrorPage';
 import { spinnerTimeout, fetchIcon, beginProgress, updateProgress, spinner } from './favicon';
@@ -168,6 +168,22 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
   return frames.get(id) ?? null;
 }
 
+export function waitForController(timeout = 1500): Promise<void> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator))
+    return Promise.resolve();
+  if (navigator.serviceWorker.controller) return Promise.resolve();
+  return new Promise(resolve => {
+    let timer = 0;
+    const finish = () => {
+      window.clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('controllerchange', finish);
+      resolve();
+    };
+    timer = window.setTimeout(finish, timeout);
+    navigator.serviceWorker.addEventListener('controllerchange', finish);
+  });
+}
+
 export async function visit(id: number, frameEl: HTMLIFrameElement, url: string) {
   url = resolveProxiedUrl(url);
   const pending = inflight.get(id);
@@ -196,7 +212,9 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     ) {
       urls.set(id, url);
       emit(id, url);
-      if (frameEl.getAttribute('src') !== url) frameEl.src = internalAppUrl(url);
+      const target = internalAppUrl(url);
+      if (isStaticDeployment()) await waitForController();
+      if (frameEl.getAttribute('src') !== target) frameEl.src = target;
       finishVisit(id, token);
       spinner(id, false);
       return;

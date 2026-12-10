@@ -1,5 +1,5 @@
 import configAPI from '../config/config';
-import { internalAppUrl } from '../build';
+import { internalAppUrl, isStaticDeployment } from '../build';
 import { DEFAULT_ENGINE, resolve, searchUrl } from './url';
 import {
   tabs,
@@ -299,6 +299,7 @@ async function suggest(q: string, signal?: AbortSignal): Promise<string[]> {
   if (hit) cache.delete(key);
   pruneCache(now);
 
+  if (isStaticDeployment()) return [];
   try {
     const res = await fetch('/api/media/suggest', {
       method: 'POST',

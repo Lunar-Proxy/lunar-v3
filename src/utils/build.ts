@@ -37,6 +37,10 @@ function staticDeployment(): boolean {
   }
 }
 
+export function isStaticDeployment(): boolean {
+  return staticDeployment();
+}
+
 export function internalAppUrl(value: string): string {
   if (!value.startsWith('/') || value.startsWith('//')) return value;
   const match = /^([^?#]*)([?#].*)?$/.exec(value);
