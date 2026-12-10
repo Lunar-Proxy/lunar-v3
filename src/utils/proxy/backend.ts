@@ -172,11 +172,27 @@ class ScramjetWrapper {
   }
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
+    const expected = appUrl(swScript());
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        registrations.map(async registration => {
+          const scripts = [registration.active, registration.waiting, registration.installing]
+            .filter((worker): worker is ServiceWorker => Boolean(worker))
+            .map(worker => worker.scriptURL);
+          if (scripts.length && !scripts.includes(expected)) {
+            try {
+              await registration.unregister();
+            } catch {}
+          }
+        }),
+      );
+    } catch {}
     const controller = navigator.serviceWorker.controller;
-    if (controller) return controller;
+    if (controller && controller.scriptURL === expected) return controller;
     if (!this.serviceWorkerPromise) {
       this.serviceWorkerPromise = navigator.serviceWorker
-        .register(appUrl(swScript()), { scope: appBasePath(), updateViaCache: 'none' })
+        .register(expected, { scope: appBasePath(), updateViaCache: 'none' })
         .then(registration => this.waitForController(registration))
         .catch(error => {
           this.serviceWorkerPromise = null;
@@ -200,6 +216,8 @@ class ScramjetWrapper {
       const finish = () => {
         const controller = navigator.serviceWorker.controller;
         if (!controller || settled) return;
+        const expected = registration.active?.scriptURL;
+        if (expected && controller.scriptURL !== expected) return;
         settled = true;
         cleanup();
         resolve(controller);

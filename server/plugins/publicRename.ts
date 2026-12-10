@@ -222,6 +222,11 @@ async function main() {
   const renameMap = await buildRenameMap(publicFiles);
   await renameFiles(renameMap);
   await writeSeededSw(renameMap);
+  if (swName !== 'sw.js') {
+    try {
+      await fs.rm(path.join(distClient, 'sw.js'), { force: true });
+    } catch {}
+  }
   await replaceRefs(distClient, renameMap);
   await replaceRefs(distServer, renameMap);
 }
