@@ -4,23 +4,10 @@ import { currentId, emit, frames, icons, setTabUrl } from './tabs/state';
 import configAPI from './config/config';
 import { host } from './ui/shadow';
 import { toggleChiiDevtools } from './chii';
-import { wrapper } from './proxy/backend';
 import { initEnginePicker } from './search/enginePicker';
 import { storageReady } from './storage';
 import { internalAppUrl } from './build';
 
-void wrapper.prepareServiceWorker().catch(() => null);
-
-const warmProxy = () => {
-  void wrapper.init().catch(() => null);
-};
-const idle = (
-  window as Window & {
-    requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-  }
-).requestIdleCallback;
-if (idle) idle(warmProxy, { timeout: 2500 });
-else setTimeout(warmProxy, 1200);
 await Promise.all([configAPI.init(), storageReady()]);
 tabs.init();
 initEnginePicker();

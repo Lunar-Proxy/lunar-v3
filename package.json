@@ -17,7 +17,7 @@
   },
   "author": "bearcattt",
   "dependencies": {
-    "@astrojs/node": "^11.1.14",
+    "@astrojs/node": "^11.2.0",
     "@fastify/compress": "^9.3.1",
     "@fastify/helmet": "^13.2.1",
     "@fastify/middie": "^9.4.0",
@@ -32,16 +32,16 @@
     "@nightnetwork/night-plus": "^0.2.0",
     "chalk": "^6.0.1",
     "chii": "^1.15.5",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "localforage": "^1.10.0",
     "lucide": "^1.77.0",
     "mrrowisp": "^3.1.6",
-    "opentype.js": "^2.0.0",
-    "prettier-plugin-astro": "^0.14.1",
+    "opentype.js": "^2.0.1",
+    "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "wawoff2": "^2.0.1",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

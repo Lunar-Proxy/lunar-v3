@@ -1,5 +1,6 @@
 import configAPI from '../config/config';
 import { internalAppUrl, isStaticDeployment } from '../build';
+import { escapeHtml as esc } from '../html';
 import { DEFAULT_ENGINE, resolve, searchUrl } from './url';
 import {
   tabs,
@@ -85,14 +86,6 @@ function pruneCache(now = Date.now()): void {
     if (!oldest) break;
     cache.delete(oldest);
   }
-}
-
-function esc(v: string): string {
-  return v
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function splitHost(v: string): { a: string; h: string; b: string } | null {
@@ -505,7 +498,8 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   }
 
   const requestedDisplay = id != null ? displayUrls.get(id) : null;
-  let staleInternalUrl = currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
+  let staleInternalUrl =
+    currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
   if (!staleInternalUrl && currentUrl) {
     try {
       staleInternalUrl = !!internalForPath(new URL(currentUrl, window.location.origin).pathname);

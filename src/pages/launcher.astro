@@ -2,13 +2,21 @@
 import '@/main.css';
 import Icons from '../components/lucide.astro';
 import PageHead from '../components/PageHead.astro';
-import { gameSlug } from '../utils/games/gameCatalog';
+import { gameKey } from '../utils/games/gameCatalog';
 import { getGames } from '../../server/games';
-import { internalAppUrl } from '../utils/build';
+import { internalAppUrl, isStaticDeployment } from '../utils/build';
+import { subEncode } from '../utils/ui/fontsub';
 
 const wanted = Astro.url.searchParams.get('g') || '';
-const game = getGames().find(entry => gameSlug(entry.name) === wanted) ?? null;
-const gameData = game ? JSON.stringify(game).replace(/</g, '\\u003c') : '';
+const game = getGames().find(entry => gameKey(entry.name) === wanted) ?? null;
+const gameData = game
+  ? JSON.stringify({
+      name: subEncode(game.name),
+      icon: game.icon,
+      desc: game.desc ?? '',
+      ...(isStaticDeployment() ? { url: game.url } : {}),
+    }).replace(/</g, '\\u003c')
+  : '';
 ---
 
 <!doctype html>

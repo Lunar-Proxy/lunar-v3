@@ -5,11 +5,10 @@ let buildSeed = '';
 try {
   if (typeof __LUNAR_BUILD_ID__ === 'string') buildSeed = __LUNAR_BUILD_ID__;
 } catch {}
-const { TO_CJK, TO_LATIN } = createFontMap(buildSeed);
+const { TO_SUB, TO_ORIG } = createFontMap(buildSeed);
 const FONT_FILE = appUrl(fontFileForSeed(buildSeed));
 
 const FALLBACK_STACK = `'${FONT_FAMILY}','Inter',sans-serif`;
-const CJK_RE = /[\u3400-\u4DBF\u4E00-\u9FFF]/;
 
 const SKIP = new Set([
   'script',
@@ -40,17 +39,16 @@ function encode(text: string): string {
   const out = new Array<string>(text.length);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    out[i] = TO_CJK[ch] ?? ch;
+    out[i] = TO_SUB[ch] ?? ch;
   }
   return out.join('');
 }
 
 function decode(text: string): string {
-  if (!CJK_RE.test(text)) return text;
   const out = new Array<string>(text.length);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    out[i] = TO_LATIN[ch] ?? ch;
+    out[i] = TO_ORIG[ch] ?? ch;
   }
   return out.join('');
 }
@@ -73,11 +71,13 @@ function processLeaf(el: Element): void {
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
     if (child.nodeType !== 3) continue;
+    if (encodedNodes.has(child)) continue;
     const text = child.textContent;
     if (!text || !text.trim()) continue;
     const next = encode(text);
     if (next === text) continue;
     child.textContent = next;
+    encodedNodes.add(child);
     changed = true;
   }
   if (changed) dress(el);
@@ -88,8 +88,12 @@ function processAttr(el: Element, attr: string): void {
   try {
     const value = el.getAttribute(attr);
     if (!value || !value.trim()) return;
+    if (encodedAttrs.get(el)?.get(attr) === value) return;
     const encoded = encode(value);
     if (encoded === value) return;
+    const seenAttrs = encodedAttrs.get(el) ?? new Map<string, string>();
+    seenAttrs.set(attr, encoded);
+    encodedAttrs.set(el, seenAttrs);
     el.setAttribute(attr, encoded);
     if (el.localName === 'input' || el.localName === 'textarea') {
       const root = el.getRootNode?.() as Document | ShadowRoot | undefined;
@@ -138,9 +142,12 @@ function processRoot(root: Document | ShadowRoot): void {
 const roots = new WeakSet<Document | ShadowRoot>();
 const observed = new WeakSet<Document | ShadowRoot>();
 const encodedRoots = new WeakSet<Document | ShadowRoot>();
+const selectionRoots: Array<Document | ShadowRoot> = [];
 const lateRoots = new Set<Document | ShadowRoot>();
 let documentEnabled = true;
 let live = false;
+const encodedNodes = new WeakSet<Node>();
+const encodedAttrs = new WeakMap<Element, Map<string, string>>();
 
 function rootEnabled(node: Node | null): boolean {
   try {
@@ -155,6 +162,7 @@ function rootEnabled(node: Node | null): boolean {
 
 function trackRoot(root: Document | ShadowRoot, encode = true): void {
   if (encode) encodedRoots.add(root);
+  if (encode && !selectionRoots.includes(root)) selectionRoots.push(root);
   if (roots.has(root)) return;
   roots.add(root);
   if (live) processRoot(root);
@@ -217,15 +225,37 @@ function observeRoot(root: Document | ShadowRoot): void {
   });
 }
 
+function selectedText(): string {
+  let best = '';
+  const consider = (selection: Selection | null | undefined) => {
+    try {
+      const text = selection?.toString() ?? '';
+      if (!text) return;
+      const anchor = selection?.anchorNode;
+      if (!anchor || !rootEnabled(anchor)) return;
+      if (text.length > best.length) best = text;
+    } catch {}
+  };
+  consider(window.getSelection());
+  for (const root of selectionRoots) {
+    const getter = (root as unknown as { getSelection?: () => Selection | null }).getSelection;
+    if (typeof getter !== 'function') continue;
+    try {
+      consider(getter.call(root));
+    } catch {}
+  }
+  return best;
+}
+
 function interceptCopy(): void {
   const onCutCopy = (e: ClipboardEvent) => {
     try {
-      const selection = window.getSelection();
-      if (!selection || selection.rangeCount === 0) return;
-      const text = selection.toString();
-      if (!CJK_RE.test(text)) return;
+      const text = selectedText();
+      if (!text) return;
+      const decoded = decode(text);
+      if (decoded === text) return;
       e.preventDefault();
-      e.clipboardData?.setData('text/plain', decode(text));
+      e.clipboardData?.setData('text/plain', decoded);
     } catch {}
   };
   document.addEventListener('copy', onCutCopy as EventListener);
@@ -256,6 +286,7 @@ function trapDOM(): void {
           ) {
             const next = encode(value);
             textContentDesc.set!.call(this, next);
+            for (let index = 0; index < this.childNodes.length; index++) encodedNodes.add(this.childNodes[index]);
             dress(this as Element);
             return;
           }
@@ -289,6 +320,7 @@ function trapDOM(): void {
       } else if (child?.nodeType === 3 && visible(this as Element) && rootEnabled(this)) {
         try {
           (child as Text).textContent = encode((child as Text).textContent || '');
+          encodedNodes.add(child);
           dress(this as Element);
         } catch {}
       }
@@ -302,11 +334,15 @@ function trapDOM(): void {
         live &&
         typeof value === 'string' &&
         (name === 'placeholder' || name === 'alt') &&
+        encodedAttrs.get(this)?.get(name) !== value &&
         rootEnabled(this)
       ) {
         const next = encode(value);
         if (next !== value) {
           value = next;
+          const trapAttrs = encodedAttrs.get(this) ?? new Map<string, string>();
+          trapAttrs.set(name, value);
+          encodedAttrs.set(this, trapAttrs);
           if (this.localName === 'input' || this.localName === 'textarea') {
             const root = this.getRootNode?.() as Document | ShadowRoot | undefined;
             if (root) ensurePlaceholderRule(root);
@@ -348,6 +384,10 @@ if (typeof document !== 'undefined') {
   } else {
     start();
   }
+}
+
+export function trackEncodedRoot(root: Document | ShadowRoot): void {
+  trackRoot(root);
 }
 
 export { encode as subEncode, decode as subDecode };

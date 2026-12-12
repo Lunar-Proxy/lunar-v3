@@ -1,7 +1,7 @@
 <div class="relative">
   <button
     type="button"
-    aria-label="Browser menu"
+    aria-label="Menu"
     aria-controls="menu"
     aria-expanded="false"
     class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150"
@@ -17,21 +17,21 @@
   <div
     id="menu"
     role="group"
-    aria-label="Browser actions"
+    aria-label="Actions"
     class="bg-bg-surface border-bg-hover absolute top-full right-0 z-50 mt-2 hidden w-[232px] overflow-hidden rounded-lg border p-1 shadow-lg"
   >
     <div class="menu-section">
-      <button class="menu-item" data-browser-menu="open-tab"><i data-lucide="plus"></i><span>New tab</span></button>
+      <button class="menu-item" data-browser-menu="open-tab"><i data-lucide="plus"></i><span>New page</span></button>
     </div>
 
     <div class="menu-separator"></div>
 
     <div class="menu-section">
-      <button class="menu-item" data-browser-menu="back"><i data-lucide="chevron-left"></i><span>Back</span></button>
+      <button class="menu-item" data-browser-menu="back"><i data-lucide="chevron-left"></i><span>Previous</span></button>
       <button class="menu-item" data-browser-menu="forward"
-        ><i data-lucide="chevron-right"></i><span>Forward</span></button
+        ><i data-lucide="chevron-right"></i><span>Next</span></button
       >
-      <button class="menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Reload</span></button>
+      <button class="menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Refresh</span></button>
     </div>
 
     <div class="menu-separator"></div>
@@ -60,7 +60,7 @@
 
     <div class="menu-section">
       <button class="menu-item" data-browser-menu="bookmark"
-        ><i data-lucide="bookmark"></i><span id="pin-label">Bookmark this tab</span></button
+        ><i data-lucide="bookmark"></i><span id="pin-label">Save this page</span></button
       >
       <button class="menu-item" data-browser-menu="devtools"><i data-lucide="terminal"></i><span>DevTools</span></button
       >

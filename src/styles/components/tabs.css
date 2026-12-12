@@ -28,7 +28,7 @@
   height: calc(100% - 44px);
   background: var(--color-bg-default);
 }
-#load-progress {
+#lesson-progress {
   position: absolute;
   z-index: 60;
   right: 0;
@@ -40,18 +40,18 @@
   opacity: 0;
   transition: opacity 120ms ease;
 }
-#load-progress > span {
+#lesson-progress > span {
   display: block;
   width: 0;
   height: 100%;
   background: var(--color-iris);
   transition: width 160ms linear;
 }
-#load-progress[data-state="loading"],
-#load-progress[data-state="complete"] {
+#lesson-progress[data-state="loading"],
+#lesson-progress[data-state="complete"] {
   opacity: 1;
 }
-#load-progress[data-state="complete"] > span {
+#lesson-progress[data-state="complete"] > span {
   width: 100%;
 }
 #tabs {

@@ -2,13 +2,21 @@
 import '@/main.css';
 import Icons from '../components/lucide.astro';
 import PageHead from '../components/PageHead.astro';
-import { gameSlug, GAME_PAGE_SIZE } from '../utils/games/gameCatalog';
+import { gameKey, GAME_PAGE_SIZE } from '../utils/games/gameCatalog';
 import { imageKey } from '../utils/games/imageCache';
 import { getGames } from '../../server/games';
+import { subEncode } from '../utils/ui/fontsub';
+import { isStaticDeployment } from '../utils/build';
 
 const sorted = getGames();
-const gameData = JSON.stringify(sorted).replace(/</g, '\\u003c');
-const zw = (s: string) => Array.from(s).join('\u200B');
+const gameData = JSON.stringify(
+  sorted.map(game => ({
+    name: subEncode(game.name),
+    icon: game.icon,
+    desc: game.desc ?? '',
+    ...(isStaticDeployment() ? { url: game.url } : {}),
+  })),
+).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -30,7 +38,7 @@ const zw = (s: string) => Array.from(s).join('\u200B');
     </script>
     <main class="games-page mx-auto w-full max-w-[1180px] px-8 pt-7 pb-10">
       <header class="mb-6 flex items-baseline gap-3">
-        <h1 class="text-text-default text-xl font-semibold tracking-tight">{zw('Games')}</h1>
+        <h1 class="text-text-default text-xl font-semibold tracking-tight">Games</h1>
         <span id="item-count" aria-live="polite" class="text-text-subtle text-[13px]">{sorted.length} titles</span>
       </header>
 
@@ -62,14 +70,12 @@ const zw = (s: string) => Array.from(s).join('\u200B');
       <div id="items" class="lib-grid">
         {
           sorted.slice(0, GAME_PAGE_SIZE).map((game, index) => {
-            const slug = gameSlug(game.name);
+            const slug = gameKey(game.name);
             return (
               <div
                 class="lib-item"
-                data-name={game.name}
                 data-slug={slug}
                 data-idx={index}
-                title={game.name}
                 tabindex="0"
               >
                 <div class="lib-item-media">
@@ -90,8 +96,8 @@ const zw = (s: string) => Array.from(s).join('\u200B');
                 <span class="lib-item-open" aria-hidden="true">
                   <i data-lucide="play" />
                 </span>
-                <div class="lib-item-label">{zw(game.name)}</div>
-                <button class="lib-mark" data-fav type="button" title={`Favorite ${game.name}`}>
+                <div class="lib-item-label">{game.name}</div>
+                <button class="lib-mark" data-fav type="button" title="Favorite">
                   <svg
                     viewBox="0 0 24 24"
                     width="14"

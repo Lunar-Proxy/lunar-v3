@@ -1,4 +1,7 @@
-import { gameSlug, uniqueGames, GAME_PAGE_SIZE, type Game } from './gameCatalog';
+import { subDecode } from '../ui/fontsub';
+import { escapeHtml as esc } from '../html';
+import { sealText } from '../sealed';
+import { gameKey, uniqueGames, GAME_PAGE_SIZE, type Game } from './gameCatalog';
 import { imageTag, observeCachedImages, registerImageUrl, clearImageCache } from './imageCache';
 import { readStored, storageReady, writeStored, forgetStored } from '../storage';
 import { internalAppUrl } from '../build';
@@ -24,14 +27,16 @@ const pgTotal = document.getElementById('page-total');
 const gameCount = document.getElementById('item-count');
 
 const payload = JSON.parse(document.getElementById('item-data')?.textContent || 'null');
-let all: Game[] = Array.isArray(payload) ? payload : [];
+let all: Game[] = Array.isArray(payload)
+  ? payload.map(game => ({ ...game, name: subDecode(String(game.name || '')) }))
+  : [];
 const bundledGames = all;
 let providerGames: Game[] = [];
 all.slice(0, PAGE_SIZE).forEach(game => registerImageUrl(game.icon));
 observeCachedImages(itemsEl ?? document);
 const cache = new Map<number, HTMLElement>();
 let lower: string[] = all.map(g => (g.name || '').toLowerCase());
-let slugs: string[] = all.map(g => gameSlug(g.name || ''));
+let slugs: string[] = all.map(g => gameKey(g.name || ''));
 
 document.querySelectorAll<HTMLElement>('.lib-item').forEach(el => {
   const idx = parseInt(el.dataset.idx || '', 10);
@@ -57,21 +62,12 @@ function persistFavs() {
   writeStored(FAV_KEY, [...favSet]);
 }
 
-const esc = (s: string) =>
-  String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-const zw = (s: string) => Array.from(s).join('\u200B');
-
 const HEART_SVG =
   '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>';
 function createCard(game: Game, idx: number): HTMLElement {
   const div = document.createElement('div');
   div.className = 'lib-item';
-  div.dataset.name = game.name;
-  div.dataset.slug = gameSlug(game.name);
+  div.dataset.slug = gameKey(game.name);
   div.dataset.idx = String(idx);
   div.tabIndex = 0;
   const art =
@@ -85,10 +81,8 @@ function createCard(game: Game, idx: number): HTMLElement {
     '</div><span class="lib-item-open" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"></path></svg>' +
     '</span><div class="lib-item-label">' +
-    esc(zw(game.name)) +
-    '</div><button class="lib-mark" data-fav type="button" title="Favorite ' +
     esc(game.name) +
-    '">' +
+    '</div><button class="lib-mark" data-fav type="button" title="Favorite">' +
     HEART_SVG +
     '</button>';
   const image = div.querySelector('img');
@@ -290,13 +284,23 @@ pgInput?.addEventListener('keydown', event => {
   pgInput.blur();
 });
 
-function navGame(card: HTMLElement) {
+async function navGame(card: HTMLElement) {
   const s = card.dataset.slug || '';
   if (!s) return;
   const game = all[Number(card.dataset.idx)];
   if (!game) return;
+  if (!game.url) {
+    try {
+      const response = await fetch(internalAppUrl('/api/resolve') + '?k=' + encodeURIComponent(s), {
+        credentials: 'same-origin',
+      });
+      const data = (await response.json()) as { url?: string };
+      if (data?.url) game.url = data.url;
+    } catch {}
+  }
+  if (!game.url) return;
   try {
-    sessionStorage.setItem('_g7l', JSON.stringify(game));
+    sessionStorage.setItem('_g7l', sealText(JSON.stringify(game)));
   } catch {}
   window.location.href = internalAppUrl('/launcher') + '?g=' + encodeURIComponent(s);
 }
@@ -318,7 +322,7 @@ function mergeProviderGames(imported: Game[]) {
 
   all = merged;
   lower = all.map(game => game.name.toLowerCase());
-  slugs = all.map(game => gameSlug(game.name));
+  slugs = all.map(game => gameKey(game.name));
   cache.clear();
   if (gameCount) gameCount.textContent = `${all.length} titles`;
   apply();

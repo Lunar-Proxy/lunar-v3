@@ -5,3 +5,4 @@ public/v1/engine
 pnpm-workspace.yaml
 public/a/i*
 .env
+data/list.json

@@ -241,6 +241,11 @@ async function boot() {
     }
   }
   const isHome = isHomePath();
+  if (isHome) {
+    const delay = Number(document.querySelector<HTMLTemplateElement>('#app-template')?.dataset.delay);
+    const wait = Number.isFinite(delay) && delay > 0 ? delay : 2200;
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
   let template = document.querySelector<HTMLTemplateElement>('#app-template');
   let generatedShellStyles: string[] = [];
   let generatedInlineStyles: string[] = [];
@@ -272,12 +277,6 @@ async function boot() {
     return;
   }
 
-  if (isHome) {
-    const delay = Number(template.dataset.delay);
-    if (delay > 0) {
-      await new Promise(resolve => setTimeout(resolve, Math.min(900, delay)));
-    }
-  }
 
   const cachedTheme = readStored<string>('prefs.theme', '');
   let shellFragment = template.content;

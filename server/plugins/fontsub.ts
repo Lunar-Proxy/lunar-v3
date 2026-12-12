@@ -7,7 +7,7 @@ import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../../src/utils/ui/
 import { loadBuildManifest } from './buildConfig';
 
 const buildId = loadBuildManifest()?.buildId ?? '';
-const { TO_CJK, TO_LATIN } = createFontMap(buildId);
+const { TO_SUB, TO_ORIG } = createFontMap(buildId);
 const FONT_FILE = fontFileForSeed(buildId);
 
 const distClient = path.resolve('dist/client');
@@ -90,13 +90,13 @@ async function main() {
 
   const glyphs = [notdef];
   const seen = new Set<number>();
-  for (const [latin, cjk] of Object.entries(TO_CJK)) {
-    const cp = (cjk as string).codePointAt(0)!;
-    if (seen.has(cp)) throw new Error(`[fontsub] duplicate CJK U+${cp.toString(16)}`);
+  for (const [original, substituted] of Object.entries(TO_SUB)) {
+    const cp = (substituted as string).codePointAt(0)!;
+    if (seen.has(cp)) throw new Error(`[fontsub] duplicate target U+${cp.toString(16)}`);
     seen.add(cp);
-    const source = base.charToGlyph(latin);
+    const source = base.charToGlyph(original);
     if (!source || !source.path || source.advanceWidth <= 0 || source.path.commands.length === 0) {
-      throw new Error(`[fontsub] source glyph missing for ${JSON.stringify(latin)}`);
+      throw new Error(`[fontsub] source glyph missing for ${JSON.stringify(original)}`);
     }
     glyphs.push(
       new ot.Glyph({
@@ -130,14 +130,14 @@ async function main() {
   );
   const famName = check.names?.fontFamily?.en ?? check.names?.windows?.fontFamily?.en;
   if (famName !== FONT_FAMILY) throw new Error(`[fontsub] family mismatch: ${famName}`);
-  for (const [latin, cjk] of Object.entries(TO_CJK)) {
-    const want = base.charToGlyph(latin);
-    const got = check.charToGlyph(cjk as string);
+  for (const [original, substituted] of Object.entries(TO_SUB)) {
+    const want = base.charToGlyph(original);
+    const got = check.charToGlyph(substituted as string);
     if (!got || got.advanceWidth !== want.advanceWidth || got.path.commands.length === 0) {
-      throw new Error(`[fontsub] glyph mismatch for ${JSON.stringify(latin)}`);
+      throw new Error(`[fontsub] glyph mismatch for ${JSON.stringify(original)}`);
     }
   }
-  if (Object.keys(TO_CJK).length !== Object.keys(TO_LATIN).length) {
+  if (Object.keys(TO_SUB).length !== Object.keys(TO_ORIG).length) {
     throw new Error('[fontsub] mapping directions diverge');
   }
 
@@ -146,7 +146,7 @@ async function main() {
   await fs.mkdir(path.dirname(dest), { recursive: true });
   await fs.writeFile(dest, woff2);
   console.log(
-    `[fontsub] ${FONT_FILE}: ${Object.keys(TO_CJK).length} glyphs, ${buf.length} → ${woff2.length} bytes`,
+    `[fontsub] ${FONT_FILE}: ${Object.keys(TO_SUB).length} glyphs, ${buf.length} → ${woff2.length} bytes`,
   );
 }
 

@@ -30,7 +30,7 @@ const tabProgress = new Map<number, number>();
 
 function setProgress(id: number, state: 'idle' | 'loading' | 'complete', value = 8): void {
   if (currentId() !== id) return;
-  const bar = host.querySelector<HTMLElement>('#load-progress');
+  const bar = host.querySelector<HTMLElement>('#lesson-progress');
   if (!bar) return;
   const fill = bar.firstElementChild as HTMLElement | null;
   if (!fill) return;

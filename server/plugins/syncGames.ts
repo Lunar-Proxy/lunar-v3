@@ -3,7 +3,7 @@ import path from 'node:path';
 import { uniqueGames, type Game } from '../../src/utils/games/gameCatalog';
 
 const CATALOG_FILE = 'src/data/space-games.json';
-const OUTPUT_FILE = 'public/a/list.json';
+const OUTPUT_FILE = 'data/list.json';
 
 function readCatalog(): Game[] {
   const data = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8')) as { games?: Game[] };

@@ -37,7 +37,7 @@ function loadFontSource(): Promise<string | undefined> {
 }
 
 function clipboardDecoderScript(): string {
-  const mapping = JSON.stringify(createFontMap(buildSeed).TO_LATIN)
+  const mapping = JSON.stringify(createFontMap(buildSeed).TO_ORIG)
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');

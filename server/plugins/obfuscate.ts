@@ -17,12 +17,14 @@ const SCRUB_WORDS = [
   'wisp',
   'bare',
   'libcurl',
+  'epoxy',
+  'ultraviolet',
   'mercuryworkshop',
   'settransport',
   'workerconnection',
 ];
 
-const SCRUB_EXCLUDED = ['proxy', 'rawproxy', 'epoxy', 'ultraviolet', 'proxy-transports'];
+const SCRUB_EXCLUDED = ['proxy', 'rawproxy', 'proxy-transports'];
 
 function activeVocabulary(): Record<string, string> | null {
   if (!manifest) return null;
@@ -351,7 +353,15 @@ async function main() {
   const obfuscateTasks = files.map(async filePath => {
     const label = path.relative(distClient, filePath);
     const source = await fs.readFile(filePath, 'utf8');
-    if (source.startsWith('/* shell-module */')) return false;
+    if (source.startsWith('/* shell-module */')) {
+      const scrubbed = stripArtifactText(source);
+      if (scrubbed !== source) {
+        await fs.writeFile(filePath, scrubbed, 'utf8');
+        stripped++;
+        console.log(`[obfuscate] [shell] ${path.relative(distClient, filePath)}`);
+      }
+      return false;
+    }
     const relativePath = label.split(path.sep).join('/');
     const engineDir = manifest?.engineDir.replace(/^\//, '').replace(/\/$/, '');
     const isEngineScript = !!engineDir && relativePath.startsWith(`${engineDir}/`);

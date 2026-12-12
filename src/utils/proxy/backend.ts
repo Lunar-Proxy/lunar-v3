@@ -174,19 +174,8 @@ class ScramjetWrapper {
   async prepareServiceWorker(): Promise<ServiceWorker> {
     const expected = appUrl(swScript());
     try {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(
-        registrations.map(async registration => {
-          const scripts = [registration.active, registration.waiting, registration.installing]
-            .filter((worker): worker is ServiceWorker => Boolean(worker))
-            .map(worker => worker.scriptURL);
-          if (scripts.length && !scripts.includes(expected)) {
-            try {
-              await registration.unregister();
-            } catch {}
-          }
-        }),
-      );
+      const { pruneStaleRegistrations } = await import('./staleRegistrations');
+      await pruneStaleRegistrations(expected);
     } catch {}
     const controller = navigator.serviceWorker.controller;
     if (controller && controller.scriptURL === expected) return controller;

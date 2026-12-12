@@ -36,7 +36,6 @@ async function readPublicFiles(): Promise<Set<string>> {
 }
 
 function shouldSkip(rel: string, publicFiles: Set<string>): boolean {
-  if (rel.startsWith('_astro/') && !rel.endsWith('.css')) return true;
   if (rel === 'robots.txt') return true;
   if (path.basename(rel).startsWith('txtd-')) return true;
   if (seededSw && rel === seededSw) return true;
@@ -221,6 +220,10 @@ async function main() {
   }
   const renameMap = await buildRenameMap(publicFiles);
   await renameFiles(renameMap);
+  await fs.writeFile(
+    path.resolve('dist/asset-map.json'),
+    `${JSON.stringify(Object.fromEntries(renameMap), null, 2)}\n`,
+  );
   await writeSeededSw(renameMap);
   if (swName !== 'sw.js') {
     try {

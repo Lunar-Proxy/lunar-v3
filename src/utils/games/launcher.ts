@@ -1,6 +1,6 @@
 import { wrapper } from '../proxy/backend';
 import { createGnMathHtmlMimePlugin } from '../tabs/gnMathMime';
-import { gameSlug } from './gameCatalog';
+import { gameKey } from './gameCatalog';
 import { loadImageElement } from './imageCache';
 import { createScramjetErrorPagePlugin } from '../proxy/scramjetErrorPage';
 import { internalAppUrl } from '../build';
@@ -8,6 +8,8 @@ import { createSkipViewTransitionsPlugin } from '../tabs/skipViewTransitions';
 import { loadScramjetUtils } from '../proxy/scramjetUtils';
 import { readStored, storageReady, writeStored } from '../storage';
 import { withTimeout } from '../async';
+import { subDecode } from '../ui/fontsub';
+import { openSealed } from '../sealed';
 import type { Game } from './gameCatalog';
 
 await storageReady();
@@ -15,16 +17,19 @@ await storageReady();
 function validGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<Game>;
-  if (typeof candidate.name !== 'string' || typeof candidate.url !== 'string') return null;
-  try {
-    const url = new URL(candidate.url, window.location.href);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-  } catch {
-    return null;
+  if (typeof candidate.name !== 'string') return null;
+  const rawUrl = typeof candidate.url === 'string' ? candidate.url : '';
+  if (rawUrl) {
+    try {
+      const url = new URL(rawUrl, window.location.href);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    } catch {
+      return null;
+    }
   }
   return {
     name: candidate.name,
-    url: candidate.url,
+    url: rawUrl,
     icon: typeof candidate.icon === 'string' ? candidate.icon : '',
     desc: typeof candidate.desc === 'string' ? candidate.desc : '',
   };
@@ -35,15 +40,17 @@ function launchGame(): Game | null {
   try {
     embedded = validGame(JSON.parse(document.getElementById('item-data')?.textContent || 'null'));
   } catch {}
+  if (embedded) embedded = { ...embedded, name: subDecode(embedded.name) };
   const wanted = new URLSearchParams(window.location.search).get('g') || '';
   let stored: Game | null = null;
   try {
-    stored = validGame(JSON.parse(sessionStorage.getItem('_g7l') || 'null'));
+    const raw = sessionStorage.getItem('_g7l');
+    stored = validGame(JSON.parse(openSealed(raw) ?? raw ?? 'null'));
     sessionStorage.removeItem('_g7l');
   } catch {}
 
   if (embedded) return embedded;
-  return stored && wanted && gameSlug(stored.name) === wanted ? stored : null;
+  return stored && wanted && gameKey(stored.name) === wanted ? stored : null;
 }
 
 const game = launchGame();
@@ -70,8 +77,19 @@ if (game && embed) {
   });
 
   void (async () => {
-    if (!game.url) {
-      setLoading('This game has no launch address.', true);
+    let launchUrl = game.url;
+    if (!launchUrl) {
+      try {
+        const response = await fetch(
+          internalAppUrl('/api/resolve') + '?k=' + encodeURIComponent(gameKey(game.name)),
+          { credentials: 'same-origin' },
+        );
+        const data = (await response.json()) as { url?: string };
+        if (data?.url) launchUrl = data.url;
+      } catch {}
+    }
+    if (!launchUrl) {
+      setLoading('This content has no launch address.', true);
       return;
     }
 
@@ -88,11 +106,11 @@ if (game && embed) {
         ],
       });
       gameNavigationStarted = true;
-      frame.go(game.url);
+      frame.go(launchUrl);
     } catch (error) {
       gameNavigationStarted = true;
       const reason = error instanceof Error ? error.message : 'Unknown runtime error';
-      setLoading(`Could not start this game in Lunar: ${reason}`, true);
+      setLoading(`Could not start this content: ${reason}`, true);
     }
   })();
 }
@@ -107,7 +125,7 @@ if (game) {
   if (title) title.textContent = game.name;
   if (icon && game.icon) loadImageElement(icon, game.icon);
 
-  const key = gameSlug(game.name);
+  const key = gameKey(game.name);
   const recent = readStored<Record<string, number>>('rec', {});
   recent[key] = Date.now();
   writeStored('rec', recent);
@@ -124,7 +142,7 @@ const readFavs = (): Set<string> => {
 const favButton = document.querySelector<HTMLButtonElement>('[data-lesson-mark]');
 if (game && favButton) {
   const favLabel = favButton.querySelector<HTMLElement>('[data-lesson-mark-label]');
-  const slug = gameSlug(game.name);
+  const slug = gameKey(game.name);
   const syncFavButton = () => {
     const on = readFavs().has(slug);
     favButton.classList.toggle('active', on);

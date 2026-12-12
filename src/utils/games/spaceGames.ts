@@ -1,6 +1,7 @@
 import { wrapper } from '../proxy/backend';
 import { withTimeout } from '../async';
 import { uniqueGames } from './gameCatalog';
+import { openSealed, sealText } from '../sealed';
 import type { Game } from './gameCatalog';
 
  // me when i skid from space :O _>>>> ??!??!?!?!
@@ -199,9 +200,18 @@ async function readCatalogCache(): Promise<{ savedAt: number; games: Game[] } | 
         .objectStore(CACHE_STORE)
         .get(CACHE_KEY);
       request.onsuccess = () => {
-        const value = request.result as { savedAt?: number; games?: Game[] } | undefined;
-        const games = Array.isArray(value?.games)
-          ? value.games.filter(
+        const value = request.result as
+          | { savedAt?: number; games?: Game[]; sealed?: string }
+          | undefined;
+        let cached: Game[] | undefined = Array.isArray(value?.games) ? value.games : undefined;
+        if (!cached && typeof value?.sealed === 'string') {
+          try {
+            const parsed = JSON.parse(openSealed(value.sealed) || 'null') as unknown;
+            if (Array.isArray(parsed)) cached = parsed as Game[];
+          } catch {}
+        }
+        const games = Array.isArray(cached)
+          ? cached.filter(
               game =>
                 typeof game?.name === 'string' &&
                 typeof game.url === 'string' &&
@@ -230,7 +240,9 @@ async function writeCatalogCache(games: Game[]): Promise<void> {
       transaction.objectStore(CACHE_STORE).put(
         {
           savedAt: Date.now(),
-          games: games.map(({ name, url, icon, source }) => ({ name, url, icon, source })),
+          sealed: sealText(
+            JSON.stringify(games.map(({ name, url, icon, source }) => ({ name, url, icon, source }))),
+          ),
         },
         CACHE_KEY,
       );

@@ -7,6 +7,7 @@ import type { FastifyReply } from 'fastify';
 import chalk from 'chalk';
 import Fastify from 'fastify';
 import { execSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -14,8 +15,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
 import { coverHeaders } from './server/index/cover';
+import { shouldGate, stripClientScripts } from './server/index/gate';
 import { Mrrowisp } from 'mrrowisp';
 import { getBuildConfig, loadBuildManifest } from './server/plugins/buildConfig';
+import { getGames } from './server/games';
+import { gameKey } from './src/utils/games/gameCatalog';
 import { createFramedWispRouter } from './server/plugins/framedWisp';
 import { createChiiUpgradeRouter } from './server/plugins/chii';
 import { routeUpgrade } from './src/utils/upgrade-router';
@@ -225,12 +229,75 @@ const staticFileOptions: FastifyStaticOptions = {
   wildcard: false,
 };
 
+app.get('/api/resolve', async (request: any, reply: FastifyReply) => {
+  const key = String(request.query?.k ?? '');
+  const game = key ? getGames().find(entry => gameKey(entry.name) === key) : null;
+  if (!game) return reply.code(404).send({});
+  return reply
+    .header('cache-control', 'private, max-age=300')
+    .send({ url: game.url, icon: game.icon });
+});
+
 await app.register(fastifyStatic, staticFileOptions);
+
+let coverCache: { at: number; html: string } | null = null;
+let coverPending: Promise<string | null> | null = null;
+const coverToken = randomBytes(16).toString('hex');
+
+async function coverDocument(): Promise<string | null> {
+  if (coverCache && Date.now() - coverCache.at < 60_000) return coverCache.html;
+  if (coverPending) return coverPending;
+  coverPending = (async (): Promise<string | null> => {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/`, {
+        headers: {
+          'user-agent':
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+          'sec-ch-ua': '"Chromium";v="158", "Google Chrome";v="158", "Not-A.Brand";v="24"',
+          'sec-ch-ua-platform': '"macOS"',
+          'accept-language': 'en-US,en;q=0.9',
+          'sec-fetch-mode': 'navigate',
+          'sec-fetch-dest': 'document',
+          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'x-cover-token': coverToken,
+        },
+      });
+      if (!response.ok) return null;
+      const html = stripClientScripts(await response.text());
+      coverCache = { at: Date.now(), html };
+      return html;
+    } catch {
+      return null;
+    } finally {
+      coverPending = null;
+    }
+  })();
+  return coverPending;
+}
+
+app.use((req: any, res: any, next: any) => {
+  if (req.headers?.['x-cover-token'] === coverToken) return next();
+  const method = String(req.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return next();
+  if (!shouldGate(String(req.url ?? '/'), req.headers ?? {})) return next();
+  void coverDocument().then(html => {
+    if (html === null) return next();
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.end(method === 'HEAD' ? undefined : html);
+  });
+});
 
 const serverDir = path.join(__dirname, 'dist/server');
 const entryPath = path.join(serverDir, 'entry.mjs');
 const entryUrl = pathToFileURL(entryPath).href;
 const { handler } = await import(entryUrl);
+
+app.use((_req: any, res: any, next: any) => {
+  if (!res.getHeader('cache-control')) res.setHeader('cache-control', 'no-store');
+  next();
+});
 
 app.use(handler);
 
