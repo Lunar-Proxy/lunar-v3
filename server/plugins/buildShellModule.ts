@@ -44,9 +44,22 @@ const cssFiles = await Promise.all(
 );
 const shell = extractShellTemplate(html, cssFiles);
 
+const CREDIT_NAMES: readonly [string, string][] = [
+  ['Scramjet', 'Scr<!-- -->amjet'],
+  ['Wisp', 'W<!-- -->isp'],
+  ['Epoxy', 'Ep<!-- -->oxy'],
+  ['Libcurl', 'Lib<!-- -->curl'],
+];
+const splitCreditNames = (source: string): string =>
+  CREDIT_NAMES.reduce(
+    (out, [name, split]) =>
+      out.replaceAll(`<strong>${name}</strong>`, `<strong>${split}</strong>`),
+    source,
+  );
+
 await fs.writeFile(
   path.join(clientDir, 'shell.js'),
-  `/* shell-module */\nexport const styles = ${JSON.stringify(shell.styles)};\nexport const inlineStyles = ${JSON.stringify(shell.inlineStyles)};\nexport default ${JSON.stringify(shell.html)};\n`,
+  `/* shell-module */\nexport const styles = ${JSON.stringify(shell.styles)};\nexport const inlineStyles = ${JSON.stringify(shell.inlineStyles)};\nexport default ${JSON.stringify(splitCreditNames(shell.html))};\n`,
 );
 await fs.rm(pagePath, { force: true });
 if (pagePath.endsWith(`${path.sep}index.html`)) {

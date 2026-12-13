@@ -103,11 +103,11 @@ class ScramjetWrapper {
   async getTransport(): Promise<any> {
     this.ensureFrameCodec();
     const [wispValue, transportValue] = await Promise.all([
-      configAPI.get('wisp'),
+      configAPI.get('relay'),
       configAPI.get('transport'),
     ]);
     const wisp = normalizeWispUrl(wispValue as string);
-    const kind = transportValue === 'epoxy' ? 'epoxy' : 'libcurl';
+    const kind = transportValue === 'fast' ? 'epoxy' : 'libcurl';
     if (this.transport && this.transportWisp === wisp && this.transportKind === kind)
       return this.transport;
     if (this.transportPromise && this.transportPromiseWisp === `${kind}:${wisp}`)

@@ -76,6 +76,7 @@ function processLeaf(el: Element): void {
     if (!text || !text.trim()) continue;
     const next = encode(text);
     if (next === text) continue;
+    markEncoded(next);
     child.textContent = next;
     encodedNodes.add(child);
     changed = true;
@@ -91,6 +92,7 @@ function processAttr(el: Element, attr: string): void {
     if (encodedAttrs.get(el)?.get(attr) === value) return;
     const encoded = encode(value);
     if (encoded === value) return;
+    markEncoded(encoded);
     const seenAttrs = encodedAttrs.get(el) ?? new Map<string, string>();
     seenAttrs.set(attr, encoded);
     encodedAttrs.set(el, seenAttrs);
@@ -148,6 +150,15 @@ let documentEnabled = true;
 let live = false;
 const encodedNodes = new WeakSet<Node>();
 const encodedAttrs = new WeakMap<Element, Map<string, string>>();
+const encodedValues = new Set<string>();
+const markEncoded = (value: string): void => {
+  if (!value) return;
+  if (encodedValues.size >= 512) encodedValues.clear();
+  encodedValues.add(value);
+  const trimmed = value.trim();
+  if (trimmed && trimmed !== value) encodedValues.add(trimmed);
+};
+const alreadyEncoded = (value: string): boolean => encodedValues.has(value);
 
 function rootEnabled(node: Node | null): boolean {
   try {
@@ -183,12 +194,23 @@ function observeRoot(root: Document | ShadowRoot): void {
   if (observed.has(root)) return;
   observed.add(root);
   const seen = new WeakSet<Node>();
+  const revealed = new WeakSet<Element>();
+  const scheduleReveal = (element: Element): void => {
+    if (revealed.has(element)) return;
+    revealed.add(element);
+    setTimeout(() => {
+      revealed.delete(element);
+      if (live) processTree(element);
+    }, 0);
+  };
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
       if (mutation.type === 'attributes') {
         const target = mutation.target;
         if (target.nodeType === 1 && mutation.attributeName) {
-          processAttr(target as Element, mutation.attributeName);
+          const name = mutation.attributeName;
+          if (name === 'placeholder' || name === 'alt') processAttr(target as Element, name);
+          else scheduleReveal(target as Element);
         }
         continue;
       }
@@ -221,7 +243,7 @@ function observeRoot(root: Document | ShadowRoot): void {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['placeholder', 'alt'],
+    attributeFilter: ['placeholder', 'alt', 'class', 'style', 'hidden'],
   });
 }
 
@@ -284,7 +306,8 @@ function trapDOM(): void {
             visible(this as Element) &&
             rootEnabled(this)
           ) {
-            const next = encode(value);
+            const next = alreadyEncoded(value) ? value : encode(value);
+            markEncoded(next);
             textContentDesc.set!.call(this, next);
             for (let index = 0; index < this.childNodes.length; index++) encodedNodes.add(this.childNodes[index]);
             dress(this as Element);
@@ -319,7 +342,10 @@ function trapDOM(): void {
         if (rootEnabled(child)) processTree(child as Element);
       } else if (child?.nodeType === 3 && visible(this as Element) && rootEnabled(this)) {
         try {
-          (child as Text).textContent = encode((child as Text).textContent || '');
+          const raw = (child as Text).textContent || '';
+          const next = alreadyEncoded(raw) ? raw : encode(raw);
+          markEncoded(next);
+          (child as Text).textContent = next;
           encodedNodes.add(child);
           dress(this as Element);
         } catch {}

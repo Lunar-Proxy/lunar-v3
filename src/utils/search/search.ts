@@ -212,7 +212,7 @@ function show(rows: Row[], input: HTMLInputElement): void {
     if (r.section) {
       parts.push(divider());
       parts.push(
-        `<div style="font-size:10px;color:var(--color-text-subtle);padding:7px 16px 3px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;">${esc(r.section)}</div>`,
+        `<div style="font-size:10px;color:var(--color-text-subtle);padding:7px 16px 3px;font-weight:600;letter-spacing:.06em;">${esc(r.section)}</div>`,
       );
       continue;
     }

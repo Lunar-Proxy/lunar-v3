@@ -65,5 +65,9 @@ export function createFontMap(seed: string): FontMap {
 
 export function fontFileForSeed(seed: string): string {
   if (!seed) return FONT_FILE;
-  return `/chunks/txtd-${seedHash(seed).toString(16).padStart(8, '0')}.woff2`;
+  const { TO_SUB } = createFontMap(seed);
+  const signature = Object.entries(TO_SUB)
+    .map(([from, to]) => from + to)
+    .join('');
+  return `/chunks/txtd-${seedHash(`${seed}:${signature}`).toString(16).padStart(8, '0')}.woff2`;
 }

@@ -166,7 +166,7 @@ document.querySelectorAll<HTMLElement>('#v-area a[data-link]').forEach(link => {
 const wispEl = document.getElementById('wisp-ms');
 if (wispEl) {
   const ping = async () => {
-    const url = (await configAPI.get('wisp')) as string | undefined;
+    const url = (await configAPI.get('relay')) as string | undefined;
     const ms = await tryServer(url || '');
     wispEl.textContent = `server · ${typeof ms === 'number' ? `${ms}ms` : 'unreachable'}`;
   };

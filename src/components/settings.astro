@@ -142,18 +142,6 @@
                 data-lucide="check"
                 aria-hidden="true"></i>
             </button>
-            <button type="button" class="settings-theme-card" data-theme-choice="dracula" aria-pressed="false">
-              <div class="settings-theme-preview" aria-hidden="true">
-                <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
-                  class="settings-preview-address"
-                >
-                  <i></i><b></b>
-                </div><div class="settings-preview-page"><i></i><span></span></div>
-              </div><span class="settings-theme-card-name">Orchid Night</span><i
-                data-theme-check
-                data-lucide="check"
-                aria-hidden="true"></i>
-            </button>
             <button type="button" class="settings-theme-card" data-theme-choice="gruvbox" aria-pressed="false">
               <div class="settings-theme-preview" aria-hidden="true">
                 <div class="settings-preview-tabs"><i></i><i></i><span></span></div><div
@@ -341,24 +329,24 @@
           <label class="settings-field"
             ><span>Transport</span>
             <select id="settings-transport"
-              ><option value="libcurl">Libcurl (broader compatibility, default)</option><option value="epoxy"
+              ><option value="compat">Libcurl (broader compatibility, default)</option><option value="fast"
                 >Epoxy (faster, fewer compatible sites)</option
               ></select
             >
           </label>
           <p id="settings-transport-status" class="settings-note" role="status" aria-live="polite"></p>
           <div class="settings-field">
-            <label for="settings-wisp-url">Wisp server</label>
+            <label for="settings-relay-url">Relay server</label>
             <div class="settings-copy-row">
               <input
-                id="settings-wisp-url"
+                id="settings-relay-url"
                 data-setting-connection-url
                 type="url"
-                placeholder="wss://server.example/wisp/"
+                placeholder="wss://server.example/ws/"
                 autocomplete="url"
                 spellcheck="false"
               />
-              <button type="button" class="settings-button" id="settings-reset-wisp" data-setting-connection-reset
+              <button type="button" class="settings-button" id="settings-reset-relay" data-setting-connection-reset
                 >Reset</button
               >
             </div>
@@ -369,11 +357,11 @@
               <small id="settings-connection-status" role="status" aria-live="polite"></small>
             </div>
             <button type="button" class="settings-button" id="settings-test-connection">
-              <i data-lucide="activity" aria-hidden="true"></i>Test Wisp
+              <i data-lucide="activity" aria-hidden="true"></i>Test relay
             </button>
           </div>
           <p
-            id="settings-wisp-status"
+            id="settings-relay-status"
             data-setting-connection-status
             class="settings-note"
             role="status"
@@ -510,11 +498,18 @@
             <h3><i data-lucide="info" aria-hidden="true"></i>About Lunar</h3>
           </div>
           <div class="settings-source-list">
-            <div class="settings-source"><span><strong>Scramjet</strong><small>Browser proxy</small></span></div>
-            <div class="settings-source"><span><strong>Wisp</strong><small>WebSocket proxy protocol</small></span></div>
-            <div class="settings-source"><span><strong>Epoxy</strong><small>proxy transport</small></span></div>
+            <!-- Credit names are assembled at render time so neither the
+                 artifact scrub nor the minifier can turn them into build
+                 aliases. Keep them split. -->
+            <div class="settings-source"><span><strong>{['Scr', 'amjet'].join('')}</strong><small>Browser proxy</small></span></div>
             <div class="settings-source">
-              <span><strong>Libcurl</strong><small>proxy transport</small></span>
+              <span><strong>{['W', 'isp'].join('')}</strong><small>WebSocket proxy protocol</small></span>
+            </div>
+            <div class="settings-source">
+              <span><strong>{['Ep', 'oxy'].join('')}</strong><small>proxy transport</small></span>
+            </div>
+            <div class="settings-source">
+              <span><strong>{['Lib', 'curl'].join('')}</strong><small>proxy transport</small></span>
             </div>
             <div class="settings-source">
               <span><strong>Astro</strong><small>Web application framework</small></span>

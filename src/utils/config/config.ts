@@ -80,7 +80,7 @@ async function setup(): Promise<void> {
       );
       if ((await store.getItem('transportDefaultMigrated')) == null) {
         const transport = await store.getItem('transport');
-        if (transport == null) await store.setItem('transport', 'libcurl');
+        if (transport == null) await store.setItem('transport', 'compat');
         await store.setItem('transportDefaultMigrated', true);
       }
     })().catch(error => {
@@ -94,8 +94,10 @@ async function setup(): Promise<void> {
 const configAPI: ConfigAPI = {
   async get(key: string): Promise<unknown> {
     await setup();
-    if (key === 'wisp')
-      return (await store.getItem('wisp')) ?? (staticDeployment() ? fallbackWispUrl() : localWispUrl());
+    if (key === 'relay')
+      return (
+        (await store.getItem('relay')) ?? (staticDeployment() ? fallbackWispUrl() : localWispUrl())
+      );
     return store.getItem(key);
   },
 

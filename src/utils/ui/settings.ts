@@ -502,7 +502,7 @@ function sanitizeImportedSetting(key: string, value: unknown): unknown | undefin
   if (key === 'proxyUserAgent') {
     return typeof value === 'string' ? value.replace(/[\r\n]/g, ' ').slice(0, 512) : undefined;
   }
-  if (key === 'engine' || key === 'wisp') {
+  if (key === 'engine' || key === 'relay') {
     if (typeof value !== 'string') return undefined;
     try {
       const url = new URL(key === 'engine' ? value.replaceAll('{query}', 'search') : value);
@@ -512,7 +512,7 @@ function sanitizeImportedSetting(key: string, value: unknown): unknown | undefin
       return undefined;
     }
   }
-  if (key === 'transport') return value === 'epoxy' || value === 'libcurl' ? value : undefined;
+  if (key === 'transport') return value === 'fast' || value === 'compat' ? value : undefined;
   return value;
 }
 
@@ -589,8 +589,8 @@ root.querySelector('#settings-clear-all')?.addEventListener('click', async () =>
 const transportSelect = root.querySelector<HTMLSelectElement>('#settings-transport');
 const transportStatus = root.querySelector<HTMLElement>('#settings-transport-status');
 transportSelect?.addEventListener('change', async () => {
-  const next = transportSelect.value === 'libcurl' ? 'libcurl' : 'epoxy';
-  const previous = next === 'libcurl' ? 'epoxy' : 'libcurl';
+  const next = transportSelect.value === 'compat' ? 'compat' : 'fast';
+  const previous = next === 'compat' ? 'fast' : 'compat';
   transportSelect.disabled = true;
   syncSettingsDropdowns(root);
   if (transportStatus) transportStatus.textContent = '';
@@ -644,12 +644,12 @@ sitePreset?.addEventListener('change', async () => {
   document.title = sitePreset.value && selectedName ? selectedName : 'SuperMath';
   setCloakFavicon(sitePreset.value);
   if (sitePreset.value) {
-    const previousTransport = ((await configAPI.get('transport').catch(() => null)) ?? 'epoxy') as
-      'epoxy' | 'libcurl';
+    const previousTransport = ((await configAPI.get('transport').catch(() => null)) ?? 'fast') as
+      'fast' | 'compat';
     try {
-      await configAPI.set('transport', 'libcurl');
+      await configAPI.set('transport', 'compat');
       await wrapper.applyTransport();
-      if (transportSelect) transportSelect.value = 'libcurl';
+      if (transportSelect) transportSelect.value = 'compat';
       syncSettingsDropdowns(root);
     } catch {
       await configAPI.set('transport', previousTransport).catch(() => {});
@@ -686,17 +686,17 @@ async function applyWispUrl(value: string): Promise<boolean> {
     if (wispStatus) wispStatus.textContent = 'Enter a valid ws:// or wss:// server address.';
     return false;
   }
-  const previous = String((await configAPI.get('wisp')) ?? localWispUrl());
+  const previous = String((await configAPI.get('relay')) ?? localWispUrl());
   if (wispInput) wispInput.disabled = true;
   if (resetWispButton) resetWispButton.disabled = true;
   if (wispStatus) wispStatus.textContent = '';
   try {
-    await configAPI.set('wisp', value);
+    await configAPI.set('relay', value);
     await wrapper.applyTransport();
     return true;
   } catch {
-    await configAPI.set('wisp', previous).catch(() => undefined);
-    if (wispStatus) wispStatus.textContent = 'Could not apply this Wisp server.';
+    await configAPI.set('relay', previous).catch(() => undefined);
+    if (wispStatus) wispStatus.textContent = 'Could not apply this relay server.';
     return false;
   } finally {
     if (wispInput) wispInput.disabled = false;
@@ -719,9 +719,9 @@ root
       const result = await tryServer(address);
       if (wispTestStatus)
         wispTestStatus.textContent =
-          result === '-' ? 'Wisp did not respond.' : `Responded in ${result} ms.`;
+          result === '-' ? 'Relay did not respond.' : `Responded in ${result} ms.`;
     } catch {
-      if (wispTestStatus) wispTestStatus.textContent = 'Wisp did not respond.';
+      if (wispTestStatus) wispTestStatus.textContent = 'Relay did not respond.';
     } finally {
       button.disabled = false;
     }
@@ -732,7 +732,7 @@ resetWispButton?.addEventListener('click', async () => {
     if (wispInput) wispInput.value = localUrl;
   }
 });
-void configAPI.get('wisp').then(value => {
+void configAPI.get('relay').then(value => {
   if (wispInput) wispInput.value = String(value ?? localWispUrl());
 });
 
@@ -784,7 +784,7 @@ void Promise.all([
   if (quoteToggle) quoteToggle.checked = quote !== false;
   if (linkBehavior)
     linkBehavior.value = readSetting<LinkTargetBehavior>('newLinkBehavior', 'new-tab');
-  if (transportSelect) transportSelect.value = transport === 'libcurl' ? 'libcurl' : 'epoxy';
+  if (transportSelect) transportSelect.value = transport === 'compat' ? 'compat' : 'fast';
   syncSettingsDropdowns(root);
   if (adBlockToggle) adBlockToggle.checked = readSetting('adBlock', true);
 });

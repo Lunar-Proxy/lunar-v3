@@ -277,7 +277,6 @@ async function boot() {
     return;
   }
 
-
   const cachedTheme = readStored<string>('prefs.theme', '');
   let shellFragment = template.content;
   if (!shellFragment?.childNodes.length) {

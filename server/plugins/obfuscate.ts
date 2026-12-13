@@ -304,7 +304,12 @@ const codecOpts: JavaScriptObfuscator.ObfuscatorOptions = {
 };
 
 function isCodecScript(code: string): boolean {
-  return code.includes('codec-v1') || code.includes('/.{1,2}/g');
+  return (
+    code.includes('codec-v1') ||
+    code.includes('codec-v2') ||
+    code.includes('codecId') ||
+    code.includes('/.{1,2}/g')
+  );
 }
 
 function serializesInjectedFunctions(code: string): boolean {
