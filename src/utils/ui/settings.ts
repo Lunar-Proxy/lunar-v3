@@ -512,7 +512,11 @@ function sanitizeImportedSetting(key: string, value: unknown): unknown | undefin
       return undefined;
     }
   }
-  if (key === 'transport') return value === 'fast' || value === 'compat' ? value : undefined;
+  if (key === 'transport') {
+    if (value === 'fast' || value === 'epoxy') return 'fast';
+    if (value === 'compat' || value === 'libcurl') return 'compat';
+    return undefined;
+  }
   return value;
 }
 
@@ -589,8 +593,8 @@ root.querySelector('#settings-clear-all')?.addEventListener('click', async () =>
 const transportSelect = root.querySelector<HTMLSelectElement>('#settings-transport');
 const transportStatus = root.querySelector<HTMLElement>('#settings-transport-status');
 transportSelect?.addEventListener('change', async () => {
-  const next = transportSelect.value === 'compat' ? 'compat' : 'fast';
-  const previous = next === 'compat' ? 'fast' : 'compat';
+  const next = transportSelect.value === 'fast' ? 'fast' : 'compat';
+  const previous = next === 'fast' ? 'compat' : 'fast';
   transportSelect.disabled = true;
   syncSettingsDropdowns(root);
   if (transportStatus) transportStatus.textContent = '';
@@ -644,8 +648,8 @@ sitePreset?.addEventListener('change', async () => {
   document.title = sitePreset.value && selectedName ? selectedName : 'SuperMath';
   setCloakFavicon(sitePreset.value);
   if (sitePreset.value) {
-    const previousTransport = ((await configAPI.get('transport').catch(() => null)) ?? 'fast') as
-      'fast' | 'compat';
+    const previousTransport =
+      (await configAPI.get('transport').catch(() => null)) === 'fast' ? 'fast' : 'compat';
     try {
       await configAPI.set('transport', 'compat');
       await wrapper.applyTransport();
@@ -784,7 +788,7 @@ void Promise.all([
   if (quoteToggle) quoteToggle.checked = quote !== false;
   if (linkBehavior)
     linkBehavior.value = readSetting<LinkTargetBehavior>('newLinkBehavior', 'new-tab');
-  if (transportSelect) transportSelect.value = transport === 'compat' ? 'compat' : 'fast';
+  if (transportSelect) transportSelect.value = transport === 'fast' ? 'fast' : 'compat';
   syncSettingsDropdowns(root);
   if (adBlockToggle) adBlockToggle.checked = readSetting('adBlock', true);
 });

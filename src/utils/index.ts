@@ -7,10 +7,27 @@ import { toggleChiiDevtools } from './chii';
 import { initEnginePicker } from './search/enginePicker';
 import { storageReady } from './storage';
 import { internalAppUrl } from './build';
+import { wrapper } from './proxy/backend';
+import { warmProxyPrivacy } from './tabs/proxyPrivacy';
 
 await Promise.all([configAPI.init(), storageReady()]);
 tabs.init();
 initEnginePicker();
+
+let proxyWarmed = false;
+const warmProxy = () => {
+  if (proxyWarmed) return;
+  proxyWarmed = true;
+  void wrapper.init().catch(() => undefined);
+  warmProxyPrivacy();
+};
+window.addEventListener('pointerdown', warmProxy, { once: true, capture: true });
+window.addEventListener('keydown', warmProxy, { once: true, capture: true });
+if (typeof window.requestIdleCallback === 'function') {
+  window.requestIdleCallback(() => warmProxy(), { timeout: 2500 });
+} else {
+  window.setTimeout(warmProxy, 1500);
+}
 
 window.addEventListener('message', event => {
   if (event.origin !== window.location.origin) return;

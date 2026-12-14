@@ -39,6 +39,8 @@ export const setNewTabHandler = (fn: (url: string) => WindowProxy | null) => {
   newTabHandler = fn;
 };
 
+let sharedHttpCache: any = null;
+
 export async function framePlugins(id: number): Promise<any[]> {
   await wrapper.init();
   const [{ CatchEscapedLinksPlugin, HttpCachePlugin }, { ManagedPlugin }] = await Promise.all([
@@ -238,7 +240,7 @@ export async function framePlugins(id: number): Promise<any[]> {
     createProxyUserAgentPlugin(),
   ]);
   plugins.push(
-    new HttpCachePlugin(),
+    (sharedHttpCache ??= new HttpCachePlugin()),
     gnMath,
     new PageLinkHandler(url => newTabHandler?.(url) ?? null),
     new CatchEscapedLinksPlugin(url => {

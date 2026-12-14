@@ -41,6 +41,7 @@ function staticDeployment(): boolean {
 
 const defaults: Record<string, string> = {
   engine: 'https://duckduckgo.com/?q=',
+  transport: 'compat',
 };
 
 const DB_NAME = '_l7n2v9k4';
@@ -78,11 +79,9 @@ async function setup(): Promise<void> {
           if (current == null) await store.setItem(key, value);
         }),
       );
-      if ((await store.getItem('transportDefaultMigrated')) == null) {
-        const transport = await store.getItem('transport');
-        if (transport == null) await store.setItem('transport', 'compat');
-        await store.setItem('transportDefaultMigrated', true);
-      }
+      const transport = await store.getItem('transport');
+      const normalizedTransport = transport === 'fast' || transport === 'epoxy' ? 'fast' : 'compat';
+      if (transport !== normalizedTransport) await store.setItem('transport', normalizedTransport);
     })().catch(error => {
       setupPromise = null;
       throw error;

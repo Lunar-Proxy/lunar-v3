@@ -253,8 +253,8 @@ body {
     position: relative;
     cursor: pointer;
     transition:
-      background 0.2s,
-      border-color 0.2s;
+      background 120ms,
+      border-color 120ms;
     flex-shrink: 0;
     margin: 0;
     padding: 0;
@@ -273,8 +273,8 @@ body {
     border-radius: 50%;
     background: var(--color-text-muted);
     transition:
-      transform 0.2s,
-      background 0.2s;
+      transform 120ms,
+      background 120ms;
   }
   .toggle.on::after {
     transform: translateX(18px);

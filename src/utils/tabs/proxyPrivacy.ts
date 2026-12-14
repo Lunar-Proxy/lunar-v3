@@ -5,6 +5,10 @@ import { compileEasyList, type EasyListMatcher } from './easylist';
 
 let easyListPromise: Promise<EasyListMatcher> | null = null;
 
+export function warmProxyPrivacy(): void {
+  void loadEasyList();
+}
+
 function loadEasyList(): Promise<EasyListMatcher> {
   if (!easyListPromise) {
     easyListPromise = (async () => {

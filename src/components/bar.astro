@@ -7,7 +7,7 @@ import BrowserMenu from './BrowserMenu.astro';
 >
   <nav aria-label="Lessons" class="relative z-10 flex items-center justify-start gap-1">
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="back"
       title="Previous page"
       aria-label="Previous page"
@@ -15,7 +15,7 @@ import BrowserMenu from './BrowserMenu.astro';
       <i data-lucide="chevron-left" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="forward"
       title="Next page"
       aria-label="Next page"
@@ -23,7 +23,7 @@ import BrowserMenu from './BrowserMenu.astro';
       <i data-lucide="chevron-right" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="reload"
       title="Refresh this page"
       aria-label="Refresh this page"
@@ -34,7 +34,7 @@ import BrowserMenu from './BrowserMenu.astro';
 
   <div class="flex min-w-0 justify-center">
     <div
-      class="address-bar bg-bg-overlay border-bg-hover hover:border-bg-active relative isolate z-20 flex h-9 w-full max-w-[760px] items-center rounded-lg border transition-colors duration-150"
+      class="address-bar bg-bg-overlay border-bg-hover hover:border-bg-active relative isolate z-20 flex h-9 w-full max-w-[760px] items-center rounded-lg border transition-colors duration-100"
       data-search-mode="address"
     >
       <div class="relative ml-1 flex h-full shrink-0 items-center">
@@ -86,7 +86,7 @@ import BrowserMenu from './BrowserMenu.astro';
         />
       </div>
       <button
-        class="text-text-muted hover:bg-bg-active hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors duration-150"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default active:bg-bg-active mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors duration-100"
         data-bookmark
         title="Save this page"
         aria-label="Save this page"

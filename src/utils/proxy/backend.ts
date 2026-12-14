@@ -107,7 +107,7 @@ class ScramjetWrapper {
       configAPI.get('transport'),
     ]);
     const wisp = normalizeWispUrl(wispValue as string);
-    const kind = transportValue === 'fast' ? 'epoxy' : 'libcurl';
+    const kind = transportValue === 'fast' || transportValue === 'epoxy' ? 'epoxy' : 'libcurl';
     if (this.transport && this.transportWisp === wisp && this.transportKind === kind)
       return this.transport;
     if (this.transportPromise && this.transportPromiseWisp === `${kind}:${wisp}`)
@@ -172,17 +172,16 @@ class ScramjetWrapper {
   }
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
-    const expected = appUrl(swScript());
-    try {
-      const { pruneStaleRegistrations } = await import('./staleRegistrations');
-      await pruneStaleRegistrations(expected);
-    } catch {}
+    const expected = new URL(appUrl(swScript()), location.origin).href;
+    void import('./staleRegistrations')
+      .then(({ pruneStaleRegistrations }) => pruneStaleRegistrations(expected))
+      .catch(() => undefined);
     const controller = navigator.serviceWorker.controller;
     if (controller && controller.scriptURL === expected) return controller;
     if (!this.serviceWorkerPromise) {
       this.serviceWorkerPromise = navigator.serviceWorker
         .register(expected, { scope: appBasePath(), updateViaCache: 'none' })
-        .then(registration => this.waitForController(registration))
+        .then(registration => this.waitForController(registration, expected))
         .catch(error => {
           this.serviceWorkerPromise = null;
           throw error;
@@ -191,8 +190,12 @@ class ScramjetWrapper {
     return this.serviceWorkerPromise;
   }
 
-  private async waitForController(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
-    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+  private async waitForController(
+    registration: ServiceWorkerRegistration,
+    expected: string,
+  ): Promise<ServiceWorker> {
+    const current = navigator.serviceWorker.controller;
+    if (current?.scriptURL === expected) return current;
 
     return new Promise<ServiceWorker>((resolve, reject) => {
       let settled = false;
@@ -204,9 +207,7 @@ class ScramjetWrapper {
       };
       const finish = () => {
         const controller = navigator.serviceWorker.controller;
-        if (!controller || settled) return;
-        const expected = registration.active?.scriptURL;
-        if (expected && controller.scriptURL !== expected) return;
+        if (!controller || settled || controller.scriptURL !== expected) return;
         settled = true;
         cleanup();
         resolve(controller);
@@ -250,10 +251,9 @@ class ScramjetWrapper {
         scramjetConfig: {
           flags: {
             syncxhr: false,
-            strictRewrites: true,
             rewriterLogs: false,
             captureErrors: false,
-            cleanErrors: false,
+            cleanErrors: true,
             scramitize: false,
             sourcemaps: true,
             destructureRewrites: true,

@@ -1157,3 +1157,19 @@
 .night-actions .np-plus-link {
   font-size: 13px;
 }
+
+.settings-nav button:active,
+.settings-header button:active,
+.settings-button:active,
+.settings-theme-card:active,
+.settings-dropdown-trigger:active,
+.settings-dropdown-option:active,
+.settings-filter-clear:active {
+  background: var(--color-bg-active);
+}
+
+.settings-button:active,
+.settings-theme-card:active,
+.settings-dropdown-option:active {
+  transform: scale(0.98);
+}

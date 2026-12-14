@@ -261,7 +261,7 @@ favsBtn?.addEventListener('click', () => {
 function gotoPage(delta: number) {
   page += delta;
   apply();
-  itemsEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  itemsEl?.scrollIntoView({ block: 'start' });
 }
 
 pgPrev?.addEventListener('click', () => gotoPage(-1));
@@ -273,7 +273,7 @@ function enterPage() {
   const requested = Number.parseInt(pgInput.value, 10);
   page = Math.min(total, Math.max(1, Number.isFinite(requested) ? requested : 1)) - 1;
   apply();
-  itemsEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  itemsEl?.scrollIntoView({ block: 'start' });
 }
 
 pgInput?.addEventListener('change', enterPage);
@@ -284,25 +284,36 @@ pgInput?.addEventListener('keydown', event => {
   pgInput.blur();
 });
 
-async function navGame(card: HTMLElement) {
+const prefetched = new Set<string>();
+
+function prefetchLauncher(slug: string) {
+  if (!slug || prefetched.has(slug) || prefetched.size >= 20) return;
+  prefetched.add(slug);
+  const link = document.createElement('link');
+  link.rel = 'prefetch';
+  link.href = internalAppUrl('/launcher') + '?w=' + encodeURIComponent(slug);
+  document.head.append(link);
+}
+
+itemsEl?.addEventListener('pointerover', e => {
+  const card = (e.target as HTMLElement).closest<HTMLElement>('.lib-item');
+  if (card?.dataset.slug) prefetchLauncher(card.dataset.slug);
+});
+
+itemsEl?.addEventListener('focusin', e => {
+  const card = (e.target as HTMLElement).closest<HTMLElement>('.lib-item');
+  if (card?.dataset.slug) prefetchLauncher(card.dataset.slug);
+});
+
+function navGame(card: HTMLElement) {
   const s = card.dataset.slug || '';
   if (!s) return;
   const game = all[Number(card.dataset.idx)];
   if (!game) return;
-  if (!game.url) {
-    try {
-      const response = await fetch(internalAppUrl('/api/resolve') + '?k=' + encodeURIComponent(s), {
-        credentials: 'same-origin',
-      });
-      const data = (await response.json()) as { url?: string };
-      if (data?.url) game.url = data.url;
-    } catch {}
-  }
-  if (!game.url) return;
   try {
     sessionStorage.setItem('_g7l', sealText(JSON.stringify(game)));
   } catch {}
-  window.location.href = internalAppUrl('/launcher') + '?g=' + encodeURIComponent(s);
+  window.location.href = internalAppUrl('/launcher') + '?w=' + encodeURIComponent(s);
 }
 
 function mergeProviderGames(imported: Game[]) {

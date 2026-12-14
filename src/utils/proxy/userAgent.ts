@@ -83,6 +83,43 @@ export const PROXY_USER_AGENTS = [
   },
 ] as const;
 
+type UserAgentBrand = { brand: string; version: string };
+
+function platformFor(userAgent: string): string {
+  if (/Android/i.test(userAgent)) return 'Android';
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return 'iOS';
+  if (/Windows/i.test(userAgent)) return 'Windows';
+  if (/Macintosh|Mac OS X/i.test(userAgent)) return 'macOS';
+  if (/Linux/i.test(userAgent)) return 'Linux';
+  return '';
+}
+
+function navigatorPlatformFor(userAgent: string): string {
+  if (/Android/i.test(userAgent)) return 'Linux armv8l';
+  if (/iPhone/i.test(userAgent)) return 'iPhone';
+  if (/iPad/i.test(userAgent)) return 'iPad';
+  if (/Windows/i.test(userAgent)) return 'Win32';
+  if (/Macintosh|Mac OS X/i.test(userAgent)) return 'MacIntel';
+  if (/Linux/i.test(userAgent)) return 'Linux x86_64';
+  return '';
+}
+
+function userAgentDataFor(
+  userAgent: string,
+): { brands: UserAgentBrand[]; mobile: boolean; platform: string } | undefined {
+  const chromium = /(?:Chrome|Chromium|CriOS|Edg|SamsungBrowser)\/(\d+)/.exec(userAgent);
+  if (!chromium) return undefined;
+  const major = chromium[1];
+  const brands: UserAgentBrand[] = [{ brand: 'Chromium', version: major }];
+  if (/Edg\//.test(userAgent)) brands.push({ brand: 'Microsoft Edge', version: major });
+  else if (/SamsungBrowser/.test(userAgent))
+    brands.push({ brand: 'Samsung Internet', version: major });
+  else if (/CriOS/.test(userAgent)) brands.push({ brand: 'Google Chrome', version: major });
+  else if (/Chrome\//.test(userAgent)) brands.push({ brand: 'Google Chrome', version: major });
+  brands.push({ brand: 'Not A(Brand', version: '24' });
+  return { brands, mobile: /Mobile/i.test(userAgent), platform: platformFor(userAgent) };
+}
+
 export async function createProxyUserAgentPlugin(): Promise<any> {
   const { ManagedPlugin } = await import('@mercuryworkshop/scramjet-controller');
   return new (class extends ManagedPlugin {
@@ -97,9 +134,42 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
 
         const headers = (props.init.headers ?? []) as [string, string][];
         props.init.headers = [
-          ...headers.filter(([name]) => name.toLowerCase() !== 'user-agent'),
+          ...headers.filter(([name]) => {
+            const key = name.toLowerCase();
+            return key !== 'user-agent' && !key.startsWith('sec-ch-ua');
+          }),
           ['User-Agent', userAgent],
         ];
+      });
+
+      this.tap(frame.hooks.init.post, (page: any) => {
+        const userAgent = readSetting<string>('proxyUserAgent', '').trim();
+        if (!userAgent) return;
+        const navigator = (page.window as Window).navigator as Navigator & {
+          userAgentData?: unknown;
+        };
+        const userAgentData = userAgentDataFor(userAgent);
+        const platform = navigatorPlatformFor(userAgent);
+        try {
+          Object.defineProperty(navigator, 'userAgent', {
+            get: () => userAgent,
+            configurable: true,
+          });
+          Object.defineProperty(navigator, 'appVersion', {
+            get: () => userAgent.replace(/^Mozilla\//, ''),
+            configurable: true,
+          });
+          if (platform) {
+            Object.defineProperty(navigator, 'platform', {
+              get: () => platform,
+              configurable: true,
+            });
+          }
+          Object.defineProperty(navigator, 'userAgentData', {
+            get: () => userAgentData,
+            configurable: true,
+          });
+        } catch {}
       });
     }
   })();

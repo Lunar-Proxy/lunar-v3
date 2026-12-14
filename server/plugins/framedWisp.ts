@@ -37,6 +37,8 @@ export function createFramedWispRouter(
     maxPayload: MAX_PAYLOAD + 256,
   });
 
+  const codec = createFrameCodec(frameConfig);
+
   return (request, socket, head) => {
     const origin = request.headers.origin;
     if (origin) {
@@ -76,7 +78,6 @@ export function createFramedWispRouter(
           maxPayload: MAX_PAYLOAD,
         },
       );
-      const codec = createFrameCodec(frameConfig);
       const queued: QueuedMessage[] = [];
       let queuedBytes = 0;
 

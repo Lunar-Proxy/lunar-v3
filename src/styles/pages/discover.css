@@ -83,14 +83,21 @@ html::-webkit-scrollbar-thumb {
   font-weight: 500;
   white-space: nowrap;
   transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
+    background-color 100ms ease,
+    color 100ms ease,
+    border-color 100ms ease,
+    transform 80ms ease;
 }
 
 .lib-btn:hover {
   border-color: var(--color-bg-active);
   background: var(--color-bg-hover);
+  color: var(--color-text-default);
+}
+
+.lib-btn:active {
+  transform: scale(0.96);
+  background: var(--color-bg-active);
   color: var(--color-text-default);
 }
 
@@ -130,7 +137,13 @@ html::-webkit-scrollbar-thumb {
   text-decoration: none;
   content-visibility: auto;
   contain-intrinsic-size: 128px;
-  transition: border-color 150ms ease;
+  transition:
+    border-color 120ms ease,
+    transform 90ms ease;
+}
+
+.lib-item:active {
+  transform: scale(0.985);
 }
 
 .lib-item-media {
@@ -245,13 +258,18 @@ html::-webkit-scrollbar-thumb {
   cursor: pointer;
   opacity: 1;
   transition:
-    color 120ms ease,
-    background-color 120ms ease;
+    color 100ms ease,
+    background-color 100ms ease,
+    transform 80ms ease;
 }
 
 .lib-mark:hover {
   background: var(--color-bg-active);
   color: var(--color-text-default);
+}
+
+.lib-mark:active {
+  transform: scale(0.9);
 }
 
 .lib-item:hover .lib-mark,

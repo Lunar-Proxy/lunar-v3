@@ -280,13 +280,37 @@ function interceptCopy(): void {
       e.clipboardData?.setData('text/plain', decoded);
     } catch {}
   };
-  document.addEventListener('copy', onCutCopy as EventListener);
-  document.addEventListener('cut', onCutCopy as EventListener);
+  document.addEventListener('copy', onCutCopy as EventListener, true);
+  document.addEventListener('cut', onCutCopy as EventListener, true);
+  window.addEventListener('copy', onCutCopy as EventListener);
+  window.addEventListener('cut', onCutCopy as EventListener);
   try {
-    const nativeWrite = navigator.clipboard?.writeText;
-    if (nativeWrite) {
-      (navigator.clipboard as any).writeText = async function (text: string) {
-        return nativeWrite.call(this, decode(text));
+    const clipboard = navigator.clipboard;
+    const nativeWriteText = clipboard?.writeText;
+    if (nativeWriteText) {
+      clipboard.writeText = async function (text: string) {
+        return nativeWriteText.call(this, alreadyEncoded(text) ? decode(text) : text);
+      };
+    }
+    const nativeWrite = clipboard?.write;
+    if (nativeWrite && typeof ClipboardItem !== 'undefined') {
+      clipboard.write = async function (items: ClipboardItem[]) {
+        const decoded = await Promise.all(
+          items.map(async item => {
+            if (!item.types.includes('text/plain')) return item;
+            const data: Record<string, Blob> = {};
+            for (const type of item.types) {
+              const blob = await item.getType(type);
+              const text = type === 'text/plain' ? await blob.text() : '';
+              data[type] =
+                type === 'text/plain' && alreadyEncoded(text)
+                  ? new Blob([decode(text)], { type })
+                  : blob;
+            }
+            return new ClipboardItem(data);
+          }),
+        );
+        return nativeWrite.call(this, decoded);
       };
     }
   } catch {}

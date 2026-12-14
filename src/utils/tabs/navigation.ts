@@ -228,6 +228,8 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     await wrapper.init();
     if (!isCurrent()) return;
     updateProgress(id, 28);
+    let pluginsPromise: Promise<any[]> | null = scramFrames.get(id) ? null : framePlugins(id);
+    pluginsPromise?.catch(() => undefined);
     await waitForFrameController(frameEl);
     if (!isCurrent()) return;
     updateProgress(id, 46);
@@ -237,7 +239,7 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
 
     let frameObj = scramFrames.get(id);
     if (!frameObj) {
-      const plugins = await framePlugins(id);
+      const plugins = await (pluginsPromise ?? framePlugins(id));
       if (!isCurrent()) return;
       frameObj = scramFrames.get(id);
       if (!frameObj) {

@@ -333,6 +333,35 @@ function pickOpts(
   return { opts: appOpts, tier: 'app' };
 }
 
+function findEpoxyWasm(): string | null {
+  const candidates = [
+    path.resolve('node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
+    path.resolve('node_modules/.pnpm/node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
+  ];
+  try {
+    const pnpmDir = path.resolve('node_modules/.pnpm');
+    for (const entry of fsSync.readdirSync(pnpmDir)) {
+      if (!entry.startsWith('@mercuryworkshop+epoxy-tls@')) continue;
+      candidates.push(
+        path.join(pnpmDir, entry, 'node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
+      );
+    }
+  } catch {}
+  return candidates.find(candidate => fsSync.existsSync(candidate)) ?? null;
+}
+
+async function copyEpoxyWasm(): Promise<void> {
+  try {
+    const source = findEpoxyWasm();
+    if (!source) return;
+    const raw = await fs.readFile(source);
+    const data = stripArtifactBinary(raw) ?? raw;
+    const target = path.join(distClient, 'chunks', `${activeVocabulary()?.epoxy ?? 'epoxy'}.wasm`);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, data);
+  } catch {}
+}
+
 async function main() {
   const allFiles = (await listFiles(distClient, { ignoreErrors: true })).filter(
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
@@ -410,6 +439,7 @@ async function main() {
   );
   console.log(`[obfuscate] ${processed} files processed`);
   assertArtifacts(allFiles);
+  await copyEpoxyWasm();
 
   const serverFiles = (await listFiles(distServer, { ignoreErrors: true })).filter(f =>
     f.endsWith('.mjs'),

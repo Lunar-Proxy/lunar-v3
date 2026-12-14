@@ -7,7 +7,7 @@ import { getGames } from '../../server/games';
 import { internalAppUrl, isStaticDeployment } from '../utils/build';
 import { subEncode } from '../utils/ui/fontsub';
 
-const wanted = Astro.url.searchParams.get('g') || '';
+const wanted = Astro.url.searchParams.get('w') || '';
 const game = getGames().find(entry => gameKey(entry.name) === wanted) ?? null;
 const gameData = game
   ? JSON.stringify({

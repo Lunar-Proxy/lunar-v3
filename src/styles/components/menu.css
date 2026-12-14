@@ -27,8 +27,8 @@
   font-weight: 500;
   text-align: left;
   transition:
-    background-color 150ms,
-    color 150ms;
+    background-color 100ms,
+    color 100ms;
 }
 
 .menu-item:hover {
@@ -82,7 +82,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--color-text-default);
-  transition: background-color 150ms;
+  transition: background-color 100ms;
 }
 
 .menu-zoom button:hover {

@@ -28,6 +28,10 @@
   color: var(--color-text-default) !important;
 }
 
+[data-sidebar]:active {
+  background: var(--color-bg-active);
+}
+
 [data-sidebar][data-active="true"]:hover {
   background: transparent;
 }

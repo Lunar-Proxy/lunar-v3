@@ -54,7 +54,8 @@ export function sealText(text: string): string {
 }
 
 export function openSealed(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null;
+  if (typeof value !== 'string') return null;
+  if (!value) return '';
   const bytes = fromBase64(value);
   if (!bytes) return null;
   try {

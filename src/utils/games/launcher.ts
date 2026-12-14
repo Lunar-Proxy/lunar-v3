@@ -41,7 +41,7 @@ function launchGame(): Game | null {
     embedded = validGame(JSON.parse(document.getElementById('item-data')?.textContent || 'null'));
   } catch {}
   if (embedded) embedded = { ...embedded, name: subDecode(embedded.name) };
-  const wanted = new URLSearchParams(window.location.search).get('g') || '';
+  const wanted = new URLSearchParams(window.location.search).get('w') || '';
   let stored: Game | null = null;
   try {
     const raw = sessionStorage.getItem('_g7l');
@@ -77,6 +77,8 @@ if (game && embed) {
   });
 
   void (async () => {
+    const init = withTimeout(wrapper.init(), 10_000, 'Game initialization timed out');
+    init.catch(() => undefined);
     let launchUrl = game.url;
     if (!launchUrl) {
       try {
@@ -94,7 +96,7 @@ if (game && embed) {
     }
 
     try {
-      const controller = await withTimeout(wrapper.init(), 10_000, 'Game initialization timed out');
+      const controller = await init;
       if (!controller) throw new Error('Browser runtime unavailable');
       const { HttpCachePlugin } = await loadScramjetUtils();
       const frame = controller.createFrame(embed, {
@@ -115,7 +117,7 @@ if (game && embed) {
   })();
 }
 
-if (!game && loading && new URLSearchParams(window.location.search).has('g')) {
+if (!game && loading && new URLSearchParams(window.location.search).has('w')) {
   setLoading('Game not found.', true);
 }
 
