@@ -628,25 +628,12 @@
 
 .settings-dropdown-option[aria-selected="true"] {
   background: var(--color-bg-hover);
-  box-shadow: inset 2px 0 0 var(--color-iris);
   color: var(--color-text-default);
 }
 
 .settings-dropdown-option:disabled {
   color: var(--color-text-subtle);
   cursor: not-allowed;
-}
-
-.settings-dropdown-check {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
-  color: var(--color-iris);
-  visibility: hidden;
-}
-
-.settings-dropdown-option[aria-selected="true"] .settings-dropdown-check {
-  visibility: visible;
 }
 
 .settings-field input:hover,

@@ -98,17 +98,34 @@ if (game && embed) {
     try {
       const controller = await init;
       if (!controller) throw new Error('Browser runtime unavailable');
-      const { HttpCachePlugin } = await loadScramjetUtils();
+      const [utils, gnMath, errorPage, skipViewTransitions] = await Promise.all([
+        loadScramjetUtils(),
+        createGnMathHtmlMimePlugin(),
+        createScramjetErrorPagePlugin(),
+        createSkipViewTransitionsPlugin(),
+      ]);
       const frame = controller.createFrame(embed, {
-        plugins: [
-          new HttpCachePlugin(),
-          await createGnMathHtmlMimePlugin(),
-          await createScramjetErrorPagePlugin(),
-          await createSkipViewTransitionsPlugin(),
-        ],
+        plugins: [new utils.HttpCachePlugin(), gnMath, errorPage, skipViewTransitions],
       });
       gameNavigationStarted = true;
       frame.go(launchUrl);
+      const prefix = new URL(wrapper.getConfig().prefix, location.origin).pathname;
+      const deadline = Date.now() + 30_000;
+      const reveal = window.setInterval(() => {
+        try {
+          if (Date.now() > deadline) {
+            window.clearInterval(reveal);
+            return;
+          }
+          const doc = embed!.contentDocument;
+          if (!doc || !doc.URL.includes(prefix)) return;
+          if (doc.readyState === 'loading' && !(doc.body?.childElementCount ?? 0)) return;
+          window.clearInterval(reveal);
+          finishLoading();
+        } catch {
+          window.clearInterval(reveal);
+        }
+      }, 120);
     } catch (error) {
       gameNavigationStarted = true;
       const reason = error instanceof Error ? error.message : 'Unknown runtime error';

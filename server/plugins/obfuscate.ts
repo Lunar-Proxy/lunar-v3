@@ -98,6 +98,23 @@ const ENCODED_RUN = /[A-Za-z0-9+/=]{48,}/g;
 const ENCODED_SIGNAL = /[0-9+/=]/;
 const MASK_CHAR = '~';
 
+function scrubInlineWasm(value: string): string | null {
+  const vocab = activeVocabulary();
+  if (!vocab) return null;
+  try {
+    const bytes = Buffer.from(value, 'base64');
+    if (bytes.length < 8 || bytes.readUInt32LE(0) !== 0x6d736100) return null;
+    const scrubbed = Buffer.from(bytes);
+    if (!scrubBuffer(scrubbed, vocab)) return null;
+    const encoded = scrubbed.toString('base64');
+    const candidate = encoded.replace(/=+$/, '');
+    if (candidate.length !== value.replace(/=+$/, '').length) return null;
+    return value.endsWith('=') ? encoded : candidate;
+  } catch {
+    return null;
+  }
+}
+
 function maskEncodedLiterals(code: string): {
   masked: string;
   restore: (value: string) => string;
@@ -105,7 +122,7 @@ function maskEncodedLiterals(code: string): {
   const originals: string[] = [];
   const masked = code.replace(ENCODED_RUN, full => {
     if (!ENCODED_SIGNAL.test(full)) return full;
-    originals.push(full);
+    originals.push(scrubInlineWasm(full) ?? full);
     return MASK_CHAR.repeat(full.length);
   });
   return {
@@ -333,35 +350,6 @@ function pickOpts(
   return { opts: appOpts, tier: 'app' };
 }
 
-function findEpoxyWasm(): string | null {
-  const candidates = [
-    path.resolve('node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
-    path.resolve('node_modules/.pnpm/node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
-  ];
-  try {
-    const pnpmDir = path.resolve('node_modules/.pnpm');
-    for (const entry of fsSync.readdirSync(pnpmDir)) {
-      if (!entry.startsWith('@mercuryworkshop+epoxy-tls@')) continue;
-      candidates.push(
-        path.join(pnpmDir, entry, 'node_modules/@mercuryworkshop/epoxy-tls/full/epoxy.wasm'),
-      );
-    }
-  } catch {}
-  return candidates.find(candidate => fsSync.existsSync(candidate)) ?? null;
-}
-
-async function copyEpoxyWasm(): Promise<void> {
-  try {
-    const source = findEpoxyWasm();
-    if (!source) return;
-    const raw = await fs.readFile(source);
-    const data = stripArtifactBinary(raw) ?? raw;
-    const target = path.join(distClient, 'chunks', `${activeVocabulary()?.epoxy ?? 'epoxy'}.wasm`);
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.writeFile(target, data);
-  } catch {}
-}
-
 async function main() {
   const allFiles = (await listFiles(distClient, { ignoreErrors: true })).filter(
     f => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.html') || f.endsWith('.wasm'),
@@ -439,7 +427,6 @@ async function main() {
   );
   console.log(`[obfuscate] ${processed} files processed`);
   assertArtifacts(allFiles);
-  await copyEpoxyWasm();
 
   const serverFiles = (await listFiles(distServer, { ignoreErrors: true })).filter(f =>
     f.endsWith('.mjs'),

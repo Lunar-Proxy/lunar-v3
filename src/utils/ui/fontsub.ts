@@ -76,7 +76,7 @@ function processLeaf(el: Element): void {
     if (!text || !text.trim()) continue;
     const next = encode(text);
     if (next === text) continue;
-    markEncoded(next);
+    markEncoded(next, text);
     child.textContent = next;
     encodedNodes.add(child);
     changed = true;
@@ -92,7 +92,7 @@ function processAttr(el: Element, attr: string): void {
     if (encodedAttrs.get(el)?.get(attr) === value) return;
     const encoded = encode(value);
     if (encoded === value) return;
-    markEncoded(encoded);
+    markEncoded(encoded, value);
     const seenAttrs = encodedAttrs.get(el) ?? new Map<string, string>();
     seenAttrs.set(attr, encoded);
     encodedAttrs.set(el, seenAttrs);
@@ -151,12 +151,23 @@ let live = false;
 const encodedNodes = new WeakSet<Node>();
 const encodedAttrs = new WeakMap<Element, Map<string, string>>();
 const encodedValues = new Set<string>();
-const markEncoded = (value: string): void => {
+const encodedIndex = new Map<string, string>();
+const INDEX_LIMIT = 512;
+const markEncoded = (value: string, original?: string): void => {
   if (!value) return;
   if (encodedValues.size >= 512) encodedValues.clear();
   encodedValues.add(value);
   const trimmed = value.trim();
   if (trimmed && trimmed !== value) encodedValues.add(trimmed);
+  if (original && original !== value) {
+    encodedIndex.delete(value);
+    encodedIndex.set(value, original);
+    while (encodedIndex.size > INDEX_LIMIT) {
+      const oldest = encodedIndex.keys().next().value;
+      if (oldest === undefined) break;
+      encodedIndex.delete(oldest);
+    }
+  }
 };
 const alreadyEncoded = (value: string): boolean => encodedValues.has(value);
 
@@ -176,6 +187,11 @@ function trackRoot(root: Document | ShadowRoot, encode = true): void {
   if (encode && !selectionRoots.includes(root)) selectionRoots.push(root);
   if (roots.has(root)) return;
   roots.add(root);
+  if (root instanceof ShadowRoot) {
+    root.addEventListener('copy', onCutCopy as EventListener, true);
+    root.addEventListener('cut', onCutCopy as EventListener, true);
+    root.addEventListener('paste', onPaste as EventListener, true);
+  }
   if (live) processRoot(root);
   else lateRoots.add(root);
   observeRoot(root);
@@ -269,19 +285,63 @@ function selectedText(): string {
   return best;
 }
 
-function interceptCopy(): void {
-  const onCutCopy = (e: ClipboardEvent) => {
-    try {
-      const text = selectedText();
-      if (!text) return;
-      const decoded = decode(text);
-      if (decoded === text) return;
+function decodeKnown(text: string): string {
+  if (!text || !encodedIndex.size) return text;
+  let output = '';
+  let index = 0;
+  while (index < text.length) {
+    let best = '';
+    for (const encoded of encodedIndex.keys()) {
+      if (encoded.length <= best.length) continue;
+      if (text.startsWith(encoded, index)) best = encoded;
+    }
+    if (best) {
+      output += encodedIndex.get(best) ?? '';
+      index += best.length;
+    } else {
+      output += text[index++];
+    }
+  }
+  return output;
+}
+
+const onCutCopy = (e: ClipboardEvent) => {
+  try {
+    const text = selectedText();
+    if (!text) return;
+    const decoded = decode(text);
+    if (decoded === text) return;
+    e.preventDefault();
+    e.clipboardData?.setData('text/plain', decoded);
+  } catch {}
+};
+
+const onPaste = (e: ClipboardEvent) => {
+  try {
+    const text = e.clipboardData?.getData('text/plain') ?? '';
+    if (!text) return;
+    const decoded = decodeKnown(text);
+    if (decoded === text) return;
+    const target = e.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
       e.preventDefault();
-      e.clipboardData?.setData('text/plain', decoded);
-    } catch {}
-  };
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? start;
+      target.setRangeText(decoded, start, end, 'end');
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (target instanceof HTMLElement && target.isContentEditable) {
+      e.preventDefault();
+      document.execCommand('insertText', false, decoded);
+    }
+  } catch {}
+};
+
+function interceptCopy(): void {
   document.addEventListener('copy', onCutCopy as EventListener, true);
   document.addEventListener('cut', onCutCopy as EventListener, true);
+  document.addEventListener('paste', onPaste as EventListener, true);
   window.addEventListener('copy', onCutCopy as EventListener);
   window.addEventListener('cut', onCutCopy as EventListener);
   try {
@@ -331,7 +391,7 @@ function trapDOM(): void {
             rootEnabled(this)
           ) {
             const next = alreadyEncoded(value) ? value : encode(value);
-            markEncoded(next);
+            markEncoded(next, value);
             textContentDesc.set!.call(this, next);
             for (let index = 0; index < this.childNodes.length; index++) encodedNodes.add(this.childNodes[index]);
             dress(this as Element);
@@ -368,7 +428,7 @@ function trapDOM(): void {
         try {
           const raw = (child as Text).textContent || '';
           const next = alreadyEncoded(raw) ? raw : encode(raw);
-          markEncoded(next);
+          markEncoded(next, raw);
           (child as Text).textContent = next;
           encodedNodes.add(child);
           dress(this as Element);

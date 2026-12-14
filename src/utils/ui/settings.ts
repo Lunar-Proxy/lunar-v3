@@ -716,9 +716,11 @@ root
   .querySelector<HTMLButtonElement>('#settings-test-connection')
   ?.addEventListener('click', async event => {
     const button = event.currentTarget as HTMLButtonElement;
-    const address = wispInput?.value.trim() ?? '';
+    const address = (
+      wispInput?.value.trim() || String((await configAPI.get('relay').catch(() => '')) ?? '')
+    ).trim();
     button.disabled = true;
-    if (wispTestStatus) wispTestStatus.textContent = 'Testing…';
+    if (wispTestStatus) wispTestStatus.textContent = 'Loading…';
     try {
       const result = await tryServer(address);
       if (wispTestStatus)

@@ -53,7 +53,9 @@ const CREDIT_NAMES: readonly [string, string][] = [
 const splitCreditNames = (source: string): string =>
   CREDIT_NAMES.reduce(
     (out, [name, split]) =>
-      out.replaceAll(`<strong>${name}</strong>`, `<strong>${split}</strong>`),
+      out
+        .replaceAll(`<strong>${name}</strong>`, `<strong>${split}</strong>`)
+        .replaceAll(`>${name} (`, `>${split} (`),
     source,
   );
 

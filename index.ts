@@ -213,7 +213,7 @@ const staticFileOptions: FastifyStaticOptions = {
       );
       reply.header(
         'Cache-Control',
-        hashed ? 'public, max-age=31536000, immutable' : 'no-cache, no-store, must-revalidate',
+        hashed ? 'public, max-age=0, must-revalidate' : 'no-cache, no-store, must-revalidate',
       );
     }
     if (filePath.endsWith('.sty')) reply.type('text/css; charset=utf-8');

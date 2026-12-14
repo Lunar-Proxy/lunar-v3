@@ -69,11 +69,7 @@ function decorate(select: HTMLSelectElement): void {
       item.tabIndex = -1;
       const text = document.createElement('span');
       text.textContent = option.textContent?.trim() || option.value;
-      const check = document.createElement('i');
-      check.className = 'settings-dropdown-check';
-      check.dataset.lucide = 'check';
-      check.setAttribute('aria-hidden', 'true');
-      item.append(text, check);
+      item.append(text);
       item.addEventListener('click', () => {
         select.value = option.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
