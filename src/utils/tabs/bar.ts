@@ -11,6 +11,7 @@ import {
   emit,
   replaceIcons,
   onTabRemoved,
+  setFrameSrc,
 } from './state';
 import { internalAppUrl } from '../build';
 import { appendHost, host } from '../ui/shadow';
@@ -190,7 +191,7 @@ function moveHistory(direction: -1 | 1) {
     if (stepFrameHistory(scramFrame, direction)) return;
 
     if (targetUrl.startsWith('/')) {
-      iframe.src = internalAppUrl(targetUrl);
+      setFrameSrc(iframe, internalAppUrl(targetUrl));
       urls.set(id, targetUrl);
       emit(id, targetUrl);
       return;
@@ -234,7 +235,7 @@ reload?.addEventListener('click', () => {
     const url = iframe.src && iframe.src !== 'about:blank' ? iframe.src : urls.get(id);
     if (!url) return;
     navAction(id, () => {
-      iframe.src = internalAppUrl(url);
+      setFrameSrc(iframe, internalAppUrl(url));
     });
   }
 });

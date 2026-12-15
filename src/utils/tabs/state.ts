@@ -230,7 +230,7 @@ export async function framePlugins(id: number): Promise<any[]> {
 
   const plugins: any[] = [];
   const watcher = watchers.get(id);
-  if (watcher) plugins.push(watcher);
+  if (watcher && (await watcher[WATCHER_READY])) plugins.push(watcher);
 
   const [gnMath, errorPage, skipViewTransitions, privacy, userAgent] = await Promise.all([
     createGnMathHtmlMimePlugin(),
@@ -350,9 +350,13 @@ function isBogusNavigation(url: unknown): boolean {
   }
 }
 
+export const WATCHER_READY = Symbol('watcher-ready');
+
 export function createWatcher(id: number): any {
   let plugin: any = null;
   const pending: Record<string | symbol, unknown> = {};
+  let markReady!: (value: any) => void;
+  const ready = new Promise<any>(resolve => (markReady = resolve));
 
   getUrlWatcherPlugin()
     .then(Base => {
@@ -408,15 +412,18 @@ export function createWatcher(id: number): any {
           (plugin as any)[key] = pending[key as keyof typeof pending];
         } catch {}
       }
+      markReady(plugin);
     })
     .catch(error => {
       console.warn('[tabs] URL watcher plugin failed to load', error);
+      markReady(null);
     });
 
   return new Proxy(
     {},
     {
       get(_t, prop) {
+        if (prop === WATCHER_READY) return ready;
         if (plugin) {
           const value = (plugin as any)[prop];
           return typeof value === 'function' ? value.bind(plugin) : value;
@@ -448,6 +455,11 @@ export const getTabUrl = (id: number) => urls.get(id) || '';
 export const setTabUrl = (id: number, url: string) => {
   urls.set(id, url);
 };
+
+export function setFrameSrc(frame: HTMLIFrameElement, src: string): void {
+  frame.removeAttribute('srcdoc');
+  if (frame.getAttribute('src') !== src) frame.src = src;
+}
 
 export const findTab = (id: number) =>
   tabButtons.get(id) ?? host.querySelector<HTMLButtonElement>(`button[data-id="${id}"]`);

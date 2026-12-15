@@ -12,6 +12,7 @@ export {
   emit,
   getTabUrl,
   setTabUrl,
+  setFrameSrc,
   replaceIcons,
   icons,
   frames,

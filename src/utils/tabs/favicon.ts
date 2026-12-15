@@ -241,7 +241,7 @@ export async function fetchIcon(id: number, pageUrl: string) {
     const trackedAddress = decodeUrl(tracked) ?? tracked;
     const identity = siteIdentityFor(trackedAddress);
     if (identity.favicon) {
-      if (!stillOwnsTrackedSite(id, trackedAddress)) return;
+      if (!stillOwnsTrackedSite(id, trackedAddress, req)) return;
       setTabIcon(id, identity.favicon);
       done();
       return;
@@ -347,8 +347,8 @@ export async function fetchIcon(id: number, pageUrl: string) {
   }
 }
 
-function stillOwnsTrackedSite(id: number, address: string): boolean {
-  if (!isCurrent(id, reqs.get(id) ?? -1)) return false;
+function stillOwnsTrackedSite(id: number, address: string, req: number): boolean {
+  if (!isCurrent(id, req)) return false;
   try {
     const current = urls.get(id);
     return (

@@ -12,6 +12,7 @@ import {
   emit,
   getTabUrl,
   setTabUrl,
+  setFrameSrc,
   replaceIcons,
   tryDecodeURI,
   icons,
@@ -470,7 +471,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
 
     if (resolved.startsWith('/')) {
       spinnerTimeout(id);
-      frame.src = internalAppUrl(resolved);
+      setFrameSrc(frame, internalAppUrl(resolved));
       setTabUrl(id, resolved);
       icons.delete(id);
       const proto = internalForPath(resolved);

@@ -58,6 +58,7 @@ function decorate(select: HTMLSelectElement): void {
     const selected = select.selectedOptions[0];
     value.textContent = selected?.textContent?.trim() || 'Choose…';
     trigger.disabled = select.disabled;
+    if (!menu.hidden) return;
     menu.replaceChildren();
     for (const option of [...select.options]) {
       const item = document.createElement('button');
@@ -72,8 +73,8 @@ function decorate(select: HTMLSelectElement): void {
       item.append(text);
       item.addEventListener('click', () => {
         select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
         close(true);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
       });
       menu.append(item);
     }

@@ -11,7 +11,7 @@ async function pruneCaches(): Promise<void> {
 }
 
 export async function pruneStaleRegistrations(expected: string): Promise<void> {
-  const cachePrune = pruneCaches();
+  void pruneCaches();
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
     await Promise.allSettled(
@@ -32,5 +32,4 @@ export async function pruneStaleRegistrations(expected: string): Promise<void> {
       }),
     );
   } catch {}
-  await cachePrune;
 }

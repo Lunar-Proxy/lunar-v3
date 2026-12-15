@@ -1,6 +1,6 @@
 import { tabs } from './tabs/index';
 import { spinnerTimeout } from './tabs/favicon';
-import { currentId, emit, frames, icons, setTabUrl } from './tabs/state';
+import { currentId, emit, frames, icons, setFrameSrc, setTabUrl } from './tabs/state';
 import configAPI from './config/config';
 import { host } from './ui/shadow';
 import { toggleChiiDevtools } from './chii';
@@ -46,7 +46,7 @@ window.addEventListener('message', event => {
     return;
   }
   spinnerTimeout(id);
-  frame.src = internalAppUrl('/new');
+  setFrameSrc(frame, internalAppUrl('/new'));
   setTabUrl(id, '/new');
   icons.delete(id);
   emit(id, '/new');

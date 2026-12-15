@@ -19,6 +19,11 @@ const config: ScramjetConfig = {
   codec,
 };
 
+const pruneStale = (expected: string) =>
+  import('./staleRegistrations')
+    .then(({ pruneStaleRegistrations }) => pruneStaleRegistrations(expected))
+    .catch(() => undefined);
+
 function normalizeWispUrl(value: string): string {
   try {
     const url = new URL(value);
@@ -124,19 +129,23 @@ class ScramjetWrapper {
         await transport.init();
         return transport;
       };
+      const fallback = fallbackWispUrl();
       let transport: any;
+      let usedWisp = wisp;
       if ((await tryServer(wisp, 1500)) !== '-') {
         try {
           transport = await connect(wisp);
         } catch {
-          transport = await connect(fallbackWispUrl());
+          usedWisp = fallback;
+          transport = await connect(fallback);
         }
       } else {
-        transport = await connect(fallbackWispUrl());
+        usedWisp = fallback;
+        transport = await connect(fallback);
       }
       if (this.transportPromise === promise) {
         this.transport = transport;
-        this.transportWisp = wisp;
+        this.transportWisp = usedWisp;
         this.transportKind = kind;
         this.transportPromise = null;
         this.transportPromiseWisp = null;
@@ -173,20 +182,22 @@ class ScramjetWrapper {
 
   async prepareServiceWorker(): Promise<ServiceWorker> {
     const expected = new URL(appUrl(swScript()), location.origin).href;
-    void import('./staleRegistrations')
-      .then(({ pruneStaleRegistrations }) => pruneStaleRegistrations(expected))
-      .catch(() => undefined);
     const controller = navigator.serviceWorker.controller;
-    if (controller && controller.scriptURL === expected) return controller;
-    if (!this.serviceWorkerPromise) {
-      this.serviceWorkerPromise = navigator.serviceWorker
-        .register(expected, { scope: appBasePath(), updateViaCache: 'none' })
-        .then(registration => this.waitForController(registration, expected))
-        .catch(error => {
-          this.serviceWorkerPromise = null;
-          throw error;
-        });
+    if (controller?.scriptURL === expected && controller.state !== 'redundant') {
+      void pruneStale(expected);
+      return controller;
     }
+    this.serviceWorkerPromise ??= (async () => {
+      await pruneStale(expected);
+      const registration = await navigator.serviceWorker.register(expected, {
+        scope: appBasePath(),
+        updateViaCache: 'none',
+      });
+      return this.waitForController(registration, expected);
+    })().catch(error => {
+      this.serviceWorkerPromise = null;
+      throw error;
+    });
     return this.serviceWorkerPromise;
   }
 
@@ -197,31 +208,57 @@ class ScramjetWrapper {
     const current = navigator.serviceWorker.controller;
     if (current?.scriptURL === expected) return current;
 
+    const activate = (worker: ServiceWorker | null) => {
+      try {
+        worker?.postMessage({ type: 'SKIP_WAITING' });
+      } catch {}
+    };
+    activate(registration.waiting);
+    activate(registration.installing);
+
     return new Promise<ServiceWorker>((resolve, reject) => {
       let settled = false;
       let timeout = 0;
+      let watched: ServiceWorker | null = null;
+
       const cleanup = () => {
         window.clearTimeout(timeout);
-        navigator.serviceWorker.removeEventListener('controllerchange', finish);
-        active?.removeEventListener('statechange', finish);
+        navigator.serviceWorker.removeEventListener('controllerchange', check);
+        registration.removeEventListener('updatefound', watchState);
+        watched?.removeEventListener('statechange', check);
       };
-      const finish = () => {
-        const controller = navigator.serviceWorker.controller;
-        if (!controller || settled || controller.scriptURL !== expected) return;
-        settled = true;
-        cleanup();
-        resolve(controller);
-      };
-      const active = registration.active ?? registration.installing ?? registration.waiting;
-      timeout = window.setTimeout(() => {
+      const settle = (worker: ServiceWorker) => {
         if (settled) return;
         settled = true;
         cleanup();
+        resolve(worker);
+      };
+      const check = () => {
+        if (settled) return;
+        const controller = navigator.serviceWorker.controller;
+        if (controller?.scriptURL === expected) return settle(controller);
+        const active = registration.active;
+        if (active?.scriptURL === expected && active.state === 'activated') settle(active);
+      };
+      function watchState() {
+        const worker = registration.installing ?? registration.waiting;
+        if (!worker || worker === watched) return;
+        watched?.removeEventListener('statechange', check);
+        watched = worker;
+        watched.addEventListener('statechange', check);
+      }
+      timeout = window.setTimeout(() => {
+        if (settled) return;
+        const active = registration.active;
+        if (active?.scriptURL === expected) return settle(active);
+        settled = true;
+        cleanup();
         reject(new Error('Service worker did not take control'));
-      }, 5000);
-      navigator.serviceWorker.addEventListener('controllerchange', finish);
-      active?.addEventListener('statechange', finish);
-      finish();
+      }, 15000);
+      navigator.serviceWorker.addEventListener('controllerchange', check);
+      registration.addEventListener('updatefound', watchState);
+      watchState();
+      check();
     });
   }
 
@@ -237,48 +274,63 @@ class ScramjetWrapper {
       ]);
 
       const Controller = window.$scramjetController.Controller;
-      const controller = new Controller({
-        serviceworker: sw,
-        transport,
-        config: {
-          prefix: config.prefix,
-          codec: config.codec,
-          scramjetPath: appUrl(engineCore()),
-          injectPath: appUrl(engineInject()),
-          wasmPath: appUrl(engineWasm()),
-          virtualWasmPath: appUrl(virtualWasmPath()),
-        },
-        scramjetConfig: {
-          flags: {
-            syncxhr: false,
-            rewriterLogs: false,
-            captureErrors: false,
-            cleanErrors: true,
-            scramitize: false,
-            sourcemaps: true,
-            destructureRewrites: true,
-            allowInvalidJs: true,
-            debugTrampolines: false,
-            allowFailedIntercepts: true,
-            encapsulateWorkers: true,
-            debugSourceURL: false,
+      const createController = (serviceworker: ServiceWorker) =>
+        new Controller({
+          serviceworker,
+          transport,
+          config: {
+            prefix: config.prefix,
+            codec: config.codec,
+            scramjetPath: appUrl(engineCore()),
+            injectPath: appUrl(engineInject()),
+            wasmPath: appUrl(engineWasm()),
+            virtualWasmPath: appUrl(virtualWasmPath()),
           },
-          siteFlags: {},
-          maskedfiles: [],
-        },
-      });
+          scramjetConfig: {
+            flags: {
+              syncxhr: false,
+              rewriterLogs: false,
+              captureErrors: false,
+              cleanErrors: true,
+              scramitize: false,
+              sourcemaps: true,
+              destructureRewrites: true,
+              allowInvalidJs: true,
+              debugTrampolines: false,
+              allowFailedIntercepts: true,
+              encapsulateWorkers: true,
+              debugSourceURL: false,
+            },
+            siteFlags: {},
+            maskedfiles: [],
+          },
+        });
 
-      await controller.wait();
-
+      const waitController = (target: any, ms: number) =>
+        new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(
+            () => reject(new Error('Scramjet controller did not become ready')),
+            ms,
+          );
+          target.wait().then(
+            () => {
+              window.clearTimeout(timer);
+              resolve();
+            },
+            (error: unknown) => {
+              window.clearTimeout(timer);
+              reject(error);
+            },
+          );
+        });
+      let controller = createController(sw);
       try {
-        const globals = (controller as any).scramjetConfig?.globals as
-          | Record<string, string>
-          | undefined;
-        const name = globals?.pushsourcemapfn;
-        if (typeof name === 'string' && name.startsWith('$$')) {
-          globals!.pushsourcemapfn = name.slice(1);
-        }
-      } catch {}
+        await waitController(controller, 8000);
+      } catch {
+        this.serviceWorkerPromise = null;
+        controller = createController(await this.prepareServiceWorker());
+        await waitController(controller, 8000);
+      }
 
       try {
         delete (window.history as unknown as Record<string, unknown>).pushState;

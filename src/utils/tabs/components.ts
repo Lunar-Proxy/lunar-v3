@@ -22,6 +22,7 @@ import {
   disposeTabState,
   onCurrentChange,
   isScramjetErrorFrame,
+  setFrameSrc,
 } from './state';
 import { internalAppUrl, isStaticDeployment } from '../build';
 import { host } from '../ui/shadow';
@@ -138,11 +139,9 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   if (isInternal(tracked)) {
     const target = internalAppUrl(tracked);
     if (isStaticDeployment()) {
-      void waitForController().then(() => {
-        frame.src = target;
-      });
+      void waitForController().then(() => setFrameSrc(frame, target));
     } else {
-      frame.src = target;
+      setFrameSrc(frame, target);
     }
     return;
   }

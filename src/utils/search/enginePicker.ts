@@ -40,10 +40,11 @@ export function initEnginePicker(): void {
 
   let selectedEngine = SEARCH_ENGINES[0];
   let onNewTabPage = false;
+  const isNewTabPath = (pathname: string) =>
+    ((pathname.replace(/\/$/, '').replace(/\.html$/, '')) || '/') === '/new';
   const setMode = (url: string) => {
     try {
-      const pathname = new URL(url, location.origin).pathname.replace(/\/$/, '') || '/';
-      onNewTabPage = pathname === '/new';
+      onNewTabPage = isNewTabPath(new URL(url, location.origin).pathname);
     } catch {
       onNewTabPage = false;
     }
@@ -82,7 +83,7 @@ export function initEnginePicker(): void {
     for (const frame of frames.values()) {
       try {
         const url = new URL(frame.src, location.href);
-        if (url.origin !== location.origin || url.pathname !== '/new') continue;
+        if (url.origin !== location.origin || !isNewTabPath(url.pathname)) continue;
         frame.contentWindow?.postMessage({ type: '_e1', engineUrl: engine.url }, location.origin);
       } catch {}
     }

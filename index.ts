@@ -205,17 +205,26 @@ const staticFileOptions: FastifyStaticOptions = {
       basename === 'sw.js' ||
       basename === 'service-worker.js' ||
       basename === 'firebase-messaging-sw.js';
+    const hashed = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i.test(
+      filePath,
+    );
+    let cacheControl: string;
     if (/\.(?:html?|astro)$/i.test(filePath) || serviceWorker) {
-      reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+      cacheControl = 'no-cache, no-store, must-revalidate';
+    } else if (/\.(?:woff2?|ttf|otf)$/i.test(filePath)) {
+      cacheControl = hashed
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=86400, stale-while-revalidate=604800';
+    } else if (/\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i.test(filePath)) {
+      cacheControl = 'public, max-age=86400, stale-while-revalidate=604800';
+    } else if (/\.json$/i.test(filePath)) {
+      cacheControl = 'public, max-age=300, stale-while-revalidate=86400';
+    } else if (hashed) {
+      cacheControl = 'public, max-age=0, must-revalidate';
     } else {
-      const hashed = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i.test(
-        filePath,
-      );
-      reply.header(
-        'Cache-Control',
-        hashed ? 'public, max-age=0, must-revalidate' : 'no-cache, no-store, must-revalidate',
-      );
+      cacheControl = 'no-cache, no-store, must-revalidate';
     }
+    reply.header('Cache-Control', cacheControl);
     if (filePath.endsWith('.sty')) reply.type('text/css; charset=utf-8');
     if (filePath.endsWith('.svgz')) {
       reply.header('Content-Encoding', 'gzip');

@@ -173,7 +173,7 @@ export function createArtifactVocabulary(seed: string, attempt = 0): Record<stri
   return Object.fromEntries(
     artifactWords.map(word => [
       word,
-      `$${token(seed, `artifact-${word}-${attempt}`, word.length - 1, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789$_')}`,
+      `_${token(seed, `artifact-${word}-${attempt}`, word.length - 1)}`,
     ]),
   );
 }
