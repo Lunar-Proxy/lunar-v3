@@ -44,6 +44,17 @@ export async function createProxyPrivacyPlugin(): Promise<any> {
           request.rawClientUrl?.href ??
           context.parsed.clientUrl?.href ??
           null;
+
+// Preserve same-origin API requests from accidental ad-blocking.
+if (documentUrl) {
+  try {
+    if (new URL(requestUrl).origin === new URL(documentUrl).origin) {
+      return;
+    }
+  } catch {
+    // Continue normal filtering if URLs cannot be parsed.
+  }
+}
         if (
           matcher.isBlocked(requestUrl, {
             documentUrl,
