@@ -4,7 +4,7 @@ import { uniqueGames } from './gameCatalog';
 import { openSealed, sealText } from '../sealed';
 import type { Game } from './gameCatalog';
 
- // me when i skid from space :O _>>>> ??!??!?!?!
+// me when i skid from space :O _>>>> ??!??!?!?!
 const REQUEST_TIMEOUT = 8_000;
 const MAX_CATALOG_BYTES = 8 * 1024 * 1024;
 const CACHE_DB = '_gm2c';
@@ -33,6 +33,7 @@ async function readLimitedText(body: BodyInit | null): Promise<string> {
     }
     chunks.push(value);
   }
+  if (chunks.length === 1) return new TextDecoder().decode(chunks[0]);
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -201,8 +202,7 @@ async function readCatalogCache(): Promise<{ savedAt: number; games: Game[] } | 
         .get(CACHE_KEY);
       request.onsuccess = () => {
         const value = request.result as
-          | { savedAt?: number; games?: Game[]; sealed?: string }
-          | undefined;
+          { savedAt?: number; games?: Game[]; sealed?: string } | undefined;
         let cached: Game[] | undefined = Array.isArray(value?.games) ? value.games : undefined;
         if (!cached && typeof value?.sealed === 'string') {
           try {
@@ -241,7 +241,9 @@ async function writeCatalogCache(games: Game[]): Promise<void> {
         {
           savedAt: Date.now(),
           sealed: sealText(
-            JSON.stringify(games.map(({ name, url, icon, source }) => ({ name, url, icon, source }))),
+            JSON.stringify(
+              games.map(({ name, url, icon, source }) => ({ name, url, icon, source })),
+            ),
           ),
         },
         CACHE_KEY,

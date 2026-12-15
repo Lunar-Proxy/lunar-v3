@@ -1,3 +1,5 @@
+import { internalAppUrl } from '../build';
+
 export type LinkActivationEvent = {
   button: number;
   ctrlKey?: boolean;
@@ -58,7 +60,7 @@ export function scramjetLocationFor(
 ): string {
   if (url.origin === origin && url.pathname.startsWith(prefix)) return url.href;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return new URL('/new', origin).href;
+    return new URL(internalAppUrl('/new'), origin).href;
   }
   return new URL(`${prefix}${encode(url.href)}`, origin).href;
 }

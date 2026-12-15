@@ -78,21 +78,32 @@ function renameValue(value: string): string {
 type Edit = { start: number; end: number; text: string };
 
 function scriptEdits(source: string, fileName: string): Edit[] {
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+  const file = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.JS,
+  );
   const edits: Edit[] = [];
 
   const pushTemplate = (node: ts.Node) => {
     const start = node.getStart(file);
     const end = node.getEnd();
     const raw = source.slice(start, end);
-    const head = node.kind === ts.SyntaxKind.TemplateHead || node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral;
-    const tail = node.kind === ts.SyntaxKind.TemplateTail || node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral;
-    const open = head ? 1 : 1;
+    const tail =
+      node.kind === ts.SyntaxKind.TemplateTail ||
+      node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral;
+    const open = 1;
     const close = tail ? 1 : 2;
     const inner = raw.slice(open, raw.length - close);
     const renamed = renameHtml(inner);
     if (renamed !== inner) {
-      edits.push({ start, end, text: raw.slice(0, open) + renamed + raw.slice(raw.length - close) });
+      edits.push({
+        start,
+        end,
+        text: raw.slice(0, open) + renamed + raw.slice(raw.length - close),
+      });
     }
   };
 
@@ -100,7 +111,11 @@ function scriptEdits(source: string, fileName: string): Edit[] {
     if (ts.isStringLiteral(node)) {
       const renamed = renameValue(node.text);
       if (renamed !== node.text) {
-        edits.push({ start: node.getStart(file), end: node.getEnd(), text: JSON.stringify(renamed) });
+        edits.push({
+          start: node.getStart(file),
+          end: node.getEnd(),
+          text: JSON.stringify(renamed),
+        });
       }
     } else if (
       node.kind === ts.SyntaxKind.TemplateHead ||

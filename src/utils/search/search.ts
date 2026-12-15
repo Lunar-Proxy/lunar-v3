@@ -295,7 +295,7 @@ async function suggest(q: string, signal?: AbortSignal): Promise<string[]> {
 
   if (isStaticDeployment()) return [];
   try {
-    const res = await fetch('/api/media/suggest', {
+    const res = await fetch(internalAppUrl('/api/media/suggest'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ q }),

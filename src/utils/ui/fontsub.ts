@@ -128,17 +128,27 @@ function processElement(el: Element): void {
 function processTree(root: Element): void {
   if (!root || root.nodeType !== 1) return;
   processElement(root);
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+  walkElements(root, processElement);
+}
+
+const walkerFilter = {
+  acceptNode(node: Node): number {
+    const name = (node as Element).localName;
+    if (name === 'input' || name === 'textarea') return NodeFilter.FILTER_ACCEPT;
+    return SKIP.has(name) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  },
+};
+
+function walkElements(scope: Node, visit: (element: Element) => void): void {
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT, walkerFilter);
   let node: Node | null;
-  while ((node = walker.nextNode())) processElement(node as Element);
+  while ((node = walker.nextNode())) visit(node as Element);
 }
 
 function processRoot(root: Document | ShadowRoot): void {
   const scope: Node = root instanceof Document ? root.body || root : root;
   if (scope instanceof Element) processElement(scope);
-  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
-  let node: Node | null;
-  while ((node = walker.nextNode())) processElement(node as Element);
+  walkElements(scope, processElement);
 }
 
 const roots = new WeakSet<Document | ShadowRoot>();
@@ -152,17 +162,20 @@ const encodedNodes = new WeakSet<Node>();
 const encodedAttrs = new WeakMap<Element, Map<string, string>>();
 const encodedValues = new Set<string>();
 const encodedIndex = new Map<string, string>();
-const INDEX_LIMIT = 512;
+const ENCODED_LIMIT = 512;
 const markEncoded = (value: string, original?: string): void => {
   if (!value) return;
-  if (encodedValues.size >= 512) encodedValues.clear();
+  if (encodedValues.size >= ENCODED_LIMIT) {
+    const oldest = encodedValues.values().next().value;
+    if (oldest !== undefined) encodedValues.delete(oldest);
+  }
   encodedValues.add(value);
   const trimmed = value.trim();
   if (trimmed && trimmed !== value) encodedValues.add(trimmed);
   if (original && original !== value) {
     encodedIndex.delete(value);
     encodedIndex.set(value, original);
-    while (encodedIndex.size > INDEX_LIMIT) {
+    while (encodedIndex.size > ENCODED_LIMIT) {
       const oldest = encodedIndex.keys().next().value;
       if (oldest === undefined) break;
       encodedIndex.delete(oldest);
@@ -226,7 +239,7 @@ function observeRoot(root: Document | ShadowRoot): void {
         if (target.nodeType === 1 && mutation.attributeName) {
           const name = mutation.attributeName;
           if (name === 'placeholder' || name === 'alt') processAttr(target as Element, name);
-          else scheduleReveal(target as Element);
+          else if (!SKIP.has((target as Element).localName)) scheduleReveal(target as Element);
         }
         continue;
       }
@@ -393,7 +406,8 @@ function trapDOM(): void {
             const next = alreadyEncoded(value) ? value : encode(value);
             markEncoded(next, value);
             textContentDesc.set!.call(this, next);
-            for (let index = 0; index < this.childNodes.length; index++) encodedNodes.add(this.childNodes[index]);
+            for (let index = 0; index < this.childNodes.length; index++)
+              encodedNodes.add(this.childNodes[index]);
             dress(this as Element);
             return;
           }

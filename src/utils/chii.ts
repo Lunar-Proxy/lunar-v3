@@ -1,3 +1,5 @@
+import { appUrl } from './build';
+
 const CHII_CDN = 'https://cdn.jsdelivr.net/npm/chii@1.15.5/public/';
 
 const CHII_CLOSE_CSS = `
@@ -89,7 +91,7 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
     }
     if (targetDocument.querySelector('script[data-dock-target]')) return;
 
-    const chiiBase = new URL('/chii/', window.location.origin).href;
+    const chiiBase = new URL(appUrl('/chii/'), window.location.origin).href;
     targetWindow.ChiiServerUrl = chiiBase;
     if (targetDocument.body) {
       targetDocument.body.setAttribute(PREV_HEIGHT, targetDocument.body.style.height);
@@ -125,7 +127,7 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
       },
       { once: true },
     );
-    void fetch('/api/chii/session', { credentials: 'same-origin' })
+    void fetch(appUrl('/api/chii/session'), { credentials: 'same-origin' })
       .then(response => {
         if (!response.ok) throw new Error(`Chii session returned ${response.status}`);
         if (!targetDocument.head?.isConnected) return;

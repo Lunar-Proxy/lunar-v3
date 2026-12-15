@@ -29,6 +29,13 @@ import { extraNightAuthFastify } from './server/index/nightAuth';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
 
+const SW_FILES = new Set(['sw.js', 'service-worker.js', 'firebase-messaging-sw.js']);
+const HASHED_ASSET = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i;
+const HTML_FILE = /\.(?:html?|astro)$/i;
+const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
+const IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i;
+const JSON_FILE = /\.json$/i;
+
 const wisp = new Mrrowisp({
   port: 6101,
   allowTCP: true,
@@ -114,8 +121,13 @@ async function ensureBuild() {
   }
 
   console.log(chalk.yellow('Building...'));
+  let packageManager = 'npm';
   try {
-    execSync('npm run build', { cwd: __dirname, stdio: 'inherit' });
+    execSync('pnpm --version', { cwd: __dirname, stdio: 'ignore' });
+    packageManager = 'pnpm';
+  } catch {}
+  try {
+    execSync(`${packageManager} run build`, { cwd: __dirname, stdio: 'inherit' });
     console.log(chalk.green('Done'));
   } catch (error) {
     console.error(chalk.red('Build failed:'), error);
@@ -200,24 +212,18 @@ app.use((_req: any, res: any, next: any) => {
 const staticFileOptions: FastifyStaticOptions = {
   decorateReply: true,
   setHeaders(reply: FastifyReply, filePath: string) {
-    const basename = path.basename(filePath);
-    const serviceWorker =
-      basename === 'sw.js' ||
-      basename === 'service-worker.js' ||
-      basename === 'firebase-messaging-sw.js';
-    const hashed = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i.test(
-      filePath,
-    );
+    const serviceWorker = SW_FILES.has(path.basename(filePath));
+    const hashed = HASHED_ASSET.test(filePath);
     let cacheControl: string;
-    if (/\.(?:html?|astro)$/i.test(filePath) || serviceWorker) {
+    if (HTML_FILE.test(filePath) || serviceWorker) {
       cacheControl = 'no-cache, no-store, must-revalidate';
-    } else if (/\.(?:woff2?|ttf|otf)$/i.test(filePath)) {
+    } else if (FONT_FILE.test(filePath)) {
       cacheControl = hashed
         ? 'public, max-age=31536000, immutable'
         : 'public, max-age=86400, stale-while-revalidate=604800';
-    } else if (/\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i.test(filePath)) {
+    } else if (IMAGE_FILE.test(filePath)) {
       cacheControl = 'public, max-age=86400, stale-while-revalidate=604800';
-    } else if (/\.json$/i.test(filePath)) {
+    } else if (JSON_FILE.test(filePath)) {
       cacheControl = 'public, max-age=300, stale-while-revalidate=86400';
     } else if (hashed) {
       cacheControl = 'public, max-age=0, must-revalidate';
@@ -249,12 +255,13 @@ app.get('/api/resolve', async (request: any, reply: FastifyReply) => {
 
 await app.register(fastifyStatic, staticFileOptions);
 
-let coverCache: { at: number; html: string } | null = null;
+let coverCache: { at: number; html: string | null } | null = null;
 let coverPending: Promise<string | null> | null = null;
 const coverToken = randomBytes(16).toString('hex');
 
 async function coverDocument(): Promise<string | null> {
-  if (coverCache && Date.now() - coverCache.at < 60_000) return coverCache.html;
+  const ttl = coverCache?.html === null ? 10_000 : 60_000;
+  if (coverCache && Date.now() - coverCache.at < ttl) return coverCache.html;
   if (coverPending) return coverPending;
   coverPending = (async (): Promise<string | null> => {
     try {
@@ -271,11 +278,15 @@ async function coverDocument(): Promise<string | null> {
           'x-cover-token': coverToken,
         },
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        coverCache = { at: Date.now(), html: null };
+        return null;
+      }
       const html = stripClientScripts(await response.text());
       coverCache = { at: Date.now(), html };
       return html;
     } catch {
+      coverCache = { at: Date.now(), html: null };
       return null;
     } finally {
       coverPending = null;

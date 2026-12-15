@@ -1,5 +1,6 @@
 import { wrapper } from '../proxy/backend';
 import { appUrl } from '../build';
+import { escapeHtml } from '../html';
 
 const DATABASE = '_im2c';
 const STORE = 'images';
@@ -99,15 +100,11 @@ export function registerImageUrl(url: string): string {
   return key;
 }
 
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-}
-
 export function imageTag(url: string, attributes = 'alt=""'): string {
   if (!url) return '';
   const attrs = attributes ? ` ${attributes}` : '';
   if (/^(?:\/|data:|blob:)/i.test(url)) {
-    return `<img src="${escapeAttr(appUrl(url))}"${attrs} />`;
+    return `<img src="${escapeHtml(appUrl(url))}"${attrs} />`;
   }
   const key = registerImageUrl(url);
   return `<img data-image-key="${key}"${attrs} />`;
@@ -303,9 +300,9 @@ export function observeCachedImages(root: ParentNode = document): void {
       for (const node of record.removedNodes) {
         if (node instanceof HTMLImageElement) intersection?.unobserve(node);
         else if (node instanceof Element) {
-          node.querySelectorAll<HTMLImageElement>('img[data-image-key]').forEach(image =>
-            intersection?.unobserve(image),
-          );
+          node
+            .querySelectorAll<HTMLImageElement>('img[data-image-key]')
+            .forEach(image => intersection?.unobserve(image));
         }
       }
       for (const node of record.addedNodes) {

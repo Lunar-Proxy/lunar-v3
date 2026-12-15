@@ -1,4 +1,4 @@
-const KEEP_CACHE = /game|image|http-cache/i;
+const KEEP_CACHE = /game|image|http-cache|mirror/i;
 
 async function pruneCaches(): Promise<void> {
   if (typeof caches === 'undefined') return;

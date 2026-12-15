@@ -3,8 +3,7 @@ import path from 'node:path';
 import { listFiles } from './files';
 
 const STALE = /function\((\w+)\)\{return"\/"\+\1\}/g;
-const REPLACEMENT =
-  'function(e){try{return new URL(e,document.baseURI).href}catch(_){return e}}';
+const REPLACEMENT = 'function(e){try{return new URL(e,document.baseURI).href}catch(_){return e}}';
 async function main() {
   if (!process.env.STATIC_BUILD) return;
   const root = path.resolve('dist/client');
@@ -17,6 +16,7 @@ async function main() {
       const source = await fs.readFile(filePath, 'utf8');
       if (!source.includes('return"/"+')) return;
       const content = source.replace(STALE, REPLACEMENT);
+      if (content === source) return;
       await fs.writeFile(filePath, content, 'utf8');
       patched++;
     }),

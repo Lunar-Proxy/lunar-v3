@@ -43,6 +43,7 @@ class ScramjetWrapper {
   private transportPromise: Promise<any> | null = null;
   private transportPromiseWisp: string | null = null;
   private transportKind: string | null = null;
+  private wispProbe: { wisp: string; ok: boolean; at: number } | null = null;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
   private runtimePromise: Promise<void> | null = null;
   private serviceWorkerPromise: Promise<ServiceWorker> | null = null;
@@ -105,6 +106,15 @@ class ScramjetWrapper {
     await this.runtimePromise;
   }
 
+  private async reachable(wisp: string): Promise<boolean> {
+    const now = Date.now();
+    const probe = this.wispProbe;
+    if (probe && probe.wisp === wisp && now - probe.at < 30_000) return probe.ok;
+    const ok = (await tryServer(wisp, 1500)) !== '-';
+    this.wispProbe = { wisp, ok, at: Date.now() };
+    return ok;
+  }
+
   async getTransport(): Promise<any> {
     this.ensureFrameCodec();
     const [wispValue, transportValue] = await Promise.all([
@@ -132,10 +142,11 @@ class ScramjetWrapper {
       const fallback = fallbackWispUrl();
       let transport: any;
       let usedWisp = wisp;
-      if ((await tryServer(wisp, 1500)) !== '-') {
+      if (await this.reachable(wisp)) {
         try {
           transport = await connect(wisp);
         } catch {
+          this.wispProbe = { wisp, ok: false, at: Date.now() };
           usedWisp = fallback;
           transport = await connect(fallback);
         }

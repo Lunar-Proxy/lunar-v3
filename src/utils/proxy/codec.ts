@@ -1,29 +1,27 @@
+function transform(value: string, host: string): string {
+  if (!host) return value;
+  const out = new Array<string>(value.length);
+  let hostIndex = 0;
+  for (let i = 0; i < value.length; i++) {
+    const key = (host.charCodeAt(hostIndex) * (i + 7)) & 0x1f;
+    out[i] = String.fromCharCode(value.charCodeAt(i) ^ key);
+    if (++hostIndex === host.length) hostIndex = 0;
+  }
+  return out.join('');
+}
 
 export const codec = {
   encode: (url: string): string => {
     if (!url) return url;
-    const host = location.hostname;
-    const out = new Array<string>(url.length);
-    for (let i = 0; i < url.length; i++) {
-      const key = (host.charCodeAt(i % host.length) * (i + 7)) & 0x1f;
-      out[i] = String.fromCharCode(url.charCodeAt(i) ^ key);
-    }
-    return encodeURIComponent(out.join(''));
+    return encodeURIComponent(transform(url, location.hostname));
   },
   decode: (url: string): string => {
     if (!url) return url;
-    const host = location.hostname;
-    const index = url.indexOf(String.fromCharCode(63));
+    const index = url.indexOf('?');
     const input = index < 0 ? url : url.slice(0, index);
     const search = index < 0 ? '' : url.slice(index);
     try {
-      const decoded = decodeURIComponent(input);
-      const out = new Array<string>(decoded.length);
-      for (let i = 0; i < decoded.length; i++) {
-        const key = (host.charCodeAt(i % host.length) * (i + 7)) & 0x1f;
-        out[i] = String.fromCharCode(decoded.charCodeAt(i) ^ key);
-      }
-      return out.join('') + search;
+      return transform(decodeURIComponent(input), location.hostname) + search;
     } catch {
       return url;
     }

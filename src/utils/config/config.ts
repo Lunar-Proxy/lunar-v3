@@ -1,5 +1,5 @@
 import localForage from 'localforage';
-import { appUrl } from '../build';
+import { appUrl, isStaticDeployment } from '../build';
 import '../ui/fontsub';
 
 function wispPath(): string {
@@ -23,20 +23,14 @@ export function fallbackWispUrl(): string {
   if (fallbackWisp) return fallbackWisp;
   const bytes = new Uint8Array(9);
   if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-  else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+  else
+    for (let index = 0; index < bytes.length; index++)
+      bytes[index] = Math.floor(Math.random() * 256);
   const label = Array.from(bytes, value => value.toString(36).padStart(2, '0'))
     .join('')
     .slice(0, 12);
   fallbackWisp = `wss://${label}.${FALLBACK_WISP_HOST}${WISP_SEGMENT}`;
   return fallbackWisp;
-}
-
-function staticDeployment(): boolean {
-  try {
-    return typeof DEPLOYMENT === 'string' && DEPLOYMENT === 'Static Build';
-  } catch {
-    return false;
-  }
 }
 
 const defaults: Record<string, string> = {
@@ -95,7 +89,8 @@ const configAPI: ConfigAPI = {
     await setup();
     if (key === 'relay')
       return (
-        (await store.getItem('relay')) ?? (staticDeployment() ? fallbackWispUrl() : localWispUrl())
+        (await store.getItem('relay')) ??
+        (isStaticDeployment() ? fallbackWispUrl() : localWispUrl())
       );
     return store.getItem(key);
   },

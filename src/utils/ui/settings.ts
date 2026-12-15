@@ -13,7 +13,7 @@ import { applyThemeVariables, isThemeName, syncNightTheme, themes, type ThemeNam
 import { tryServer } from '../config/ping';
 import { clearStored, exportStored, importStored, removeStored } from '../storage';
 import { INTERNAL_ROUTES } from '../tabs/types';
-import { appBasePath } from '../build';
+import { appBasePath, internalAppUrl } from '../build';
 
 const root = host;
 const overlay = root.querySelector<HTMLElement>('#settings-overlay')!;
@@ -133,8 +133,7 @@ function isLunarInternalFrame(frame: HTMLIFrameElement): boolean {
     const relative = url.pathname.startsWith(base)
       ? `/${url.pathname.slice(base.length)}`
       : url.pathname;
-    const pathname =
-      relative.replace(/\.(?:svg|xml|html?)$/i, '').replace(/\/+$/, '') || '/';
+    const pathname = relative.replace(/\.(?:svg|xml|html?)$/i, '').replace(/\/+$/, '') || '/';
     return INTERNAL_ROUTES.includes(pathname);
   } catch {
     return false;
@@ -185,6 +184,16 @@ function selectSection(name: string): void {
   title.textContent = button.textContent?.trim() || 'Settings';
   const content = root.querySelector<HTMLElement>('.settings-content');
   if (content) content.scrollTop = 0;
+}
+
+function isGamesFrame(frame: HTMLIFrameElement): boolean {
+  try {
+    const frameUrl = new URL(frame.src, location.href);
+    if (frameUrl.origin !== location.origin) return false;
+    return frameUrl.pathname === new URL(internalAppUrl('/gm4'), location.origin).pathname;
+  } catch {
+    return false;
+  }
 }
 
 function closeSettings(): void {
@@ -413,7 +422,7 @@ root.querySelectorAll<HTMLButtonElement>('[data-clear-game-data]').forEach(butto
       window.dispatchEvent(new CustomEvent('_settings-clear-game-data', { detail: kind }));
       for (const frame of frames.values()) {
         try {
-          if (new URL(frame.src, location.href).pathname === '/gm4') {
+          if (isGamesFrame(frame)) {
             frame.contentWindow?.postMessage(
               { type: '_settings-clear-game-data', kind },
               location.origin,
@@ -441,13 +450,7 @@ function showSettingsError(message: string) {
 }
 
 async function clearGameFrameCaches(): Promise<void> {
-  const targets = [...frames.values()].filter(frame => {
-    try {
-      return new URL(frame.src, location.href).pathname === '/gm4';
-    } catch {
-      return false;
-    }
-  });
+  const targets = [...frames.values()].filter(isGamesFrame);
   if (!targets.length) return;
   await new Promise<void>(resolve => {
     let remaining = targets.length;
@@ -738,9 +741,12 @@ resetWispButton?.addEventListener('click', async () => {
     if (wispInput) wispInput.value = localUrl;
   }
 });
-void configAPI.get('relay').then(value => {
-  if (wispInput) wispInput.value = String(value ?? localWispUrl());
-});
+void configAPI
+  .get('relay')
+  .then(value => {
+    if (wispInput) wispInput.value = String(value ?? localWispUrl());
+  })
+  .catch(() => {});
 
 const cachedTheme = readSetting<string>('theme', 'rose-pine');
 applyTheme(isThemeName(cachedTheme) ? cachedTheme : 'rose-pine');

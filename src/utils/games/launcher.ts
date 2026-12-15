@@ -147,7 +147,11 @@ if (game) {
   const key = gameKey(game.name);
   const recent = readStored<Record<string, number>>('rec', {});
   recent[key] = Date.now();
-  writeStored('rec', recent);
+  const trimmed = Object.entries(recent)
+    .filter(([, at]) => Number.isFinite(at))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 200);
+  writeStored('rec', Object.fromEntries(trimmed));
 }
 
 const FAV_KEY = 'gfavs';

@@ -12,6 +12,7 @@ export async function tryServer(url: string, timeoutMs = TIMEOUT_MS): Promise<nu
     }
 
     let settled = false;
+    let timer: ReturnType<typeof setTimeout>;
     const finish = (result: number | '-') => {
       if (settled) return;
       settled = true;
@@ -21,7 +22,7 @@ export async function tryServer(url: string, timeoutMs = TIMEOUT_MS): Promise<nu
       } catch {}
       resolve(result);
     };
-    const timer = setTimeout(() => finish('-'), timeoutMs);
+    timer = setTimeout(() => finish('-'), timeoutMs);
 
     socket.onopen = () => finish(Date.now() - start);
     socket.onerror = () => finish('-');

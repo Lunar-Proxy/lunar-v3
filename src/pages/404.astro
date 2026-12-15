@@ -30,8 +30,11 @@ const message = messages[Math.floor(Math.random() * messages.length)];
     <Icons />
     <script>
       import '../utils/ui/fontsub';
+      import { internalAppUrl } from '../utils/build';
       const homeLink = document.getElementById('home-link');
-      if (homeLink && window.parent !== window) homeLink.setAttribute('href', '/new');
+      if (homeLink) {
+        homeLink.setAttribute('href', internalAppUrl(window.parent !== window ? '/new' : '/'));
+      }
     </script>
   </body>
 </html>

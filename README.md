@@ -50,7 +50,7 @@ Lunar v3 is a feature-packed, modern, browser-inspired tabbed web proxy designed
 
 ### Development
 
-If you are actively developing Lunar v2, use the development server to avoid constant rebuilds:
+If you are actively developing Lunar v3, use the development server to avoid constant rebuilds:
 
 ```bash
 pnpm install

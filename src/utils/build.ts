@@ -48,6 +48,7 @@ export function internalAppUrl(value: string): string {
   const rest = match?.[2] ?? '';
   if (!staticDeployment()) return appUrl(pathname) + rest;
   const trimmed = pathname.replace(/\/+$/, '');
+  if (/\.(?:html?|svg|xml)$/i.test(trimmed)) return appUrl(trimmed) + rest;
   return appUrl(trimmed ? `${trimmed}.html` : '/index.svg') + rest;
 }
 

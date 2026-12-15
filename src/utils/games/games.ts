@@ -67,7 +67,7 @@ const HEART_SVG =
 function createCard(game: Game, idx: number): HTMLElement {
   const div = document.createElement('div');
   div.className = 'lib-item';
-  div.dataset.slug = gameKey(game.name);
+  div.dataset.slug = slugs[idx] ?? gameKey(game.name);
   div.dataset.idx = String(idx);
   div.tabIndex = 0;
   const art =
@@ -172,9 +172,7 @@ function apply(initial = false) {
     noResults.style.display = show ? 'block' : 'none';
     noResults.textContent = favsOnly
       ? 'No favorites yet. Tap a heart to add one.'
-      : recentOnly
-        ? 'No recently played games yet.'
-        : 'No games match your search.';
+      : 'No games match your search.';
   }
   if (pages) pages.style.display = total > 1 ? 'flex' : 'none';
   if (pgPrev) pgPrev.disabled = page === 0;
