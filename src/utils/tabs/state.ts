@@ -458,7 +458,15 @@ export const setTabUrl = (id: number, url: string) => {
 
 export function setFrameSrc(frame: HTMLIFrameElement, src: string): void {
   frame.removeAttribute('srcdoc');
-  if (frame.getAttribute('src') !== src) frame.src = src;
+  if (frame.getAttribute('src') !== src) {
+    frame.src = src;
+    return;
+  }
+  try {
+    frame.contentWindow?.location.reload();
+  } catch {
+    frame.src = src;
+  }
 }
 
 export const findTab = (id: number) =>

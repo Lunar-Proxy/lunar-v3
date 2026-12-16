@@ -1,5 +1,7 @@
+import { withTimeout } from '../async';
 import configAPI, { fallbackWispUrl } from '../config/config';
 import { tryServer } from '../config/ping';
+import { readStored, writeStored } from '../storage';
 import { codec } from './codec';
 import { createFrameCodec, installSocketCodec } from './frame-codec';
 import {
@@ -19,10 +21,20 @@ const config: ScramjetConfig = {
   codec,
 };
 
+const BUILD_KEY = 'lunar.swBuild';
+
 const pruneStale = (expected: string) =>
   import('./staleRegistrations')
-    .then(({ pruneStaleRegistrations }) => pruneStaleRegistrations(expected))
+    .then(({ pruneStaleRegistrations }) => pruneStaleRegistrations(expected, false))
     .catch(() => undefined);
+
+function currentBuildId(): string {
+  try {
+    return typeof __LUNAR_BUILD_ID__ === 'string' ? __LUNAR_BUILD_ID__ : '';
+  } catch {
+    return '';
+  }
+}
 
 function normalizeWispUrl(value: string): string {
   try {
@@ -191,12 +203,39 @@ class ScramjetWrapper {
     ).setTransport(transport);
   }
 
+  private async refreshServiceWorker(controller: ServiceWorker): Promise<ServiceWorker> {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) return controller;
+      await registration.update().catch(() => undefined);
+      if (!registration.installing && !registration.waiting) return controller;
+      return await new Promise<ServiceWorker>(resolve => {
+        let done = false;
+        const settle = () => {
+          if (done) return;
+          done = true;
+          window.clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', settle);
+          resolve(navigator.serviceWorker.controller ?? controller);
+        };
+        const timer = window.setTimeout(settle, 8000);
+        navigator.serviceWorker.addEventListener('controllerchange', settle);
+      });
+    } catch {
+      return controller;
+    }
+  }
+
   async prepareServiceWorker(): Promise<ServiceWorker> {
     const expected = new URL(appUrl(swScript()), location.origin).href;
     const controller = navigator.serviceWorker.controller;
     if (controller?.scriptURL === expected && controller.state !== 'redundant') {
       void pruneStale(expected);
-      return controller;
+      const buildId = currentBuildId();
+      if (buildId && readStored<string>(BUILD_KEY, '') === buildId) return controller;
+      const worker = await this.refreshServiceWorker(controller);
+      if (buildId) writeStored(BUILD_KEY, buildId);
+      return worker;
     }
     this.serviceWorkerPromise ??= (async () => {
       await pruneStale(expected);
@@ -279,9 +318,9 @@ class ScramjetWrapper {
 
     this.initPromise = (async () => {
       const [, sw, transport] = await Promise.all([
-        this.ensureRuntime(),
+        withTimeout(this.ensureRuntime(), 15000, 'Browser runtime did not load'),
         this.prepareServiceWorker(),
-        this.getTransport(),
+        withTimeout(this.getTransport(), 15000, 'Proxy transport did not connect'),
       ]);
 
       const Controller = window.$scramjetController.Controller;

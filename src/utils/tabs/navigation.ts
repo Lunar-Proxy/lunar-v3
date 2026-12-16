@@ -18,6 +18,14 @@ import {
 } from './state';
 
 const WAIT_MS = 12_000;
+
+function sameUrl(a: string, b: string): boolean {
+  try {
+    return new URL(a, window.location.href).href === new URL(b, window.location.href).href;
+  } catch {
+    return a === b;
+  }
+}
 const inflight = new Map<number, { url: string; started: boolean; token: number }>();
 const timeouts = new Map<number, number>();
 const visitTokens = new Map<number, number>();
@@ -94,6 +102,7 @@ export function visitHasDispatched(id: number): boolean {
 
 export async function waitForFrameController(frame: HTMLIFrameElement): Promise<void> {
   try {
+    if (navigator.serviceWorker?.controller) return;
     let serviceWorker = frame.contentWindow?.navigator.serviceWorker;
     if (!serviceWorker || serviceWorker.controller) return;
 
@@ -253,7 +262,12 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     updateProgress(id, 68);
     const entry = inflight.get(id);
     if (entry?.token === token) entry.started = true;
-    frameObj.go(url);
+    const live =
+      frameEl.src && frameEl.src !== 'about:blank'
+        ? (decodeUrl(frameEl.src) ?? tryDecodeURI(frameEl.src) ?? frameEl.src)
+        : null;
+    if (live && sameUrl(live, url)) frameObj.reload();
+    else frameObj.go(url);
     updateProgress(id, 78);
   } catch (error) {
     if (isCurrent()) {

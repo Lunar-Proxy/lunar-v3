@@ -30,7 +30,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
 
 const SW_FILES = new Set(['sw.js', 'service-worker.js', 'firebase-messaging-sw.js']);
-const HASHED_ASSET = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp|gif)$/i;
+const HASHED_ASSET = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|mjs|css|sty|woff2?|png|jpe?g|svg|webp|gif)$/i;
 const HTML_FILE = /\.(?:html?|astro)$/i;
 const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
 const IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i;
@@ -179,6 +179,18 @@ const app = Fastify({
   },
 });
 
+app.setErrorHandler((err, req, reply) => {
+  const error = err as { statusCode?: number; name?: string; message?: string };
+  const status =
+    error.statusCode && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+  if (status >= 500) console.error('[err]', req.url, err);
+  reply.status(status).send({
+    statusCode: status,
+    error: status >= 500 ? 'Internal Server Error' : error.name || 'Request Error',
+    message: status >= 500 ? 'Internal Server Error' : error.message,
+  });
+});
+
 await app.register(fastifyCompress, {
   encodings: ['br', 'gzip', 'deflate'],
 });
@@ -226,7 +238,7 @@ const staticFileOptions: FastifyStaticOptions = {
     } else if (JSON_FILE.test(filePath)) {
       cacheControl = 'public, max-age=300, stale-while-revalidate=86400';
     } else if (hashed) {
-      cacheControl = 'public, max-age=0, must-revalidate';
+      cacheControl = 'public, max-age=31536000, immutable';
     } else {
       cacheControl = 'no-cache, no-store, must-revalidate';
     }
@@ -320,18 +332,6 @@ app.use((_req: any, res: any, next: any) => {
 });
 
 app.use(handler);
-
-app.setErrorHandler((err, req, reply) => {
-  const error = err as { statusCode?: number; name?: string; message?: string };
-  const status =
-    error.statusCode && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
-  if (status >= 500) console.error('[err]', req.url, err);
-  reply.status(status).send({
-    statusCode: status,
-    error: status >= 500 ? 'Internal Server Error' : error.name || 'Request Error',
-    message: status >= 500 ? 'Internal Server Error' : error.message,
-  });
-});
 
 const shutdown = (signal: NodeJS.Signals) => {
   console.log(chalk.gray(`[server] ${signal}, shutting down`));

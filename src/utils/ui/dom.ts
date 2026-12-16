@@ -13,9 +13,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Database,
   Download,
+  ExternalLink,
   FileCode,
   Gamepad2,
   Globe,
@@ -91,9 +93,11 @@ const lucide: Record<string, any> = {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Database,
   Download,
+  ExternalLink,
   FileCode,
   Gamepad2,
   Globe,
@@ -186,7 +190,6 @@ export function replaceIcons(scope: ParentNode = app) {
     if (!template) {
       const data =
         lucide[name.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())] ?? lucide.Globe;
-      if (!data) continue;
 
       template = document.createElementNS(SVG_NS, 'svg');
       for (const k in ICON_ATTRS) template.setAttribute(k, ICON_ATTRS[k]);

@@ -1,16 +1,9 @@
+import { seedHash } from '../seed';
+
 export const FONT_FAMILY = 'txtd';
 export const FONT_FILE = '/chunks/txtd-9f3ac2e1.woff2';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
-function seedHash(seed: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0 || 0x9e3779b9;
-}
 
 type FontMap = {
   TO_SUB: Record<string, string>;
@@ -70,4 +63,9 @@ export function fontFileForSeed(seed: string): string {
     .map(([from, to]) => from + to)
     .join('');
   return `/chunks/txtd-${seedHash(`${seed}:${signature}`).toString(16).padStart(8, '0')}.woff2`;
+}
+
+export function fontFamilyForSeed(seed: string): string {
+  if (!seed) return FONT_FAMILY;
+  return `${FONT_FAMILY}-${seedHash(seed).toString(16).padStart(8, '0')}`;
 }

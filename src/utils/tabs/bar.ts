@@ -17,7 +17,7 @@ import { internalAppUrl } from '../build';
 import { appendHost, host } from '../ui/shadow';
 import { INTERNAL_PROTOS } from './types';
 import { spinnerTimeout, spinner } from './favicon';
-import { currentUrl, visit, visitHasDispatched } from './navigation';
+import { cancelVisit, currentUrl, visit, visitHasDispatched } from './navigation';
 import { reconcileHistoryMove, stepFrameHistory } from './historyNavigation';
 import configAPI from '../config/config';
 import { initBrowserMenu } from '../ui/browserMenu';
@@ -226,6 +226,7 @@ forward?.addEventListener('click', () => {
 reload?.addEventListener('click', () => {
   const id = currentId();
   if (id == null) return;
+  cancelVisit(id);
   const scramFrame = scramFrames.get(id);
   if (typeof scramFrame?.reload === 'function') {
     navAction(id, () => scramFrame.reload());

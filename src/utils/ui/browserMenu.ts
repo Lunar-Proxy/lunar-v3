@@ -1,8 +1,10 @@
-import { currentId, frames, onTabRemoved } from '../tabs/state';
+import { currentId, decodeUrl, frames, onTabRemoved } from '../tabs/state';
+import { currentUrl } from '../tabs/navigation';
 import { host } from './shadow';
 import { tabs } from '../tabs/api';
 import { toggleChiiDevtools } from '../chii';
 import { forEachFrame } from './frames';
+import { initFindInPage, openFindInPage } from './findInPage';
 
 export function initBrowserMenu(options: {
   back: Element | null;
@@ -83,9 +85,29 @@ export function initBrowserMenu(options: {
     applyBrowserZoom();
   }
 
+  function resetZoom() {
+    const id = currentId();
+    if (id == null) return;
+    zoomByTab.set(id, 100);
+    applyBrowserZoom();
+  }
+
+  function copyAddress() {
+    const raw = currentUrl();
+    if (!raw) return;
+    let address = decodeUrl(raw) ?? raw;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(address)) {
+      try {
+        address = new URL(address, location.origin).href;
+      } catch {}
+    }
+    void navigator.clipboard?.writeText(address).catch(() => {});
+  }
+
   function run(action: string) {
     if (action === 'zoom-out') return zoomBy(-10);
     if (action === 'zoom-in') return zoomBy(10);
+    if (action === 'reset-zoom') return resetZoom();
 
     hideBrowserMenu(true);
 
@@ -109,6 +131,10 @@ export function initBrowserMenu(options: {
       window.dispatchEvent(new CustomEvent('_s1'));
     } else if (action === 'devtools') {
       toggleChiiDevtools(activeFrame());
+    } else if (action === 'find') {
+      openFindInPage();
+    } else if (action === 'copy-address') {
+      copyAddress();
     }
   }
 
@@ -133,6 +159,12 @@ export function initBrowserMenu(options: {
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') return hideBrowserMenu(true);
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      hideBrowserMenu();
+      openFindInPage();
+      return;
+    }
     const typingTarget = e.composedPath().some(target => {
       const element = target as Element;
       return (
@@ -190,4 +222,6 @@ export function initBrowserMenu(options: {
       });
     }
   });
+
+  initFindInPage();
 }

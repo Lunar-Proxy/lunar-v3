@@ -36,6 +36,7 @@ const memory = new Map<string, Blob>();
 const pending = new Map<string, Promise<Blob>>();
 const objectUrls = new Map<string, string>();
 let databasePromise: Promise<IDBDatabase | null> | null = null;
+let cacheEpoch = 0;
 let observer: MutationObserver | null = null;
 const observedRoots = new WeakSet<Node>();
 
@@ -206,10 +207,11 @@ export function getCachedImageBlob(url: string): Promise<Blob> {
   const active = pending.get(url);
   if (active) return active;
 
+  const epoch = cacheEpoch;
   const load = (async () => {
     const stored = await readImage(url);
     if (stored) {
-      remember(url, stored);
+      if (epoch === cacheEpoch) remember(url, stored);
       return stored;
     }
     const target = new URL(url);
@@ -230,8 +232,10 @@ export function getCachedImageBlob(url: string): Promise<Blob> {
     const contentType = headerType && IMAGE_TYPES.has(headerType) ? headerType : extensionType;
     if (!contentType) throw new Error('Unsupported image response type');
     const blob = new Blob([bytes], { type: contentType });
-    remember(url, blob);
-    await writeImage(url, blob);
+    if (epoch === cacheEpoch) {
+      remember(url, blob);
+      await writeImage(url, blob);
+    }
     return blob;
   })().finally(() => {
     pending.delete(url);
@@ -325,6 +329,7 @@ export function loadImageElement(image: HTMLImageElement, url: string): void {
 }
 
 export async function clearImageCache(): Promise<void> {
+  cacheEpoch++;
   for (const objectUrl of objectUrls.values()) URL.revokeObjectURL(objectUrl);
   objectUrls.clear();
   sources.clear();

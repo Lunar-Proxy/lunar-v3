@@ -165,6 +165,7 @@ document.querySelectorAll<HTMLElement>('#v-area a[data-link]').forEach(link => {
 
 const wispEl = document.getElementById('wisp-ms');
 if (wispEl) {
+  wispEl.textContent = 'server · loading…';
   const ping = async () => {
     const url = (await configAPI.get('relay')) as string | undefined;
     const ms = await tryServer(url || '');

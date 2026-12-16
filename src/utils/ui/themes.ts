@@ -243,6 +243,13 @@ export function applyThemeVariables(root: HTMLElement, name: ThemeName): ThemeVa
   for (const [property, value] of Object.entries(variables)) {
     root.style.setProperty(property, value);
   }
+  if (typeof document !== 'undefined' && root === document.documentElement) {
+    try {
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', variables['--color-bg-default']);
+    } catch {}
+  }
   return variables;
 }
 

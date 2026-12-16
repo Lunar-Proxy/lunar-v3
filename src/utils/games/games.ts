@@ -41,6 +41,7 @@ let slugs: string[] = all.map(g => gameKey(g.name || ''));
 document.querySelectorAll<HTMLElement>('.lib-item').forEach(el => {
   const idx = parseInt(el.dataset.idx || '', 10);
   if (!Number.isNaN(idx)) cache.set(idx, el);
+  wireThumb(el);
 });
 
 let azAsc = true;
@@ -85,15 +86,30 @@ function createCard(game: Game, idx: number): HTMLElement {
     '</div><button class="lib-mark" data-fav type="button" title="Favorite">' +
     HEART_SVG +
     '</button>';
-  const image = div.querySelector('img');
-  image?.addEventListener(
-    'error',
-    () => {
-      image.hidden = true;
-    },
-    { once: true },
-  );
+  wireThumb(div);
   return div;
+}
+
+function wireThumb(card: HTMLElement): void {
+  const media = card.querySelector<HTMLElement>('.lib-item-media');
+  const image = media?.querySelector('img');
+  if (!media || !image) return;
+  const loaded = () => {
+    image.dataset.loaded = 'true';
+    media.dataset.loaded = 'true';
+  };
+  if (image.complete && image.naturalWidth > 0) loaded();
+  else {
+    image.addEventListener('load', loaded, { once: true });
+    image.addEventListener(
+      'error',
+      () => {
+        image.hidden = true;
+        media.dataset.loaded = 'true';
+      },
+      { once: true },
+    );
+  }
 }
 
 const MAX_CACHED_CARDS = 500;
@@ -147,6 +163,7 @@ function ordered(): number[] {
 }
 
 function apply(initial = false) {
+  clearTimeout(searchTimer);
   if (!itemsEl) return;
   const order = ordered();
   const total = Math.max(1, Math.ceil(order.length / PAGE_SIZE));
@@ -303,7 +320,7 @@ itemsEl?.addEventListener('focusin', e => {
   if (card?.dataset.slug) prefetchLauncher(card.dataset.slug);
 });
 
-function navGame(card: HTMLElement) {
+function navGame(card: HTMLElement, newTab = false) {
   const s = card.dataset.slug || '';
   if (!s) return;
   const game = all[Number(card.dataset.idx)];
@@ -311,7 +328,14 @@ function navGame(card: HTMLElement) {
   try {
     sessionStorage.setItem('_g7l', sealText(JSON.stringify(game)));
   } catch {}
-  window.location.href = internalAppUrl('/launcher') + '?w=' + encodeURIComponent(s);
+  const url = internalAppUrl('/launcher') + '?w=' + encodeURIComponent(s);
+  if (newTab) {
+    try {
+      window.parent.postMessage({ type: '_n3', url }, location.origin);
+      return;
+    } catch {}
+  }
+  window.location.href = url;
 }
 
 function mergeProviderGames(imported: Game[]) {
@@ -356,7 +380,15 @@ itemsEl?.addEventListener('click', e => {
     return;
   }
   const card = (e.target as HTMLElement).closest('.lib-item') as HTMLElement | null;
-  if (card) navGame(card);
+  if (card) navGame(card, e.ctrlKey || e.metaKey || e.shiftKey);
+});
+
+itemsEl?.addEventListener('auxclick', e => {
+  if (e.button !== 1) return;
+  const card = (e.target as HTMLElement).closest('.lib-item') as HTMLElement | null;
+  if (!card) return;
+  e.preventDefault();
+  navGame(card, true);
 });
 
 itemsEl?.addEventListener('keydown', e => {
@@ -413,6 +445,8 @@ itemsEl?.addEventListener(
     if (!(image instanceof HTMLImageElement) || image.dataset.fallback) return;
     image.dataset.fallback = 'true';
     image.hidden = true;
+    const media = image.closest('.lib-item-media');
+    if (media instanceof HTMLElement) media.dataset.loaded = 'true';
   },
   true,
 );

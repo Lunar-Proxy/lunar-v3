@@ -7,6 +7,7 @@ import { internalAppUrl } from '../build';
 import { createSkipViewTransitionsPlugin } from '../tabs/skipViewTransitions';
 import { loadScramjetUtils } from '../proxy/scramjetUtils';
 import { readStored, storageReady, writeStored } from '../storage';
+import { readSetting } from '../ui/settingsPrefs';
 import { withTimeout } from '../async';
 import { subDecode } from '../ui/fontsub';
 import { openSealed } from '../sealed';
@@ -57,6 +58,22 @@ const game = launchGame();
 const embed = document.querySelector<HTMLIFrameElement>('[data-lesson-embed]');
 const loading = document.querySelector<HTMLElement>('[data-lesson-loading]');
 const loadingText = document.querySelector<HTMLElement>('[data-lesson-status]');
+const refreshButton = document.querySelector<HTMLElement>('[data-lesson-refresh]');
+let gameFrame: { reload?: () => void } | null = null;
+
+function enterGameFullscreen(): void {
+  if (!embed || !readSetting('autoFullscreenGames', false)) return;
+  const result = embed.requestFullscreen?.();
+  if (!result) return;
+  result.catch(() => {
+    const retry = () => {
+      document.removeEventListener('pointerdown', retry, true);
+      const pending = embed?.requestFullscreen?.();
+      if (pending) void pending.catch(() => {});
+    };
+    document.addEventListener('pointerdown', retry, { once: true, capture: true });
+  });
+}
 
 function setLoading(message: string, error = false): void {
   if (loadingText) loadingText.textContent = message;
@@ -77,7 +94,7 @@ if (game && embed) {
   });
 
   void (async () => {
-    const init = withTimeout(wrapper.init(), 10_000, 'Game initialization timed out');
+    const init = withTimeout(wrapper.init(), 20_000, 'Game initialization timed out');
     init.catch(() => undefined);
     let launchUrl = game.url;
     if (!launchUrl) {
@@ -107,8 +124,10 @@ if (game && embed) {
       const frame = controller.createFrame(embed, {
         plugins: [new utils.HttpCachePlugin(), gnMath, errorPage, skipViewTransitions],
       });
+      gameFrame = frame;
       gameNavigationStarted = true;
       frame.go(launchUrl);
+      enterGameFullscreen();
       const prefix = new URL(wrapper.getConfig().prefix, location.origin).pathname;
       const deadline = Date.now() + 30_000;
       const reveal = window.setInterval(() => {
@@ -126,6 +145,7 @@ if (game && embed) {
           window.clearInterval(reveal);
         }
       }, 120);
+      window.addEventListener('pagehide', () => window.clearInterval(reveal), { once: true });
     } catch (error) {
       gameNavigationStarted = true;
       const reason = error instanceof Error ? error.message : 'Unknown runtime error';
@@ -182,6 +202,18 @@ if (game && favButton) {
   });
   syncFavButton();
 }
+
+refreshButton?.addEventListener('click', () => {
+  if (!embed) return;
+  setLoading('Loading…');
+  try {
+    if (gameFrame?.reload) gameFrame.reload();
+    else embed.contentWindow?.location.reload();
+    enterGameFullscreen();
+  } catch {
+    setLoading('This game could not be reloaded.', true);
+  }
+});
 
 const fullscreen = document.querySelector<HTMLElement>('[data-lesson-expand]');
 fullscreen?.addEventListener('click', () => {

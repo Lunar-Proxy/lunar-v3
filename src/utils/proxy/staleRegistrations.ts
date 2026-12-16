@@ -10,7 +10,10 @@ async function pruneCaches(): Promise<void> {
   } catch {}
 }
 
-export async function pruneStaleRegistrations(expected: string): Promise<void> {
+export async function pruneStaleRegistrations(
+  expected: string,
+  update = true,
+): Promise<void> {
   void pruneCaches();
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
@@ -21,6 +24,7 @@ export async function pruneStaleRegistrations(expected: string): Promise<void> {
           .map(worker => worker.scriptURL);
         if (!scripts.length) return;
         if (scripts.includes(expected)) {
+          if (!update) return;
           try {
             await registration.update();
           } catch {}

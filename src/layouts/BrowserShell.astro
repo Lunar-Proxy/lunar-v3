@@ -28,6 +28,54 @@ import SettingsPanel from '../components/settings.astro';
     </div>
     <Bar />
     <FavoritesBar />
+    <div
+      id="find-bar"
+      role="search"
+      class="bg-bg-surface border-bg-hover mx-3 my-2 h-10 flex-shrink-0 items-center gap-1.5 rounded-lg border px-2 shadow-lg"
+      style="display: none;"
+    >
+      <span class="text-text-subtle flex h-7 w-7 flex-shrink-0 items-center justify-center">
+        <i data-lucide="search" class="h-4 w-4"></i>
+      </span>
+      <input
+        id="find-input"
+        type="text"
+        placeholder="Find in page"
+        aria-label="Find in page"
+        autocomplete="off"
+        spellcheck="false"
+        class="text-text-default placeholder:text-text-subtle h-7 min-w-0 flex-1 border-none bg-transparent text-[13px] outline-none"
+      />
+      <span
+        id="find-count"
+        class="text-text-subtle min-w-[46px] text-center text-[11px] tabular-nums">0/0</span
+      >
+      <button
+        type="button"
+        data-find="prev"
+        aria-label="Previous match"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-7 w-7 items-center justify-center rounded-md transition-colors"
+      >
+        <i data-lucide="chevron-up" class="h-4 w-4"></i>
+      </button>
+      <button
+        type="button"
+        data-find="next"
+        aria-label="Next match"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-7 w-7 items-center justify-center rounded-md transition-colors"
+      >
+        <i data-lucide="chevron-down" class="h-4 w-4"></i>
+      </button>
+      <span class="bg-bg-hover mx-0.5 h-4 w-px" aria-hidden="true"></span>
+      <button
+        type="button"
+        data-find="close"
+        aria-label="Close find"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-7 w-7 items-center justify-center rounded-md transition-colors"
+      >
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
     <div data-view class="view-panel flex min-h-0 w-full flex-1 flex-col"></div>
   </main>
 </div>

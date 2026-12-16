@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { getVirtualWasmPath, loadBuildManifest } from './buildConfig';
+import { engineNamePool, getVirtualWasmPath, loadBuildManifest } from './buildConfig';
 import { listFiles } from './files';
 import { renderServiceWorker } from './serviceWorkerTemplate';
 
@@ -55,32 +55,7 @@ if (fsSync.existsSync(serverEngineDir)) {
 async function buildRenameMap(publicFiles: Set<string>): Promise<Map<string, string>> {
   const renameMap = new Map<string, string>();
   const usedNames = new Set<string>();
-  const chunkPool = [
-    'main',
-    'vendor',
-    'runtime',
-    'client',
-    'polyfills',
-    'app',
-    'common',
-    'shared',
-    'module',
-    'core',
-    'utils',
-    'store',
-    'query',
-    'hooks',
-    'format',
-    'index',
-    'entry',
-    'bundle',
-    'chunk',
-    'page',
-    'layout',
-    'loader',
-    'helper',
-    'lib',
-  ];
+  const chunkPool = engineNamePool;
   for (const dir of [distClient, distServer]) {
     const files = await listFiles(dir);
     const entries = files.map(filePath => {

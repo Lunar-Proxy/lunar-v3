@@ -1,4 +1,4 @@
-import { createFontMap, fontFileForSeed, FONT_FAMILY } from './fontmap';
+import { createFontMap, fontFileForSeed, fontFamilyForSeed } from './fontmap';
 import { appUrl } from '../build';
 
 let buildSeed = '';
@@ -7,8 +7,9 @@ try {
 } catch {}
 const { TO_SUB, TO_ORIG } = createFontMap(buildSeed);
 const FONT_FILE = appUrl(fontFileForSeed(buildSeed));
+const FONT_FACE = fontFamilyForSeed(buildSeed);
 
-const FALLBACK_STACK = `'${FONT_FAMILY}','Inter',sans-serif`;
+const FALLBACK_STACK = `'${FONT_FACE}','Inter',sans-serif`;
 
 const SKIP = new Set([
   'script',
@@ -53,9 +54,29 @@ function decode(text: string): string {
   return out.join('');
 }
 
+const intendedTransforms = new WeakMap<Element, string>();
+
+function effectiveTransform(el: Element): string {
+  try {
+    return getComputedStyle(el).textTransform || 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+function shapeText(el: Element, text: string): string {
+  const transform = intendedTransforms.get(el) ?? effectiveTransform(el);
+  if (transform === 'uppercase') return text.toUpperCase();
+  if (transform === 'lowercase') return text.toLowerCase();
+  return text;
+}
+
 function dress(el: Element): void {
   try {
+    const transform = intendedTransforms.get(el) ?? effectiveTransform(el);
+    if (transform && transform !== 'none') intendedTransforms.set(el, transform);
     (el as HTMLElement).style.fontFamily = FALLBACK_STACK;
+    if (transform && transform !== 'none') (el as HTMLElement).style.textTransform = 'none';
   } catch {}
 }
 
@@ -74,7 +95,12 @@ function processLeaf(el: Element): void {
     if (encodedNodes.has(child)) continue;
     const text = child.textContent;
     if (!text || !text.trim()) continue;
-    const next = encode(text);
+    if (alreadyEncoded(text)) {
+      encodedNodes.add(child);
+      changed = true;
+      continue;
+    }
+    const next = encode(shapeText(el, text));
     if (next === text) continue;
     markEncoded(next, text);
     child.textContent = next;
@@ -114,7 +140,7 @@ function ensurePlaceholderRule(scope: Document | ShadowRoot = document): void {
     if (!target || placeholderRoots.has(scope)) return;
     placeholderRoots.add(scope);
     const style = document.createElement('style');
-    style.textContent = `input[data-subph]::placeholder,textarea[data-subph]::placeholder{font-family:'${FONT_FAMILY}','Inter',sans-serif;}`;
+    style.textContent = `input[data-subph]::placeholder,textarea[data-subph]::placeholder{font-family:'${FONT_FACE}','Inter',sans-serif;}`;
     target.appendChild(style);
   } catch {}
 }
@@ -329,6 +355,13 @@ const onCutCopy = (e: ClipboardEvent) => {
   } catch {}
 };
 
+const insertText = (text: string) => {
+  const exec = (document as any).execCommand as
+    | ((command: string, showUI?: boolean, value?: string) => boolean)
+    | undefined;
+  exec?.call(document, 'insertText', false, text);
+};
+
 const onPaste = (e: ClipboardEvent) => {
   try {
     const text = e.clipboardData?.getData('text/plain') ?? '';
@@ -346,7 +379,7 @@ const onPaste = (e: ClipboardEvent) => {
     }
     if (target instanceof HTMLElement && target.isContentEditable) {
       e.preventDefault();
-      document.execCommand('insertText', false, decoded);
+      insertText(decoded);
     }
   } catch {}
 };
@@ -355,8 +388,6 @@ function interceptCopy(): void {
   document.addEventListener('copy', onCutCopy as EventListener, true);
   document.addEventListener('cut', onCutCopy as EventListener, true);
   document.addEventListener('paste', onPaste as EventListener, true);
-  window.addEventListener('copy', onCutCopy as EventListener);
-  window.addEventListener('cut', onCutCopy as EventListener);
   try {
     const clipboard = navigator.clipboard;
     const nativeWriteText = clipboard?.writeText;
@@ -403,7 +434,7 @@ function trapDOM(): void {
             visible(this as Element) &&
             rootEnabled(this)
           ) {
-            const next = alreadyEncoded(value) ? value : encode(value);
+            const next = alreadyEncoded(value) ? value : encode(shapeText(this as Element, value));
             markEncoded(next, value);
             textContentDesc.set!.call(this, next);
             for (let index = 0; index < this.childNodes.length; index++)
@@ -441,7 +472,7 @@ function trapDOM(): void {
       } else if (child?.nodeType === 3 && visible(this as Element) && rootEnabled(this)) {
         try {
           const raw = (child as Text).textContent || '';
-          const next = alreadyEncoded(raw) ? raw : encode(raw);
+          const next = alreadyEncoded(raw) ? raw : encode(shapeText(this as Element, raw));
           markEncoded(next, raw);
           (child as Text).textContent = next;
           encodedNodes.add(child);
@@ -479,6 +510,29 @@ function trapDOM(): void {
   } catch {}
 }
 
+function disableSubstitution(): void {
+  live = false;
+  const scopes: Array<Document | ShadowRoot> = [document, ...selectionRoots];
+  for (const root of scopes) {
+    const scope = (root instanceof Document ? (root.body ?? root) : root) as ParentNode;
+    try {
+      scope.querySelectorAll<HTMLElement>('[style*="txtd"]').forEach(el => {
+        el.style.fontFamily = '';
+      });
+    } catch {}
+    try {
+      const walker = document.createTreeWalker(scope as Node, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.textContent ?? '';
+        const original = encodedIndex.get(text);
+        if (original !== undefined) node.textContent = original;
+      }
+    } catch {}
+  }
+  encodedIndex.clear();
+}
+
 function boot(): void {
   let landing = false;
   try {
@@ -487,7 +541,7 @@ function boot(): void {
   } catch {}
   trapDOM();
   const style = document.createElement('style');
-  style.textContent = `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;font-display:block;src:url('${FONT_FILE}') format('woff2');}`;
+  style.textContent = `@font-face{font-family:'${FONT_FACE}';font-style:normal;font-weight:400;font-display:block;src:url('${FONT_FILE}') format('woff2');}`;
   document.head.appendChild(style);
   live = true;
   if (!landing) trackRoot(document);
@@ -495,6 +549,12 @@ function boot(): void {
   for (const root of lateRoots) trackRoot(root);
   lateRoots.clear();
   interceptCopy();
+  void document.fonts
+    ?.load(`16px '${FONT_FACE}'`)
+    .then(faces => {
+      if (!faces || !faces.length) disableSubstitution();
+    })
+    .catch(() => disableSubstitution());
 }
 
 if (typeof document !== 'undefined') {

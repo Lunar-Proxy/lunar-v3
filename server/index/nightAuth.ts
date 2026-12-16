@@ -114,24 +114,72 @@ export async function forwardNightAuth(input: {
   };
 }
 
+const TOO_LARGE = Symbol('too-large');
+
+async function readLimitedBody(
+  request: Request,
+  limit: number,
+): Promise<ArrayBuffer | null | typeof TOO_LARGE> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => {});
+        return TOO_LARGE;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body.buffer;
+}
+
+function toResponse(result: NightAuthResult): Response {
+  return new Response(result.body.byteLength ? result.body : null, {
+    status: result.status,
+    headers: result.headers,
+  });
+}
+
 export async function handleExtraNightAuth(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(PREFIX)) return null;
   const path = url.pathname.slice(PREFIX.length) || '/';
   if (!isExtraNightAuthRoute(path)) return null;
   const write = !SAFE_METHODS.has(request.method.toUpperCase());
+  let body: ArrayBuffer | null = null;
+  if (write) {
+    const declared = Number(request.headers.get('content-length') ?? '');
+    if (Number.isFinite(declared) && declared > MAX_BODY) {
+      return toResponse(errorResult(413, 'too_large', 'That request is too big'));
+    }
+    const read = await readLimitedBody(request, MAX_BODY);
+    if (read === TOO_LARGE) {
+      return toResponse(errorResult(413, 'too_large', 'That request is too big'));
+    }
+    body = read;
+  }
   const result = await forwardNightAuth({
     path,
     search: url.search,
     method: request.method,
     headers: request.headers,
-    body: write ? await request.arrayBuffer() : null,
+    body,
   });
-  if (!result) return null;
-  return new Response(result.body.byteLength ? result.body : null, {
-    status: result.status,
-    headers: result.headers,
-  });
+  return result ? toResponse(result) : null;
 }
 
 export function extraNightAuthFastify() {

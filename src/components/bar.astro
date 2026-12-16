@@ -7,7 +7,7 @@ import BrowserMenu from './BrowserMenu.astro';
 >
   <nav aria-label="Lessons" class="relative z-10 flex items-center justify-start gap-1">
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="back"
       title="Previous page"
       aria-label="Previous page"
@@ -15,7 +15,7 @@ import BrowserMenu from './BrowserMenu.astro';
       <i data-lucide="chevron-left" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="forward"
       title="Next page"
       aria-label="Next page"
@@ -23,7 +23,7 @@ import BrowserMenu from './BrowserMenu.astro';
       <i data-lucide="chevron-right" class="h-5 w-5"></i>
     </button>
     <button
-      class="text-text-muted group hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
+      class="text-text-muted group hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
       data-nav="reload"
       title="Refresh this page"
       aria-label="Refresh this page"
@@ -70,6 +70,7 @@ import BrowserMenu from './BrowserMenu.astro';
       <div class="relative ml-2 flex h-full min-w-0 flex-1 items-center">
         <div
           id="host"
+          data-no-sub
           class="text-text-default pointer-events-none absolute inset-0 hidden items-center text-[16px] select-none"
           style="z-index: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
         >
@@ -80,13 +81,13 @@ import BrowserMenu from './BrowserMenu.astro';
           type="text"
           autocomplete="off"
           spellcheck="false"
-          class="address-field placeholder:text-text-subtle relative h-full flex-1 border-none bg-transparent text-[16px] outline-none"
+          class="address-field placeholder:text-text-subtle relative h-full min-w-0 flex-1 border-none bg-transparent text-[16px] outline-none"
           style="color: var(--color-text-default); z-index: 1; caret-color: var(--color-text-default);"
           placeholder="Search lessons"
         />
       </div>
       <button
-        class="text-text-muted hover:bg-bg-active hover:text-text-default active:bg-bg-active mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors duration-100"
+        class="text-text-muted hover:bg-bg-active hover:text-text-default mx-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors duration-100"
         data-bookmark
         title="Save this page"
         aria-label="Save this page"

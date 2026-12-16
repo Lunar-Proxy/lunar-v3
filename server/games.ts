@@ -12,11 +12,9 @@ function getAssetMap(): Record<string, string> {
   if (cachedAssetMap) return cachedAssetMap;
   try {
     const parsed = JSON.parse(fs.readFileSync(ASSET_MAP_FILE, 'utf8')) as Record<string, string>;
-    cachedAssetMap = parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    cachedAssetMap = {};
-  }
-  return cachedAssetMap;
+    if (parsed && typeof parsed === 'object') cachedAssetMap = parsed;
+  } catch {}
+  return cachedAssetMap ?? {};
 }
 
 function resolveAsset(url: string | undefined): string {

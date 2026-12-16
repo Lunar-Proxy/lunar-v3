@@ -26,6 +26,13 @@ function listen(bar: HTMLElement): Tabs {
     const b = target.closest<HTMLButtonElement>('button[data-id]');
     if (b) focusTab(bar, Number(b.dataset.id));
   });
+  bar.addEventListener('auxclick', (e: MouseEvent) => {
+    if (e.button !== 1) return;
+    const b = (e.target as Element | null)?.closest<HTMLButtonElement>('button[data-id]');
+    if (!b) return;
+    e.preventDefault();
+    removeTab(bar, Number(b.dataset.id));
+  });
   bar.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key !== ' ') return;
     const b = (e.target as Element | null)?.closest<HTMLButtonElement>('button[data-id]');

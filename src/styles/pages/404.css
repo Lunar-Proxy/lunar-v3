@@ -40,10 +40,6 @@ h1 {
   border-color: var(--color-bg-active);
   background: var(--color-bg-hover);
 }
-.home-link:active {
-  background: var(--color-bg-active);
-  transform: scale(0.97);
-}
 .home-link:focus-visible {
   outline: 2px solid var(--color-iris);
   outline-offset: 2px;

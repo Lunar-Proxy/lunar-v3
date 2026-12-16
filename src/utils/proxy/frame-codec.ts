@@ -100,9 +100,10 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     key.length / gcd(config.keyStep, key.length),
     config.nonceLength,
   );
-  const maskPeriod = (nonce: Uint8Array, start: number): Uint8Array => {
-    const period = new Uint8Array(periodLength);
-    for (let i = 0; i < periodLength; i++) period[i] = mask(start + i, nonce);
+  const maskPeriod = (nonce: Uint8Array, start: number, length: number): Uint8Array => {
+    const size = Math.min(periodLength, Math.max(length, 1));
+    const period = new Uint8Array(size);
+    for (let i = 0; i < size; i++) period[i] = mask(start + i, nonce);
     return period;
   };
   const xorBlock = (
@@ -125,18 +126,20 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     seal(value) {
       const input = toBytes(value);
       const paddingRange = config.paddingMaximum - config.paddingMinimum + 1;
-      const padding = config.paddingMinimum + (randomByte() % paddingRange);
+      const random = fillRandom(new Uint8Array(3));
+      const padding = config.paddingMinimum + (random[0] % paddingRange);
       const prefixPadding =
         config.padMode === 'prefix'
           ? padding
           : config.padMode === 'suffix'
             ? 0
-            : randomByte() % (padding + 1);
+            : random[1] % (padding + 1);
       const output = new Uint8Array(config.headerLength + padding + input.length);
       const payloadOffset = config.headerLength + prefixPadding;
       fillRandom(output.subarray(0, config.headerLength));
       fillRandom(output.subarray(config.headerLength, payloadOffset));
       fillRandom(output.subarray(payloadOffset + input.length));
+      output[0] = random[2];
       while (output[0] >= 1 && output[0] <= 5) output[0] = randomByte();
 
       const nonce = output.subarray(nonceOffset, nonceOffset + config.nonceLength);
@@ -146,7 +149,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
         output[tagOffset + index] = tag[index] ^ mask(index + 2, nonce);
       }
 
-      xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, 6));
+      xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, 6, input.length));
       return output.buffer;
     },
     unseal(value) {
@@ -175,7 +178,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
 
       const output = new Uint8Array(input.length - config.headerLength - padding);
       const payloadOffset = config.headerLength + prefixPadding;
-      xorBlock(output, 0, input, payloadOffset, output.length, maskPeriod(nonce, 6));
+      xorBlock(output, 0, input, payloadOffset, output.length, maskPeriod(nonce, 6, output.length));
       return output.buffer;
     },
   };

@@ -56,4 +56,14 @@ host.querySelector('.open-tab')?.addEventListener('click', () => {
   tabs.newTab();
 });
 
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin) return;
+  const data = event.data;
+  if (data?.type !== '_n3' || typeof data.url !== 'string') return;
+  try {
+    const url = new URL(data.url, location.origin);
+    tabs.newTab(url.pathname + url.search);
+  } catch {}
+});
+
 import('./search/search');

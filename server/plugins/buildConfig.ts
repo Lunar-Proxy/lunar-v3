@@ -149,8 +149,6 @@ const coverProfiles: CoverProfile[] = [
   },
 ];
 
-export const coverProviders: readonly string[] = coverProfiles.map(profile => profile.provider);
-
 export const artifactWords = [
   'scramjet',
   'scram',
@@ -291,37 +289,39 @@ function collisionFreeVocabulary(seed: string): Record<string, string> {
   throw new Error('Could not derive collision-free artifact vocabulary');
 }
 
+export const engineNamePool = [
+  'main',
+  'vendor',
+  'runtime',
+  'client',
+  'polyfills',
+  'app',
+  'common',
+  'shared',
+  'module',
+  'core',
+  'utils',
+  'store',
+  'query',
+  'hooks',
+  'format',
+  'index',
+  'entry',
+  'bundle',
+  'chunk',
+  'page',
+  'layout',
+  'loader',
+  'helper',
+  'lib',
+] as const;
+
 export function getBuildManifest(): LunarBuildManifest {
   const seed = resolveBuildSeed();
   const config = getBuildConfig();
   const engine = (file: string) => `${config.engineDir}${file}`;
   const usedEngineNames = new Set<string>();
-  const enginePool = [
-    'main',
-    'vendor',
-    'runtime',
-    'client',
-    'polyfills',
-    'app',
-    'common',
-    'shared',
-    'module',
-    'core',
-    'utils',
-    'store',
-    'query',
-    'hooks',
-    'format',
-    'index',
-    'entry',
-    'bundle',
-    'chunk',
-    'page',
-    'layout',
-    'loader',
-    'helper',
-    'lib',
-  ];
+  const enginePool = engineNamePool;
   const engineName = (label: string, ext: string): string => {
     for (let salt = 0; ; salt++) {
       const base =

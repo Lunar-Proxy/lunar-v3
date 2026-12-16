@@ -4,7 +4,7 @@
     aria-label="Menu"
     aria-controls="menu"
     aria-expanded="false"
-    class="text-text-muted hover:bg-bg-active hover:text-text-default active:bg-bg-active flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
+    class="text-text-muted hover:bg-bg-active hover:text-text-default flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-100"
     data-action="menu"
   >
     <span aria-hidden="true" class="pointer-events-none flex h-4 w-4 flex-col items-center justify-center gap-[3px]">
@@ -32,6 +32,7 @@
         ><i data-lucide="chevron-right"></i><span>Next</span></button
       >
       <button class="menu-item" data-browser-menu="refresh"><i data-lucide="refresh-cw"></i><span>Refresh</span></button>
+      <button class="menu-item" data-browser-menu="find"><i data-lucide="search"></i><span>Find in page</span></button>
     </div>
 
     <div class="menu-separator"></div>
@@ -44,7 +45,9 @@
           <button type="button" data-browser-menu="zoom-out" aria-label="Zoom out"
             ><i data-lucide="minus"></i
           ></button>
-          <strong id="zoom-label">100%</strong>
+          <button type="button" class="menu-zoom-reset" data-browser-menu="reset-zoom" title="Reset zoom">
+            <strong id="zoom-label">100%</strong>
+          </button>
           <button type="button" data-browser-menu="zoom-in" aria-label="Zoom in"
             ><i data-lucide="plus"></i
           ></button>
@@ -61,6 +64,9 @@
     <div class="menu-section">
       <button class="menu-item" data-browser-menu="bookmark"
         ><i data-lucide="bookmark"></i><span id="pin-label">Save this page</span></button
+      >
+      <button class="menu-item" data-browser-menu="copy-address"
+        ><i data-lucide="link"></i><span>Copy address</span></button
       >
       <button class="menu-item" data-browser-menu="devtools"><i data-lucide="terminal"></i><span>DevTools</span></button
       >

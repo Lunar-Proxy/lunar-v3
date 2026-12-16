@@ -90,10 +90,6 @@
   background: var(--color-bg-hover);
   color: var(--color-text-default);
 }
-.favorite-chip:active {
-  background: var(--color-bg-active);
-  color: var(--color-text-default);
-}
 .favorite-chip:focus-visible {
   outline: 2px solid var(--color-iris);
   outline-offset: -1px;
@@ -131,10 +127,6 @@
   height: 11px;
 }
 .favorite-remove:hover {
-  background: var(--color-bg-active);
-  color: var(--color-text-default);
-}
-.favorite-remove:active {
   background: var(--color-bg-active);
   color: var(--color-text-default);
 }
@@ -177,6 +169,10 @@
   z-index: 50;
 }
 
+.address-bar:focus-within {
+  border-color: var(--color-iris);
+}
+
 @media (max-width: 560px) {
   .browser-toolbar {
     grid-template-columns: 104px minmax(0, 1fr) 32px;
@@ -203,6 +199,14 @@
   overscroll-behavior: contain;
   scrollbar-color: var(--color-bg-active) transparent;
   scrollbar-width: thin;
+  animation: suggestions-in var(--motion-base, 160ms) var(--ease-out, ease-out);
+}
+
+@keyframes suggestions-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 #suggestions::-webkit-scrollbar {
   width: 6px;
@@ -220,11 +224,7 @@
   transition:
     background-color 100ms ease,
     border-color 100ms ease,
-    transform 80ms ease;
   line-height: 1;
-}
-.tab-btn:active {
-  transform: scale(0.98);
 }
 .tab-btn [data-close] {
   border-radius: 5px;
@@ -236,10 +236,6 @@
     opacity 100ms ease;
 }
 .tab-btn [data-close]:hover {
-  background-color: var(--color-bg-active);
-  color: var(--color-text-default);
-}
-.tab-btn [data-close]:active {
   background-color: var(--color-bg-active);
   color: var(--color-text-default);
 }

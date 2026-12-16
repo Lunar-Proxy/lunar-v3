@@ -30,6 +30,7 @@ function acquireBuildLock(): void {
       if (alive) {
         throw new Error(`Another Lunar build is already running (pid ${owner}).`);
       }
+      if (fs.readFileSync(BUILD_LOCK, 'utf8').trim() !== String(owner)) continue;
       fs.rmSync(BUILD_LOCK, { force: true });
     }
   }

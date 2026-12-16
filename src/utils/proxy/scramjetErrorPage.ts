@@ -1,7 +1,7 @@
 import errorPage from '../../error-page/error.html?raw';
 import errorPageCss from '../../styles/errors/error-page.css?raw';
 import { subEncode } from '../ui/fontsub';
-import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../ui/fontmap';
+import { createFontMap, fontFileForSeed, fontFamilyForSeed } from '../ui/fontmap';
 import { host } from '../ui/shadow';
 import { codec } from './codec';
 import { appUrl } from '../build';
@@ -121,7 +121,8 @@ export function scramjetErrorDocument(
     if (typeof __LUNAR_BUILD_ID__ === 'string') seed = __LUNAR_BUILD_ID__;
   } catch {}
   const fontFile = fontSource || appUrl(fontFileForSeed(seed));
-  const fontFace = `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;font-display:swap;src:url('${fontFile}') format('woff2');}`;
+  const fontFamily = fontFamilyForSeed(seed);
+  const fontFace = `@font-face{font-family:'${fontFamily}';font-style:normal;font-weight:400;font-display:swap;src:url('${fontFile}') format('woff2');}`;
   const parsed = new DOMParser().parseFromString(errorPage, 'text/html');
   const walker = parsed.createTreeWalker(parsed, NodeFilter.SHOW_TEXT);
   let textNode: Node | null;
@@ -146,7 +147,7 @@ export function scramjetErrorDocument(
     detail: subEncode(errorMessage(error)),
     vars: {
       ...vars,
-      '--font': `'${FONT_FAMILY}', ${vars['--font']}`,
+      '--font': `'${fontFamily}', ${vars['--font']}`,
     },
   });
   const themeBridge = `<script>(()=>{const map={"--color-bg-default":"--background","--color-bg-surface":"--surface","--color-bg-hover":"--hover","--color-border":"--border","--color-text-default":"--text","--color-text-muted":"--muted","--color-text-subtle":"--subtle","--color-iris":"--iris","--color-rose":"--rose"};addEventListener("message",event=>{if(event.origin!==location.origin||event.source!==parent||event.data?.type!=="error-theme-update")return;for(const target of Object.values(map)){const value=event.data.variables?.[target];if(typeof value==="string")document.documentElement.style.setProperty(target,value)}});if(parent!==window&&location.origin!=="null")parent.postMessage({type:"error-theme-request"},location.origin)})();</script>`;

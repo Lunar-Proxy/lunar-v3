@@ -5,6 +5,7 @@ import { createFrameCodec, type FrameCodecConfig } from '../../src/utils/proxy/f
 
 const MAX_PAYLOAD = 4 * 1024 * 1024;
 const MAX_QUEUED_BYTES = 8 * 1024 * 1024;
+const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 type QueuedMessage = { data: Buffer | string; binary: boolean; bytes: number };
 
@@ -41,7 +42,7 @@ export function createFramedWispRouter(
 
   return (request, socket, head) => {
     const origin = request.headers.origin;
-    if (origin) {
+    if (origin && origin !== 'null') {
       try {
         if (new URL(origin).host !== request.headers.host) {
           socket.destroy();
@@ -59,91 +60,107 @@ export function createFramedWispRouter(
       return;
     }
 
-    server.handleUpgrade(request, socket, head, client => {
-      const protocols = request.headers['sec-websocket-protocol']
-        ?.split(',')
-        .map(protocol => protocol.trim())
-        .filter(Boolean);
-      const upstreamHeaders: Record<string, string> = {};
-      if (request.headers.origin) upstreamHeaders.origin = request.headers.origin;
-      if (request.socket.remoteAddress) {
-        upstreamHeaders['x-forwarded-for'] = request.socket.remoteAddress;
-      }
-      const upstream = new WebSocket(
-        `ws://127.0.0.1:${port}${request.url || '/'}`,
-        protocols?.length ? protocols : undefined,
-        {
-          headers: Object.keys(upstreamHeaders).length ? upstreamHeaders : undefined,
-          perMessageDeflate: false,
-          maxPayload: MAX_PAYLOAD,
-        },
-      );
-      const queued: QueuedMessage[] = [];
-      let queuedBytes = 0;
-
-      const sendUpstream = (message: QueuedMessage) => {
-        if (upstream.readyState !== WebSocket.OPEN) return;
-        if (upstream.bufferedAmount > MAX_QUEUED_BYTES) {
-          close(client, 1011, 'Wisp is not keeping up');
-          upstream.terminate();
+    try {
+      server.handleUpgrade(request, socket, head, client => {
+        const protocols = [
+          ...new Set(
+            (request.headers['sec-websocket-protocol'] ?? '')
+              .split(',')
+              .map(protocol => protocol.trim())
+              .filter(protocol => protocol && TOKEN.test(protocol)),
+          ),
+        ];
+        const upstreamHeaders: Record<string, string> = {};
+        if (request.headers.origin) upstreamHeaders.origin = request.headers.origin;
+        if (request.socket.remoteAddress) {
+          upstreamHeaders['x-forwarded-for'] = request.socket.remoteAddress;
+        }
+        let upstream: WebSocket;
+        try {
+          upstream = new WebSocket(
+            `ws://127.0.0.1:${port}${request.url || '/'}`,
+            protocols.length ? protocols : undefined,
+            {
+              headers: Object.keys(upstreamHeaders).length ? upstreamHeaders : undefined,
+              perMessageDeflate: false,
+              maxPayload: MAX_PAYLOAD,
+            },
+          );
+        } catch {
+          close(client, 1011, 'Wisp connection failed');
           return;
         }
-        upstream.send(message.data, { binary: message.binary }, error => {
-          if (error) close(client, 1011, 'Wisp send failed');
-        });
-      };
+        const queued: QueuedMessage[] = [];
+        let queuedBytes = 0;
 
-      client.on('message', (data, isBinary) => {
-        try {
-          const message = isBinary
-            ? Buffer.from(codec.unseal(bytes(data)))
-            : bytes(data).toString();
-          const size =
-            typeof message === 'string' ? Buffer.byteLength(message) : message.byteLength;
-          if (upstream.readyState === WebSocket.OPEN) {
-            sendUpstream({ data: message, binary: isBinary, bytes: size });
-            return;
-          }
-          if (upstream.readyState !== WebSocket.CONNECTING) return;
-          queuedBytes += size;
-          if (queuedBytes > MAX_QUEUED_BYTES) {
-            close(client, 1009, 'Wisp queue is full');
+        const sendUpstream = (message: QueuedMessage) => {
+          if (upstream.readyState !== WebSocket.OPEN) return;
+          if (upstream.bufferedAmount > MAX_QUEUED_BYTES) {
+            close(client, 1011, 'Wisp is not keeping up');
             upstream.terminate();
             return;
           }
-          queued.push({ data: message, binary: isBinary, bytes: size });
-        } catch {
-          close(client, 1002, 'Invalid framed message');
-          upstream.terminate();
-        }
-      });
-
-      upstream.on('open', () => {
-        for (const message of queued.splice(0)) sendUpstream(message);
-        queuedBytes = 0;
-      });
-
-      upstream.on('message', (data, isBinary) => {
-        try {
-          const message = isBinary ? Buffer.from(codec.seal(bytes(data))) : bytes(data).toString();
-          if (client.bufferedAmount > MAX_QUEUED_BYTES) {
-            close(client, 1011, 'Client is not keeping up');
-            upstream.terminate();
-            return;
-          }
-          client.send(message, { binary: isBinary }, error => {
-            if (error) upstream.terminate();
+          upstream.send(message.data, { binary: message.binary }, error => {
+            if (error) close(client, 1011, 'Wisp send failed');
           });
-        } catch {
-          close(client, 1011, 'Invalid Wisp response');
-          upstream.terminate();
-        }
-      });
+        };
 
-      upstream.on('close', (code, reason) => close(client, code, reason));
-      upstream.on('error', () => close(client, 1011, 'Wisp connection failed'));
-      client.on('close', () => upstream.close());
-      client.on('error', () => upstream.terminate());
-    });
+        client.on('message', (data, isBinary) => {
+          try {
+            const message = isBinary
+              ? Buffer.from(codec.unseal(bytes(data)))
+              : bytes(data).toString();
+            const size =
+              typeof message === 'string' ? Buffer.byteLength(message) : message.byteLength;
+            if (upstream.readyState === WebSocket.OPEN) {
+              sendUpstream({ data: message, binary: isBinary, bytes: size });
+              return;
+            }
+            if (upstream.readyState !== WebSocket.CONNECTING) return;
+            queuedBytes += size;
+            if (queuedBytes > MAX_QUEUED_BYTES) {
+              close(client, 1009, 'Wisp queue is full');
+              upstream.terminate();
+              return;
+            }
+            queued.push({ data: message, binary: isBinary, bytes: size });
+          } catch {
+            close(client, 1002, 'Invalid framed message');
+            upstream.terminate();
+          }
+        });
+
+        upstream.on('open', () => {
+          for (const message of queued.splice(0)) sendUpstream(message);
+          queuedBytes = 0;
+        });
+
+        upstream.on('message', (data, isBinary) => {
+          try {
+            const message = isBinary
+              ? Buffer.from(codec.seal(bytes(data)))
+              : bytes(data).toString();
+            if (client.bufferedAmount > MAX_QUEUED_BYTES) {
+              close(client, 1011, 'Client is not keeping up');
+              upstream.terminate();
+              return;
+            }
+            client.send(message, { binary: isBinary }, error => {
+              if (error) upstream.terminate();
+            });
+          } catch {
+            close(client, 1011, 'Invalid Wisp response');
+            upstream.terminate();
+          }
+        });
+
+        upstream.on('close', (code, reason) => close(client, code, reason));
+        upstream.on('error', () => close(client, 1011, 'Wisp connection failed'));
+        client.on('close', () => upstream.close());
+        client.on('error', () => upstream.terminate());
+      });
+    } catch {
+      socket.destroy();
+    }
   };
 }

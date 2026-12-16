@@ -9,7 +9,13 @@ import { clearSpaceGameCache } from '../games/spaceGames';
 import { clearImageCache } from '../games/imageCache';
 import { wrapper } from '../proxy/backend';
 import { enhanceSettingsDropdowns, syncSettingsDropdowns } from './settingsDropdown';
-import { applyThemeVariables, isThemeName, syncNightTheme, themes, type ThemeName } from './themes';
+import {
+  applyThemeVariables,
+  isThemeName,
+  syncNightTheme,
+  themes,
+  type ThemeName,
+} from './themes';
 import { tryServer } from '../config/ping';
 import { clearStored, exportStored, importStored, removeStored } from '../storage';
 import { INTERNAL_ROUTES } from '../tabs/types';
@@ -46,6 +52,7 @@ const favoritesToggle = root.querySelector<HTMLInputElement>('#settings-favorite
 const quoteToggle = root.querySelector<HTMLInputElement>('#settings-quote');
 const linkBehavior = root.querySelector<HTMLSelectElement>('#settings-link-behavior');
 const adBlockToggle = root.querySelector<HTMLInputElement>('#settings-adblock');
+const autoFullscreenToggle = root.querySelector<HTMLInputElement>('#settings-autofullscreen');
 const proxyUserAgentSelect = root.querySelector<HTMLSelectElement>('#settings-proxy-user-agent');
 const customUserAgentField = root.querySelector<HTMLElement>('#settings-custom-user-agent-field');
 const customUserAgentInput = root.querySelector<HTMLInputElement>('#settings-custom-user-agent');
@@ -410,6 +417,9 @@ adBlockToggle?.addEventListener('change', () => {
     );
   }
 });
+autoFullscreenToggle?.addEventListener('change', () => {
+  writeSetting('autoFullscreenGames', autoFullscreenToggle.checked);
+});
 
 root.querySelectorAll<HTMLButtonElement>('[data-clear-game-data]').forEach(button => {
   button.addEventListener('click', async () => {
@@ -665,9 +675,9 @@ sitePreset?.addEventListener('change', async () => {
       if (sitePresetNote) sitePresetNote.textContent = 'Could not switch to the cloak transport.';
       return;
     }
-    if (adBlockToggle) {
+    if (adBlockToggle?.checked) {
       adBlockToggle.checked = false;
-      writeSetting('adBlock', false);
+      adBlockToggle.dispatchEvent(new Event('change'));
     }
     if (sitePresetNote) sitePresetNote.textContent = '';
   } else if (sitePresetNote) {
@@ -799,4 +809,6 @@ void Promise.all([
   if (transportSelect) transportSelect.value = transport === 'fast' ? 'fast' : 'compat';
   syncSettingsDropdowns(root);
   if (adBlockToggle) adBlockToggle.checked = readSetting('adBlock', true);
+  if (autoFullscreenToggle)
+    autoFullscreenToggle.checked = readSetting('autoFullscreenGames', false);
 });

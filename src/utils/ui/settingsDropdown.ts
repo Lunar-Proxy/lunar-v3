@@ -3,15 +3,14 @@ import { replaceIcons } from './dom';
 const refreshers = new WeakMap<HTMLSelectElement, () => void>();
 
 function requireDirectControlClick(label: HTMLLabelElement): void {
-  label.addEventListener('click', event => {
+  const onPointer = (event: Event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (target.closest('input, select, textarea, button, .settings-dropdown')) return;
-    const trigger = label.querySelector<HTMLButtonElement>('.settings-dropdown-trigger');
-    if (!trigger) return;
+    if (target.closest('input, select, textarea, button, .settings-switch > i')) return;
     event.preventDefault();
-    trigger.click();
-  });
+  };
+  label.addEventListener('mousedown', onPointer);
+  label.addEventListener('click', onPointer);
 }
 
 function decorate(select: HTMLSelectElement): void {
@@ -109,6 +108,12 @@ function decorate(select: HTMLSelectElement): void {
     else close();
   });
   trigger.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     open();

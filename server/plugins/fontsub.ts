@@ -3,12 +3,17 @@ import path from 'path';
 import { pathToFileURL } from 'node:url';
 import opentypePkg from 'opentype.js';
 import { compress, decompress } from 'wawoff2';
-import { createFontMap, fontFileForSeed, FONT_FAMILY } from '../../src/utils/ui/fontmap';
+import {
+  createFontMap,
+  fontFileForSeed,
+  fontFamilyForSeed,
+} from '../../src/utils/ui/fontmap';
 import { loadBuildManifest } from './buildConfig';
 
 const buildId = loadBuildManifest()?.buildId ?? '';
 const { TO_SUB, TO_ORIG } = createFontMap(buildId);
 const FONT_FILE = fontFileForSeed(buildId);
+const FONT_FAMILY = fontFamilyForSeed(buildId);
 
 const distClient = path.resolve('dist/client');
 const UA =

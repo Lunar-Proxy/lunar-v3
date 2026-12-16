@@ -1,6 +1,3 @@
-import type { Plugin, ResolvedConfig } from 'vite';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
 import { decodeHTML5 } from 'entities';
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml';
@@ -91,13 +88,6 @@ interface ParsedHtml {
 export interface ConvertHtmlToSvgOptions {
   rewriteUrls?: boolean;
   xmlDeclaration?: boolean;
-}
-
-export interface SvgWrapperPluginOptions {
-  subdir?: string;
-  include?: RegExp;
-  xml?: boolean;
-  quiet?: boolean;
 }
 
 function decodeEntity(name: string): string | null {
@@ -770,108 +760,3 @@ export function convertHtmlToXml(html: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`;
 }
 
-export function buildRedirectSvg(target: string): string {
-  const href = escapeXmlAttr(target);
-  const script = `window.location.replace(${JSON.stringify(target)});`;
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}" width="100%" height="100%" style="position: fixed; top: 0; left: 0;">
-  <script type="text/javascript">${cdata(script)}</script>
-  <a xlink:href="${href}">
-    <text x="12" y="24" font-family="sans-serif" font-size="14">Redirecting…</text>
-  </a>
-</svg>`;
-}
-
-function listHtmlFiles(dir: string, base = dir): string[] {
-  if (!existsSync(dir)) return [];
-  const files: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listHtmlFiles(full, base));
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) {
-      files.push(relative(base, full));
-    }
-  }
-  return files;
-}
-
-export function svgWrapperPlugin(options: SvgWrapperPluginOptions = {}): Plugin {
-  let config: ResolvedConfig | undefined;
-  const processed = new Set<string>();
-
-  return {
-    name: 'lunar-svg-wrapper',
-    apply: 'build',
-    enforce: 'post',
-
-    configResolved(resolved) {
-      config = resolved;
-    },
-
-    closeBundle() {
-      if (!config) return;
-      const outDir = resolve(config.root, config.build.outDir, options.subdir ?? '');
-      if (processed.has(outDir)) return;
-      processed.add(outDir);
-      if (!existsSync(outDir)) return;
-
-      const files = listHtmlFiles(outDir).filter(
-        file => !options.include || options.include.test(file.split('\\').join('/')),
-      );
-      if (files.length === 0) return;
-
-      for (const file of files) {
-        const input = resolve(outDir, file);
-        try {
-          const html = readFileSync(input, 'utf8');
-          const svgPath = input.replace(/\.html?$/i, '.svg');
-          writeFileSync(svgPath, convertHtmlToSvg(html), 'utf8');
-          if (options.xml) {
-            writeFileSync(input.replace(/\.html?$/i, '.xml'), convertHtmlToXml(html), 'utf8');
-          }
-          if (!options.quiet) {
-            console.log(
-              `\x1b[36m  Generated ${relative(process.cwd(), svgPath)}${options.xml ? ' (+xml)' : ''}\x1b[0m`,
-            );
-          }
-        } catch (error) {
-          console.error(`\x1b[31m  Failed to generate SVG for ${file}:\x1b[0m`, error);
-        }
-      }
-    },
-  };
-}
-
-export function svgRedirectPlugin(fileName: string, target: string): Plugin {
-  let config: ResolvedConfig | undefined;
-  const written = new Set<string>();
-
-  return {
-    name: 'lunar-svg-redirect',
-    apply: 'build',
-    enforce: 'post',
-
-    configResolved(resolved) {
-      config = resolved;
-    },
-
-    closeBundle() {
-      if (!config) return;
-      const outDir = resolve(config.root, config.build.outDir);
-      if (written.has(outDir)) return;
-      written.add(outDir);
-      if (!existsSync(outDir)) return;
-      try {
-        const output = resolve(outDir, fileName);
-        writeFileSync(output, buildRedirectSvg(target), 'utf8');
-        console.log(
-          `\x1b[36m  Generated ${relative(process.cwd(), output)} redirect -> ${target}\x1b[0m`,
-        );
-      } catch (error) {
-        console.error(`\x1b[31m  Failed to generate ${fileName} redirect:\x1b[0m`, error);
-      }
-    },
-  };
-}

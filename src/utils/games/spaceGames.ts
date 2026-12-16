@@ -288,9 +288,10 @@ function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
         : previous.length && partial
           ? uniqueGames([...fresh, ...previous])
           : fresh;
-    const cached = { savedAt: Date.now(), games };
-    memoryCache = cached;
-    await writeCatalogCache(games);
+    if (games.length) {
+      memoryCache = { savedAt: Date.now(), games };
+      await writeCatalogCache(games);
+    }
     window.dispatchEvent(new CustomEvent('space-games-updated', { detail: games }));
     return games;
   })();
