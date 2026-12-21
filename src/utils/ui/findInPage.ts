@@ -45,14 +45,17 @@ function setCount(): void {
   counter.textContent = ranges.length ? `${index + 1}/${ranges.length}` : '0/0';
 }
 
-function paint(): void {
+function paint(all = false): void {
   const win = target?.contentWindow;
   if (!win) return;
   try {
     const HighlightCtor = (win as any).Highlight;
     const highlights = (win as any).CSS?.highlights;
     if (!HighlightCtor || !highlights) return;
-    highlights.set(ALL, new HighlightCtor(...ranges));
+    if (all) {
+      if (ranges.length) highlights.set(ALL, new HighlightCtor(...ranges));
+      else highlights.delete(ALL);
+    }
     const current = ranges[index];
     if (current) highlights.set(ACTIVE, new HighlightCtor(current));
     else highlights.delete(ACTIVE);
@@ -103,6 +106,13 @@ function collect(doc: Document, query: string): Range[] {
   return found;
 }
 
+let searchTimer = 0;
+
+function scheduleSearch(): void {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(search, 120);
+}
+
 function search(): void {
   const query = input?.value.trim() ?? '';
   const id = currentId();
@@ -116,14 +126,14 @@ function search(): void {
   if (!query || !doc) {
     ranges = [];
     index = 0;
-    paint();
+    paint(true);
     setCount();
     return;
   }
   highlightStyle(doc);
   ranges = collect(doc, query);
   index = 0;
-  paint();
+  paint(true);
   setCount();
   scrollToMatch();
 }
@@ -146,10 +156,15 @@ export function openFindInPage(): void {
 
 export function closeFindInPage(): void {
   if (!bar) return;
+  window.clearTimeout(searchTimer);
+  searchTimer = 0;
   bar.style.display = 'none';
   clearHighlights();
   if (input) input.value = '';
   setCount();
+  const id = currentId();
+  const frame = id != null ? frames.get(id) : null;
+  frame?.focus();
 }
 
 export function initFindInPage(): void {
@@ -158,7 +173,7 @@ export function initFindInPage(): void {
   counter = host.querySelector('#find-count');
   if (!bar || !input) return;
 
-  input.addEventListener('input', search);
+  input.addEventListener('input', scheduleSearch);
   input.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -180,7 +195,12 @@ export function initFindInPage(): void {
     closeFindInPage();
   });
   onCurrentChange(() => {
-    if (bar?.style.display === 'flex') search();
-    else clearHighlights();
+    if (bar?.style.display === 'flex') {
+      search();
+      return;
+    }
+    window.clearTimeout(searchTimer);
+    searchTimer = 0;
+    clearHighlights();
   });
 }

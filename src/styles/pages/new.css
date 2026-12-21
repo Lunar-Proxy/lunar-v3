@@ -9,6 +9,19 @@
   letter-spacing: -0.045em;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  #new-main {
+    animation: new-main-in 280ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  }
+}
+
+@keyframes new-main-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 #shortcuts > a {
   min-height: 80px;
   justify-content: flex-start;

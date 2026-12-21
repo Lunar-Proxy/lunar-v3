@@ -1,6 +1,5 @@
 import { withTimeout } from '../async';
 import configAPI, { fallbackWispUrl } from '../config/config';
-import { tryServer } from '../config/ping';
 import { readStored, writeStored } from '../storage';
 import { codec } from './codec';
 import { createFrameCodec, installSocketCodec } from './frame-codec';
@@ -55,7 +54,8 @@ class ScramjetWrapper {
   private transportPromise: Promise<any> | null = null;
   private transportPromiseWisp: string | null = null;
   private transportKind: string | null = null;
-  private wispProbe: { wisp: string; ok: boolean; at: number } | null = null;
+  private transportCreatedAt = 0;
+  private transportWatched = false;
   private initPromise: Promise<ScramjetControllerInstance | null> | null = null;
   private runtimePromise: Promise<void> | null = null;
   private serviceWorkerPromise: Promise<ServiceWorker> | null = null;
@@ -118,17 +118,22 @@ class ScramjetWrapper {
     await this.runtimePromise;
   }
 
-  private async reachable(wisp: string): Promise<boolean> {
-    const now = Date.now();
-    const probe = this.wispProbe;
-    if (probe && probe.wisp === wisp && now - probe.at < 30_000) return probe.ok;
-    const ok = (await tryServer(wisp, 1500)) !== '-';
-    this.wispProbe = { wisp, ok, at: Date.now() };
-    return ok;
+  private watchTransport(): void {
+    if (this.transportWatched) return;
+    this.transportWatched = true;
+    window.addEventListener('lunar:wisp-closed', () => {
+      if (Date.now() - this.transportCreatedAt < 3000) return;
+      if (!this.transport) return;
+      this.transport = null;
+      this.transportWisp = null;
+      this.transportKind = null;
+      void this.applyTransport().catch(() => undefined);
+    });
   }
 
   async getTransport(): Promise<any> {
     this.ensureFrameCodec();
+    this.watchTransport();
     const [wispValue, transportValue] = await Promise.all([
       configAPI.get('relay'),
       configAPI.get('transport'),
@@ -153,23 +158,16 @@ class ScramjetWrapper {
       };
       const fallback = fallbackWispUrl();
       let transport: any;
-      let usedWisp = wisp;
-      if (await this.reachable(wisp)) {
-        try {
-          transport = await connect(wisp);
-        } catch {
-          this.wispProbe = { wisp, ok: false, at: Date.now() };
-          usedWisp = fallback;
-          transport = await connect(fallback);
-        }
-      } else {
-        usedWisp = fallback;
+      try {
+        transport = await connect(wisp);
+      } catch {
         transport = await connect(fallback);
       }
       if (this.transportPromise === promise) {
         this.transport = transport;
-        this.transportWisp = usedWisp;
+        this.transportWisp = wisp;
         this.transportKind = kind;
+        this.transportCreatedAt = Date.now();
         this.transportPromise = null;
         this.transportPromiseWisp = null;
         if (previous && previous !== transport) {
@@ -181,6 +179,7 @@ class ScramjetWrapper {
         try {
           await (transport as { close?: () => unknown }).close?.();
         } catch {}
+        return this.getTransport();
       }
       return transport;
     })();
@@ -319,7 +318,7 @@ class ScramjetWrapper {
     this.initPromise = (async () => {
       const [, sw, transport] = await Promise.all([
         withTimeout(this.ensureRuntime(), 15000, 'Browser runtime did not load'),
-        this.prepareServiceWorker(),
+        withTimeout(this.prepareServiceWorker(), 20000, 'Service worker did not become ready'),
         withTimeout(this.getTransport(), 15000, 'Proxy transport did not connect'),
       ]);
 

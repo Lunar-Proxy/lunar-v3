@@ -18,7 +18,7 @@ export const codec = {
         binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
       }
     }
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(binary).replace(/[+/=]/g, char => (char === '+' ? '-' : char === '/' ? '_' : ''));
   },
   decode: (url: string): string => {
     if (!url) return url;
@@ -26,6 +26,7 @@ export const codec = {
     const index = url.indexOf(String.fromCharCode(63));
     const input = index < 0 ? url : url.slice(0, index);
     const search = index < 0 ? '' : url.slice(index);
+    if (!/^[A-Za-z0-9_-]+$/.test(input)) return url;
     try {
       const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
       const binary = atob(normalized + '='.repeat((4 - (normalized.length % 4)) % 4));
@@ -47,7 +48,8 @@ export const codec = {
         const key = (host.charCodeAt(i % host.length) * (i + 7)) & 0x1f;
         out[i] = String.fromCharCode(decoded.charCodeAt(i) ^ key);
       }
-      return out.join('') + search;
+      const result = out.join('');
+      return result + search;
     } catch {
       return url;
     }

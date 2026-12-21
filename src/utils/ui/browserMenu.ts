@@ -64,6 +64,7 @@ export function initBrowserMenu(options: {
   function showBrowserMenu() {
     browserMenu?.classList.remove('hidden');
     menuBtn?.setAttribute('aria-expanded', 'true');
+    syncZoomLabel(currentId());
     void updateBookmarkLabel();
     requestAnimationFrame(sizeMenuIcons);
   }
@@ -159,12 +160,6 @@ export function initBrowserMenu(options: {
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') return hideBrowserMenu(true);
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
-      e.preventDefault();
-      hideBrowserMenu();
-      openFindInPage();
-      return;
-    }
     const typingTarget = e.composedPath().some(target => {
       const element = target as Element;
       return (
@@ -173,6 +168,14 @@ export function initBrowserMenu(options: {
       );
     });
     if (typingTarget) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      hideBrowserMenu();
+      openFindInPage();
+      return;
+    }
+    const overlay = host.querySelector<HTMLElement>('#settings-overlay');
+    if (overlay && !overlay.hidden) return;
     if (!e.altKey || e.ctrlKey || e.metaKey) return;
     const action = SHORTCUTS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!action) return;

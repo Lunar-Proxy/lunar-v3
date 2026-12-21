@@ -148,7 +148,7 @@ async function readImage(url: string): Promise<Blob | null> {
         const entry = request.result as CacheEntry | undefined;
         if (!entry || !(entry.blob instanceof Blob)) return resolve(null);
         if (Date.now() - entry.usedAt > MAX_AGE) return resolve(null);
-        touchDatabase(db, url, entry);
+        if (Date.now() - entry.usedAt > 60_000) touchDatabase(db, url, entry);
         resolve(entry.blob);
       };
       request.onerror = () => resolve(null);

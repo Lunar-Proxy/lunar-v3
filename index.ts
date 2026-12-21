@@ -15,7 +15,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './package.json' with { type: 'json' };
 import { findProvider } from './server/index/cloud';
 import { coverHeaders } from './server/index/cover';
-import { shouldGate, stripClientScripts } from './server/index/gate';
+import {
+  gateCookieHeader,
+  hasGateCookie,
+  shouldGate,
+  stripClientScripts,
+} from './server/index/gate';
 import { Mrrowisp } from 'mrrowisp';
 import { getBuildConfig, loadBuildManifest } from './server/plugins/buildConfig';
 import { getGames } from './server/games';
@@ -30,7 +35,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT) || 8080;
 
 const SW_FILES = new Set(['sw.js', 'service-worker.js', 'firebase-messaging-sw.js']);
-const HASHED_ASSET = /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|mjs|css|sty|woff2?|png|jpe?g|svg|webp|gif)$/i;
+const HASHED_ASSET =
+  /(?:[/]|[.\-_])[a-z0-9_-]{8,}\.(js|mjs|css|sty|woff2?|png|jpe?g|svg|webp|gif|wasm|avif|map)$/i;
 const HTML_FILE = /\.(?:html?|astro)$/i;
 const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
 const IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i;
@@ -278,6 +284,7 @@ async function coverDocument(): Promise<string | null> {
   coverPending = (async (): Promise<string | null> => {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/`, {
+        signal: AbortSignal.timeout(5000),
         headers: {
           'user-agent':
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
@@ -314,6 +321,9 @@ app.use((req: any, res: any, next: any) => {
   if (!shouldGate(String(req.url ?? '/'), req.headers ?? {})) return next();
   void coverDocument().then(html => {
     if (html === null) return next();
+    if (!hasGateCookie(req.headers ?? {})) {
+      res.setHeader('set-cookie', gateCookieHeader(req.headers ?? {}));
+    }
     res.statusCode = 200;
     res.setHeader('content-type', 'text/html; charset=utf-8');
     res.setHeader('cache-control', 'no-store');

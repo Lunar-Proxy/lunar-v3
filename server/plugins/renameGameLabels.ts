@@ -151,7 +151,9 @@ async function main() {
         const source = await fs.readFile(filePath, 'utf8');
         const content = filePath.endsWith('.html')
           ? renameHtml(source)
-          : applyEdits(source, scriptEdits(source, filePath));
+          : /[Gg]ames?/.test(source)
+            ? applyEdits(source, scriptEdits(source, filePath))
+            : source;
         if (content === source) return;
         changed++;
         console.log(`[labels] ${path.relative(process.cwd(), filePath)}`);

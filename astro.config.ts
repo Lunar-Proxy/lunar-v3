@@ -105,6 +105,7 @@ const viteConfig = {
     VERSION: JSON.stringify(version),
     HASH: JSON.stringify(commitHash),
     DEPLOYMENT: JSON.stringify(deployment),
+    __STATIC_BUILD__: JSON.stringify(Boolean(process.env.STATIC_BUILD)),
     __LUNAR_WISP_PATH__: JSON.stringify(buildManifest.wispPaths[0]),
     __LUNAR_FRAME__: JSON.stringify(buildManifest.frame),
     __LUNAR_FRAME_ENABLED__: JSON.stringify(buildManifest.frameEnabled),

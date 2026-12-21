@@ -1,176 +1,11 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpDown,
-  Album,
-  Activity,
-  Bookmark,
-  Box,
-  Check,
-  CircleAlert,
-  Cog,
-  Copy,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  Clock,
-  Database,
-  Download,
-  ExternalLink,
-  FileCode,
-  Gamepad2,
-  Globe,
-  GripVertical,
-  Heart,
-  Home,
-  Info,
-  Library,
-  LocateFixed,
-  Link,
-  List,
-  ListPlus,
-  ListX,
-  Loader2,
-  LogIn,
-  LogOut,
-  MailCheck,
-  Maximize,
-  Maximize2,
-  Menu,
-  MicVocal,
-  Minus,
-  Moon,
-  MoonStar,
-  MoreHorizontal,
-  Network,
-  Music,
-  Palette,
-  PanelsTopLeft,
-  Pause,
-  Play,
-  Plus,
-  RefreshCw,
-  Repeat,
-  RotateCw,
-  Save,
-  Search,
-  Send,
-  Shield,
-  Settings2,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  Sparkles,
-  Terminal,
-  Trash2,
-  Upload,
-  User,
-  Volume1,
-  Volume2,
-  VolumeX,
-  X,
-  ZoomIn,
-  Wrench,
-} from 'lucide';
 import { setShadowHost } from './shadow';
+import { replaceIcons } from './icons';
 import { applyThemeVariables, isThemeName } from './themes';
 import { readStored, storageReady } from '../storage';
 import { appBasePath, appUrl } from '../build';
+import { automationProbe, automationReasonsSync, cacheVerdict, cachedVerdict } from './automation';
 import './fontsub';
 
-const lucide: Record<string, any> = {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpDown,
-  Album,
-  Activity,
-  Bookmark,
-  Box,
-  Check,
-  CircleAlert,
-  Copy,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  Clock,
-  Database,
-  Download,
-  ExternalLink,
-  FileCode,
-  Gamepad2,
-  Globe,
-  GripVertical,
-  Heart,
-  Home,
-  Info,
-  Library,
-  LocateFixed,
-  Link,
-  List,
-  ListPlus,
-  ListX,
-  Loader2,
-  LogIn,
-  LogOut,
-  MailCheck,
-  Maximize,
-  Maximize2,
-  Menu,
-  MicVocal,
-  Minus,
-  Moon,
-  MoonStar,
-  MoreHorizontal,
-  Network,
-  Music,
-  Palette,
-  PanelsTopLeft,
-  Pause,
-  Play,
-  Plus,
-  RefreshCw,
-  Repeat,
-  RotateCw,
-  Save,
-  Search,
-  Send,
-  Cog,
-  Shield,
-  Settings2,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  Sparkles,
-  Terminal,
-  Trash2,
-  Upload,
-  User,
-  Wrench,
-  Volume1,
-  Volume2,
-  VolumeX,
-  X,
-  ZoomIn,
-};
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const ICON_SELECTOR = '[data-lucide]:not([data-lucide-ready="true"])';
-const ICON_ATTRS: Record<string, string> = {
-  xmlns: SVG_NS,
-  width: '24',
-  height: '24',
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  'stroke-width': '2',
-  'stroke-linecap': 'round',
-  'stroke-linejoin': 'round',
-  'data-lucide-ready': 'true',
-};
-
-const icons = new Map<string, SVGSVGElement>();
 let app: ParentNode = document;
 
 const origStop = Event.prototype.stopImmediatePropagation;
@@ -178,37 +13,6 @@ Event.prototype.stopImmediatePropagation = function (this: Event, ...args: unkno
   if (this.type === 'beforeunload') return;
   return origStop.apply(this, args as []);
 };
-
-export function replaceIcons(scope: ParentNode = app) {
-  const targets = Array.from(scope.querySelectorAll(ICON_SELECTOR));
-  if (scope instanceof Element && scope.matches(ICON_SELECTOR)) targets.unshift(scope);
-
-  for (const el of targets) {
-    const name = el.getAttribute('data-lucide')!;
-    let template = icons.get(name);
-
-    if (!template) {
-      const data =
-        lucide[name.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())] ?? lucide.Globe;
-
-      template = document.createElementNS(SVG_NS, 'svg');
-      for (const k in ICON_ATTRS) template.setAttribute(k, ICON_ATTRS[k]);
-      template.setAttribute('data-lucide', name);
-      for (const [tag, props] of data) {
-        const child = document.createElementNS(SVG_NS, tag);
-        for (const k in props) child.setAttribute(k, props[k]);
-        template.appendChild(child);
-      }
-      icons.set(name, template);
-    }
-
-    const svg = template.cloneNode(true) as SVGSVGElement;
-    for (const { name: k, value } of el.attributes) {
-      if (k !== 'data-lucide' && k !== 'data-lucide-ready') svg.setAttribute(k, value);
-    }
-    el.replaceWith(svg);
-  }
-}
 
 const HOME_PATHS = new Set(['/', '/index.html', '/index.svg', '/index.xml']);
 
@@ -231,6 +35,24 @@ function waitForStorage(): Promise<void> {
 }
 
 async function boot() {
+  if (__STATIC_BUILD__) {
+    const cached = cachedVerdict();
+    if (cached === 'blocked') return;
+    if (!cached) {
+      try {
+        if (automationReasonsSync()) {
+          cacheVerdict(true);
+          return;
+        }
+      } catch {}
+      void automationProbe()
+        .then(reason => {
+          cacheVerdict(reason !== null);
+          if (reason) location.reload();
+        })
+        .catch(() => {});
+    }
+  }
   if (document.contentType !== 'text/html') {
     const ns = 'http://www.w3.org/1999/xhtml';
     document.createElement = function (tag: string, options?: ElementCreationOptions) {
@@ -244,25 +66,28 @@ async function boot() {
     }
   }
   const isHome = isHomePath();
-  if (isHome) {
-    const delay = Number(document.querySelector<HTMLTemplateElement>('#app-template')?.dataset.delay);
-    const wait = Number.isFinite(delay) && delay > 0 ? delay : 2200;
-    await new Promise(resolve => setTimeout(resolve, wait));
-  }
-  let template = document.querySelector<HTMLTemplateElement>('#app-template');
-  let generatedShellStyles: string[] = [];
-  let generatedInlineStyles: string[] = [];
+  const initialTemplate = document.querySelector<HTMLTemplateElement>('#app-template');
 
   let shellImport: Promise<any> | null = null;
-  if (!template && isHome) {
+  if (!initialTemplate && isHome) {
     const moduleUrl = new URL('shell.js', new URL('.', document.baseURI));
     shellImport = import(/* @vite-ignore */ moduleUrl.href).catch(error => {
       console.error('[shell] failed to import the browser shell', error);
       return null;
     });
   }
+  const storage = waitForStorage();
 
-  await waitForStorage();
+  if (isHome) {
+    const delay = Number(initialTemplate?.dataset.delay);
+    const wait = Number.isFinite(delay) && delay > 0 ? delay : 900;
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
+  let template = document.querySelector<HTMLTemplateElement>('#app-template');
+  let generatedShellStyles: string[] = [];
+  let generatedInlineStyles: string[] = [];
+
+  await storage;
 
   if (shellImport) {
     const shellModule = await shellImport;
@@ -329,10 +154,25 @@ async function boot() {
   }
 
   app.append(shellFragment);
-  replaceIcons();
+  replaceIcons(app);
   container.style.visibility = '';
 
-  await Promise.all([import('../index'), import('./sidebar'), import('./settings')]);
+  await Promise.all([import('../index'), import('./sidebar')]);
+
+  for (const key of ['pushState', 'replaceState'] as const) {
+    try {
+      const own = Object.getOwnPropertyDescriptor(history, key);
+      if (!own || !own.configurable) continue;
+      if (typeof own.value === 'function' && own.value !== History.prototype[key]) {
+        Object.defineProperty(History.prototype, key, {
+          value: own.value,
+          configurable: true,
+          writable: true,
+        });
+      }
+      delete (history as unknown as Record<string, unknown>)[key];
+    } catch {}
+  }
 }
 
 if (document.body || document.querySelector('body')) boot();

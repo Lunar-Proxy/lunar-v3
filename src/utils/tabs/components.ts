@@ -23,15 +23,17 @@ import {
   onCurrentChange,
   isScramjetErrorFrame,
   setFrameSrc,
+  type UrlEventKind,
 } from './state';
 import { internalAppUrl, isStaticDeployment } from '../build';
 import { host } from '../ui/shadow';
 import { type InternalRoute, INTERNAL_LABELS, INTERNAL_PROTOS, INTERNAL_ROUTES } from './types';
 import { cancelVisit, visit, waitForController } from './navigation';
-import { clearIconState, spinner, fetchIcon, syncProgress } from './favicon';
+import { spinner, fetchIcon, syncProgress } from './favicon';
 import { siteIdentityFor } from './siteIdentity';
 
 const titleWatchers = new Map<number, () => void>();
+const historyWatchers = new Map<number, () => void>();
 
 function isInternal(url: string | undefined): url is InternalRoute {
   return !!url && (INTERNAL_ROUTES as readonly string[]).includes(url);
@@ -59,16 +61,52 @@ function frameMatchesTrackedUrl(id: number, frame: HTMLIFrameElement): boolean {
   }
 }
 
-function adoptLoadedFrameUrl(id: number, frame: HTMLIFrameElement): void {
-  if (isScramjetErrorFrame(frame)) return;
+function adoptLoadedFrameUrl(
+  id: number,
+  frame: HTMLIFrameElement,
+  kind: UrlEventKind = 'navigate',
+): boolean {
+  if (isScramjetErrorFrame(frame)) return false;
   try {
     const live = frame.contentWindow?.location.href;
-    if (!live || live.startsWith('about:')) return;
+    if (!live || live.startsWith('about:')) return false;
     const actual = decodeUrl(live);
-    if (!actual || !/^https?:\/\//i.test(actual) || actual === urls.get(id)) return;
+    if (!actual || !/^https?:\/\//i.test(actual) || actual === urls.get(id)) return false;
     urls.set(id, actual);
-    emit(id, actual);
-  } catch {}
+    emit(id, actual, kind);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function watchHistory(id: number, frame: HTMLIFrameElement): () => void {
+  let win: Window | null = null;
+  const onChange = () => {
+    setTimeout(() => {
+      if (frames.get(id) !== frame) return;
+      if (adoptLoadedFrameUrl(id, frame, 'history')) return;
+      const tracked = urls.get(id);
+      if (tracked) emit(id, tracked, 'history');
+    }, 0);
+  };
+  const bind = () => {
+    const next = frame.contentWindow;
+    if (next === win) return;
+    win?.removeEventListener('popstate', onChange);
+    win?.removeEventListener('hashchange', onChange);
+    win = next;
+    win?.addEventListener('popstate', onChange);
+    win?.addEventListener('hashchange', onChange);
+  };
+  bind();
+  frame.addEventListener('load', bind);
+  return () => {
+    frame.removeEventListener('load', bind);
+    win?.removeEventListener('popstate', onChange);
+    win?.removeEventListener('hashchange', onChange);
+    win = null;
+  };
 }
 
 onRefresh((id, url) => {
@@ -139,7 +177,11 @@ function ensureFrameLoaded(id: number, frame: HTMLIFrameElement) {
   if (isInternal(tracked)) {
     const target = internalAppUrl(tracked);
     if (isStaticDeployment()) {
-      void waitForController().then(() => setFrameSrc(frame, target));
+      void waitForController().then(() => {
+        if (frame.src && frame.src !== 'about:blank') return;
+        if (urls.get(id) !== tracked) return;
+        setFrameSrc(frame, target);
+      });
     } else {
       setFrameSrc(frame, target);
     }
@@ -224,8 +266,10 @@ export function makeTab(id: number): HTMLButtonElement {
 function watchTitle(id: number, frame: HTMLIFrameElement) {
   let observed: Document | null = null;
   let active = false;
+  let scheduled = false;
+  let lastDocTitle = '';
 
-  const syncTitle = () => {
+  const updateTitle = () => {
     if (!frames.has(id) || isInternal(urls.get(id))) return;
     const doc = frame.contentDocument;
     if (!doc || doc !== observed) return;
@@ -234,9 +278,29 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
     if (titles.get(id) !== title) setLabel(id, title);
   };
 
-  const observer = new MutationObserver(() => {
-    if (active) syncTitle();
-  });
+  const syncTitle = () => {
+    const doc = frame.contentDocument;
+    if (!doc || doc !== observed) return;
+    if (doc.title === lastDocTitle) return;
+    lastDocTitle = doc.title;
+    updateTitle();
+  };
+
+  const refreshTitle = () => {
+    lastDocTitle = '';
+    updateTitle();
+  };
+
+  const scheduleSync = () => {
+    if (!active || scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      syncTitle();
+    });
+  };
+
+  const observer = new MutationObserver(scheduleSync);
 
   const observe = () => {
     if (!observed || active) return;
@@ -264,20 +328,20 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
   const connect = () => {
     unobserve();
     if (observed) {
-      observed.removeEventListener('readystatechange', syncTitle);
-      observed.removeEventListener('DOMContentLoaded', syncTitle);
+      observed.removeEventListener('readystatechange', refreshTitle);
+      observed.removeEventListener('DOMContentLoaded', refreshTitle);
     }
     adoptLoadedFrameUrl(id, frame);
     const doc = frame.contentDocument ?? null;
     observed = doc;
     try {
       if (doc) {
-        doc.addEventListener('readystatechange', syncTitle);
-        doc.addEventListener('DOMContentLoaded', syncTitle, { once: true });
+        doc.addEventListener('readystatechange', refreshTitle);
+        doc.addEventListener('DOMContentLoaded', refreshTitle, { once: true });
       }
     } catch {}
     updateActive(currentId());
-    syncTitle();
+    refreshTitle();
   };
 
   updateActive(currentId());
@@ -286,8 +350,8 @@ function watchTitle(id: number, frame: HTMLIFrameElement) {
   return () => {
     frame.removeEventListener('load', connect);
     if (observed) {
-      observed.removeEventListener('readystatechange', syncTitle);
-      observed.removeEventListener('DOMContentLoaded', syncTitle);
+      observed.removeEventListener('readystatechange', refreshTitle);
+      observed.removeEventListener('DOMContentLoaded', refreshTitle);
     }
     unsubscribeCurrent();
     unobserve();
@@ -299,14 +363,15 @@ export function removeTab(bar: HTMLElement, id: number) {
   if (!b) return;
   const wasActive = b.dataset.active === 'true';
   cancelVisit(id);
-  clearIconState(id);
   titleWatchers.get(id)?.();
+  historyWatchers.get(id)?.();
   disposeTabState(id);
 
   frames.get(id)?.remove();
   for (const map of [frames, icons, titles, urls, watchers, scramFrames, tabButtons])
     map.delete(id);
   titleWatchers.delete(id);
+  historyWatchers.delete(id);
   b.remove();
 
   const remaining = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-id]'));
@@ -322,18 +387,17 @@ export function removeTab(bar: HTMLElement, id: number) {
 setNewTabHandler(url => {
   const bar = host.querySelector<HTMLElement>('.tabs');
   if (!bar) return null;
-  addTab(bar);
+  const frame = addTab(bar);
   const id = currentId();
-  const frame = id != null ? frames.get(id) : null;
-  if (id == null || !frame) return null;
+  if (id == null || !frames.has(id)) return null;
   const target = resolveProxiedUrl(url);
   urls.set(id, target);
   emit(id, target);
   void visit(id, frame, target);
-  return null;
+  return frame.contentWindow;
 });
 
-export function addTab(bar: HTMLElement, url = '/new') {
+export function addTab(bar: HTMLElement, url = '/new'): HTMLIFrameElement {
   const id = nextId();
 
   const frame = document.createElement('iframe');
@@ -364,6 +428,8 @@ export function addTab(bar: HTMLElement, url = '/new') {
   frame.addEventListener('pageshow', onFrameLoad);
 
   titleWatchers.set(id, watchTitle(id, frame));
+  historyWatchers.set(id, watchHistory(id, frame));
   focusTab(bar, id);
   replaceIcons?.(b);
+  return frame;
 }

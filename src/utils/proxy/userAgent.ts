@@ -129,7 +129,7 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
 
     install(frame: any): void {
       this.tap(frame.fetchHandler.hooks.fetch.request, (_context: any, props: any) => {
-        const userAgent = readSetting<string>('proxyUserAgent', '').trim();
+        const userAgent = String(readSetting('proxyUserAgent', '') ?? '').trim();
         if (!userAgent) return;
 
         const headers = (props.init.headers ?? []) as [string, string][];
@@ -143,7 +143,7 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
       });
 
       this.tap(frame.hooks.init.post, (page: any) => {
-        const userAgent = readSetting<string>('proxyUserAgent', '').trim();
+        const userAgent = String(readSetting('proxyUserAgent', '') ?? '').trim();
         if (!userAgent) return;
         const navigator = (page.window as Window).navigator as Navigator & {
           userAgentData?: unknown;
@@ -165,10 +165,45 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
               configurable: true,
             });
           }
-          Object.defineProperty(navigator, 'userAgentData', {
-            get: () => userAgentData,
-            configurable: true,
-          });
+          if (userAgentData) {
+            const data = {
+              brands: Object.freeze(userAgentData.brands.map(brand => Object.freeze(brand))),
+              mobile: userAgentData.mobile,
+              platform: userAgentData.platform,
+              getHighEntropyValues: async (hints: string[] = []) => {
+                const high: Record<string, unknown> = {};
+                for (const hint of hints) {
+                  if (hint === 'platform') high.platform = userAgentData.platform;
+                  if (hint === 'mobile') high.mobile = userAgentData.mobile;
+                  if (hint === 'brands') high.brands = data.brands;
+                  if (hint === 'architecture') high.architecture = 'x86';
+                  if (hint === 'bitness') high.bitness = '64';
+                  if (hint === 'model') high.model = '';
+                  if (hint === 'platformVersion') high.platformVersion = '';
+                  if (hint === 'uaFullVersion' || hint === 'fullVersionList') {
+                    high.fullVersionList = data.brands.map(brand => ({
+                      brand: brand.brand,
+                      version: `${brand.version}.0.0.0`,
+                    }));
+                  }
+                  if (hint === 'wow64') high.wow64 = false;
+                  if (hint === 'formFactors') high.formFactors = ['Desktop'];
+                }
+                return high;
+              },
+              toJSON: () => ({
+                brands: data.brands,
+                mobile: data.mobile,
+                platform: data.platform,
+              }),
+            };
+            Object.defineProperty(navigator, 'userAgentData', {
+              get: () => data,
+              configurable: true,
+            });
+          } else {
+            Reflect.deleteProperty(navigator, 'userAgentData');
+          }
         } catch {}
       });
     }

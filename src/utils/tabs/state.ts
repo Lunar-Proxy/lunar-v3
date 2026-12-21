@@ -1,4 +1,4 @@
-import { replaceIcons as renderIcons } from '../ui/dom';
+import { replaceIcons as renderIcons } from '../ui/icons';
 
 import { host } from '../ui/shadow';
 import { wrapper } from '../proxy/backend';
@@ -164,8 +164,7 @@ export async function framePlugins(id: number): Promise<any[]> {
                 let inside = false;
                 try {
                   const origin = new URL(url).origin;
-                  inside =
-                    origin === window.location.origin || origin === new URL(realBase).origin;
+                  inside = origin === window.location.origin || origin === new URL(realBase).origin;
                 } catch {}
                 if (inside) return null;
                 if (getLinkTargetBehavior() === 'same-tab') {
@@ -310,10 +309,12 @@ export const disposeTabState = (id: number) => {
 export const store = new Map<string, string>();
 export const jobs = new Map<string, Promise<string | null>>();
 
-const listeners = new Set<(id: number, url: string) => void>();
+export type UrlEventKind = 'navigate' | 'history';
+
+const listeners = new Set<(id: number, url: string, kind: UrlEventKind) => void>();
 const refreshCbs = new Set<(id: number, url: string) => void>();
 
-export const onUrl = (cb: (id: number, url: string) => void) => {
+export const onUrl = (cb: (id: number, url: string, kind: UrlEventKind) => void) => {
   listeners.add(cb);
   return () => listeners.delete(cb);
 };
@@ -323,10 +324,10 @@ export const onRefresh = (cb: (id: number, url: string) => void) => {
   return () => refreshCbs.delete(cb);
 };
 
-export const emit = (id: number, url: string) => {
+export const emit = (id: number, url: string, kind: UrlEventKind = 'navigate') => {
   for (const cb of listeners) {
     try {
-      cb(id, url);
+      cb(id, url, kind);
     } catch (error) {
       console.error('[tabs] URL listener failed', error);
     }
@@ -400,6 +401,7 @@ export function createWatcher(id: number): any {
 
       plugin = new Watcher((url: string) => {
         if (isBogusNavigation(url)) return;
+        if (!frames.has(id)) return;
         urls.set(id, url);
         const display = tryDecodeURI(url) ?? url;
         if (display && !display.startsWith('about:')) {

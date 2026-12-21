@@ -1,7 +1,10 @@
+import { appBasePath } from '../build';
+
 const KEEP_CACHE = /game|image|http-cache|mirror/i;
 
 async function pruneCaches(): Promise<void> {
   if (typeof caches === 'undefined') return;
+  if (appBasePath() !== '/') return;
   try {
     const names = await caches.keys();
     await Promise.allSettled(
@@ -10,15 +13,18 @@ async function pruneCaches(): Promise<void> {
   } catch {}
 }
 
-export async function pruneStaleRegistrations(
-  expected: string,
-  update = true,
-): Promise<void> {
+export async function pruneStaleRegistrations(expected: string, update = true): Promise<void> {
   void pruneCaches();
+  const base = appBasePath();
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
     await Promise.allSettled(
       registrations.map(async registration => {
+        let scope = '/';
+        try {
+          scope = new URL(registration.scope).pathname;
+        } catch {}
+        if (!scope.startsWith(base)) return;
         const scripts = [registration.active, registration.waiting, registration.installing]
           .filter((worker): worker is ServiceWorker => Boolean(worker))
           .map(worker => worker.scriptURL);

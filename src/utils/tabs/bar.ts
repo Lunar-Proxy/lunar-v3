@@ -158,11 +158,42 @@ function recordTabHistory(id: number, url: string) {
   tabHistoryIndex.set(id, next.length - 1);
 }
 
+function recordHistoryPop(id: number, url: string) {
+  const normalizedUrl = normalizeHistoryUrl(url);
+  const history = tabHistory.get(id) ?? [];
+  const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
+  const pending = pendingHistoryMove.get(id);
+  if (pending?.timeout) window.clearTimeout(pending.timeout);
+  pendingHistoryMove.delete(id);
+
+  const candidates = pending
+    ? [pending.targetIndex, pending.targetIndex + pending.direction]
+    : [index - 1, index + 1, index];
+  let match = -1;
+  for (const candidate of candidates) {
+    if (candidate < 0 || candidate >= history.length) continue;
+    if (normalizeHistoryUrl(history[candidate]) === normalizedUrl) {
+      match = candidate;
+      break;
+    }
+  }
+  if (match === -1) {
+    recordTabHistory(id, url);
+    return;
+  }
+  history[match] = url;
+  tabHistory.set(id, history);
+  tabHistoryIndex.set(id, match);
+  spinner(id, false);
+  syncNavButtons();
+}
+
 function moveHistory(direction: -1 | 1) {
   const id = currentId();
   if (id == null) return;
   if (direction === -1 && !canGoBack(id)) return;
   if (direction === 1 && !canGoForward(id)) return;
+  cancelVisit(id);
 
   const history = tabHistory.get(id) ?? [];
   const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
@@ -227,6 +258,9 @@ reload?.addEventListener('click', () => {
   const id = currentId();
   if (id == null) return;
   cancelVisit(id);
+  const pending = pendingHistoryMove.get(id);
+  if (pending?.timeout) window.clearTimeout(pending.timeout);
+  pendingHistoryMove.delete(id);
   const scramFrame = scramFrames.get(id);
   if (typeof scramFrame?.reload === 'function') {
     navAction(id, () => scramFrame.reload());
@@ -236,7 +270,15 @@ reload?.addEventListener('click', () => {
     const url = iframe.src && iframe.src !== 'about:blank' ? iframe.src : urls.get(id);
     if (!url) return;
     navAction(id, () => {
-      setFrameSrc(iframe, internalAppUrl(url));
+      if (url.startsWith('/')) {
+        setFrameSrc(iframe, internalAppUrl(url));
+        return;
+      }
+      if (url === iframe.src) {
+        setFrameSrc(iframe, url);
+        return;
+      }
+      void visit(id, iframe, url).catch(() => spinner(id, false));
     });
   }
 });
@@ -470,9 +512,16 @@ window.addEventListener('_settings-favorites', event => {
   showFavorites = (event as CustomEvent<boolean>).detail;
   void renderFavorites();
 });
+window.addEventListener('_settings-bookmarks-changed', () => {
+  bookmarkCache = null;
+  void renderFavorites();
+  void updateBookmarkState();
+});
 
-onUrl((id, url) => {
-  recordTabHistory(id, url);
+onUrl((id, url, kind) => {
+  if (!frames.has(id)) return;
+  if (kind === 'history') recordHistoryPop(id, url);
+  else recordTabHistory(id, url);
   if (id === currentId()) syncActiveControls();
 });
 

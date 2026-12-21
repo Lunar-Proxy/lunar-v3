@@ -63,26 +63,56 @@ export function wispServer(): any {
       const routeChiiUpgrade = createChiiUpgradeRouter('/chii/');
       server.httpServer?.once('close', () => wisp.stop());
 
+      const engineExists = new Map<string, boolean>();
+      let serviceWorker: Buffer | null = null;
+      let cachedBuildId = '';
+      const currentBuild = () => {
+        const build = getBuildConfig();
+        if (build.buildId !== cachedBuildId) {
+          cachedBuildId = build.buildId;
+          engineExists.clear();
+          serviceWorker = null;
+        }
+        return build;
+      };
+      const existingEngineFile = (url: string): string | null => {
+        const file = engineFiles[url];
+        if (!file) return null;
+        currentBuild();
+        let exists = engineExists.get(url);
+        if (exists === undefined) {
+          exists = fs.existsSync(file);
+          engineExists.set(url, exists);
+        }
+        return exists ? file : null;
+      };
+      const serviceWorkerBody = (): Buffer => {
+        if (serviceWorker) return serviceWorker;
+        const build = currentBuild();
+        const template = fs.readFileSync(path.resolve('public/sw.js'), 'utf8');
+        serviceWorker = Buffer.from(
+          renderServiceWorker(template, {
+            controllerScript: '/v1/engine/controller.sw.js',
+            prefix: build.prefix,
+            virtualWasm: 'w.wasm.js',
+            wasmAsset: '/v1/engine/w.wasm',
+            staticBuild: false,
+          }),
+        );
+        return serviceWorker;
+      };
+
       const handleEngine = (req: any, res: any, next: any) => {
         try {
           const url = String(req.url || '').split('?')[0];
           if (url === '/sw.js') {
-            const build = getBuildConfig();
-            const template = fs.readFileSync(path.resolve('public/sw.js'), 'utf8');
-            const serviceWorker = renderServiceWorker(template, {
-              controllerScript: '/v1/engine/controller.sw.js',
-              prefix: build.prefix,
-              virtualWasm: 'w.wasm.js',
-              wasmAsset: '/v1/engine/w.wasm',
-              staticBuild: false,
-            });
             res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store');
-            res.end(serviceWorker);
+            res.end(serviceWorkerBody());
             return;
           }
-          const file = engineFiles[url];
-          if (file && fs.existsSync(file)) {
+          const file = existingEngineFile(url);
+          if (file) {
             res.setHeader('Content-Type', mimeFor(url));
             res.setHeader('Cache-Control', 'public, max-age=3600');
             if (
@@ -133,7 +163,7 @@ export function wispServer(): any {
               () => routeFramedWisp(req, socket, head),
               () => {},
             ),
-          () => socket.destroy(),
+          () => {},
         );
       });
     },

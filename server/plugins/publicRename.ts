@@ -111,13 +111,43 @@ async function renameFiles(renameMap: Map<string, string>) {
   }
 }
 
+type RefPair = { oldRel: string; newRel: string };
+type RefReplacer = { pattern: RegExp; replacements: Map<string, string> };
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const replacers = new Map<string, RefReplacer>();
+
+function refReplacerFor(fileDir: string, pairs: RefPair[]): RefReplacer {
+  const cached = replacers.get(fileDir);
+  if (cached) return cached;
+
+  const replacements = new Map<string, string>();
+  for (const { oldRel, newRel } of pairs) {
+    replacements.set(`/${oldRel}`, `/${newRel}`);
+    replacements.set(oldRel, newRel);
+
+    const relOldRaw = toPosix(path.posix.relative(fileDir, oldRel));
+    const relNewRaw = toPosix(path.posix.relative(fileDir, newRel));
+    const relOld = relOldRaw.startsWith('.') ? relOldRaw : `./${relOldRaw}`;
+    const relNew = relNewRaw.startsWith('.') ? relNewRaw : `./${relNewRaw}`;
+    if (relOld !== '.') replacements.set(relOld, relNew);
+  }
+
+  const ordered = [...replacements.keys()].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(ordered.map(escapeRegExp).join('|'), 'g');
+  const replacer = { pattern, replacements };
+  replacers.set(fileDir, replacer);
+  return replacer;
+}
+
 async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
   const files = (await listFiles(rootDir)).filter(filePath => {
     const ext = path.extname(filePath);
     return ['.js', '.mjs', '.html', '.css', '.sty', '.ts', '.json'].includes(ext);
   });
 
-  const pairs = Array.from(renameMap.entries())
+  const pairs: RefPair[] = Array.from(renameMap.entries())
     .map(([oldRel, newRel]) => ({
       oldRel: toPosix(oldRel),
       newRel: toPosix(newRel),
@@ -128,7 +158,8 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
     files.map(async filePath => {
       const fileRel = toPosix(path.relative(rootDir, filePath));
       const fileDir = path.posix.dirname(fileRel);
-      let content = await fs.readFile(filePath, 'utf8');
+      const original = await fs.readFile(filePath, 'utf8');
+      let content = original;
 
       const sourceMapTokens = new Map<string, string>();
       content = content.replace(/\/\/[#@]\s*sourceMappingURL=\S+/g, match => {
@@ -137,29 +168,11 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
         return token;
       });
 
-      let changed = false;
-      for (const { oldRel, newRel } of pairs) {
-        const replacements: [string, string][] = [
-          [`/${oldRel}`, `/${newRel}`],
-          [oldRel, newRel],
-        ];
+      const { pattern, replacements } = refReplacerFor(fileDir, pairs);
+      content = content.replace(pattern, match => replacements.get(match) ?? match);
 
-        const relOldRaw = toPosix(path.posix.relative(fileDir, oldRel));
-        const relNewRaw = toPosix(path.posix.relative(fileDir, newRel));
-        const relOld = relOldRaw.startsWith('.') ? relOldRaw : `./${relOldRaw}`;
-        const relNew = relNewRaw.startsWith('.') ? relNewRaw : `./${relNewRaw}`;
-        if (relOld !== '.') replacements.push([relOld, relNew]);
-
-        for (const [from, to] of replacements) {
-          if (from !== to && content.includes(from)) {
-            content = content.replaceAll(from, to);
-            changed = true;
-          }
-        }
-      }
-
-      for (const [token, original] of sourceMapTokens) {
-        let restored = original;
+      for (const [token, originalComment] of sourceMapTokens) {
+        let restored = originalComment;
         for (const { oldRel, newRel } of pairs) {
           if (restored.includes(`/${oldRel}`))
             restored = restored.replaceAll(`/${oldRel}`, `/${newRel}`);
@@ -168,16 +181,9 @@ async function replaceRefs(rootDir: string, renameMap: Map<string, string>) {
         content = content.replaceAll(token, restored);
       }
 
-      const withoutExternalSourceMaps = content.replace(
-        /\/\/[#@]\s*sourceMappingURL=(?!data:)\S+/g,
-        '',
-      );
-      if (withoutExternalSourceMaps !== content) {
-        content = withoutExternalSourceMaps;
-        changed = true;
-      }
+      content = content.replace(/\/\/[#@]\s*sourceMappingURL=(?!data:)\S+/g, '');
 
-      if (changed) {
+      if (content !== original) {
         await fs.writeFile(filePath, content, 'utf8');
       }
     }),

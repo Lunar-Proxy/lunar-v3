@@ -84,7 +84,9 @@
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 90ms ease, color 90ms ease;
+  transition:
+    background-color 90ms ease,
+    color 90ms ease;
 }
 .favorite-chip:hover {
   background: var(--color-bg-hover);
@@ -120,7 +122,10 @@
   border-radius: 4px;
   color: var(--color-text-subtle);
   opacity: 0;
-  transition: opacity 90ms ease, background-color 90ms ease, color 90ms ease;
+  transition:
+    opacity 90ms ease,
+    background-color 90ms ease,
+    color 90ms ease;
 }
 .favorite-remove svg {
   width: 11px;
@@ -171,6 +176,7 @@
 
 .address-bar:focus-within {
   border-color: var(--color-iris);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-iris) 16%, transparent);
 }
 
 @media (max-width: 560px) {
@@ -223,7 +229,7 @@
 .tab-btn {
   transition:
     background-color 100ms ease,
-    border-color 100ms ease,
+    border-color 100ms ease;
   line-height: 1;
 }
 .tab-btn [data-close] {

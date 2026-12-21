@@ -10,11 +10,14 @@ interface Props {
 }
 
 const { title, description, analytics = false, preloadFont = false } = Astro.props;
+
+const base = Astro.url.pathname.replace(/[^/]*$/, '') || '/';
 ---
 
 {analytics && <Analytics />}
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
 <meta name="theme-color" content="#191724" />
 <meta name="description" content={description} />
 <title>{title}</title>

@@ -85,7 +85,7 @@ html::-webkit-scrollbar-thumb {
   transition:
     background-color 100ms ease,
     color 100ms ease,
-    border-color 100ms ease,
+    border-color 100ms ease;
 }
 
 .lib-btn:hover {
@@ -97,7 +97,8 @@ html::-webkit-scrollbar-thumb {
 .lib-btn:focus-visible,
 .lib-item:focus-visible,
 .lib-mark:focus-visible {
-  outline-color: var(--color-iris);
+  outline: 2px solid var(--color-iris);
+  outline-offset: 2px;
 }
 
 .lib-btn:disabled {
@@ -130,8 +131,7 @@ html::-webkit-scrollbar-thumb {
   text-decoration: none;
   content-visibility: auto;
   contain-intrinsic-size: 128px;
-  transition:
-    border-color 120ms ease,
+  transition: border-color 120ms ease;
 }
 
 .lib-item-media {
@@ -177,7 +177,14 @@ html::-webkit-scrollbar-thumb {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 200ms ease;
+  transition:
+    opacity 200ms ease,
+    transform 240ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.lib-item:hover .lib-item-media img,
+.lib-item:focus-visible .lib-item-media img {
+  transform: scale(1.04);
 }
 
 .lib-item-media img[data-loaded="true"] {
@@ -282,7 +289,7 @@ html::-webkit-scrollbar-thumb {
   opacity: 1;
   transition:
     color 100ms ease,
-    background-color 100ms ease,
+    background-color 100ms ease;
 }
 
 .lib-mark:hover {
@@ -327,6 +334,10 @@ html::-webkit-scrollbar-thumb {
   .lib-item-label,
   .lib-item-open {
     transition: none;
+  }
+  .lib-item:hover .lib-item-media img,
+  .lib-item:focus-visible .lib-item-media img {
+    transform: none;
   }
 }
 

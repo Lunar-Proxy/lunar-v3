@@ -39,14 +39,14 @@ importers:
         specifier: 1.0.2
         version: 1.0.2
       '@mercuryworkshop/scramjet':
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz
+        version: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz
       '@mercuryworkshop/scramjet-controller':
-        specifier: ^0.1.0
-        version: 0.1.0(@mercuryworkshop/scramjet@2.1.0)
+        specifier: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz
+        version: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz)
       '@mercuryworkshop/scramjet-utils':
-        specifier: ^0.1.0
-        version: 0.1.0(@mercuryworkshop/proxy-transports@1.0.2)(@mercuryworkshop/scramjet-controller@0.1.0(@mercuryworkshop/scramjet@2.1.0))(@mercuryworkshop/scramjet@2.1.0)
+        specifier: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz
+        version: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz(@mercuryworkshop/proxy-transports@1.0.2)(@mercuryworkshop/scramjet-controller@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz))(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz)
       '@nightnetwork/night-auth':
         specifier: 1.5.1
         version: 1.5.1(@heroui/system@2.4.28(@heroui/theme@2.4.26(tailwindcss@4.3.5))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(framer-motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@heroui/theme@2.4.26(tailwindcss@4.3.5))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(ajv@8.20.0)(class-validator@0.14.3)(framer-motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(vite@8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
@@ -83,6 +83,9 @@ importers:
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.6)
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
       wawoff2:
         specifier: ^2.0.1
         version: 2.0.1
@@ -120,9 +123,6 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -1577,20 +1577,23 @@ packages:
   '@mercuryworkshop/proxy-transports@1.0.2':
     resolution: {integrity: sha512-zgD+JMYNSx8LxVLWwGPPVnoDHjoh1GqqwUJIjhIwCwhy+Z7g+MhmiTJvCcRPAo7qXXbqJwIrpBJduRSOrjMV7g==}
 
-  '@mercuryworkshop/scramjet-controller@0.1.0':
-    resolution: {integrity: sha512-okVNrzkazV1sgF49jPAlE08lAvd9cegj/1dQoomkvulaooTD/fy7I1V6II6qhbvWU64OOE787k9G6cxxadH4jg==}
+  '@mercuryworkshop/scramjet-controller@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz':
+    resolution: {integrity: sha512-8/aJaD94j45NmJG4RoJ4chE13/7WyDijnvo8ab1c2upM886HDe6uPDq3FbhY2OO6N7bB88fbHgUKt/QabpMRtg==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz}
+    version: 0.2.0-alpha.1
     peerDependencies:
-      '@mercuryworkshop/scramjet': '*'
+      '@mercuryworkshop/scramjet': 3.0.0-alpha.1
 
-  '@mercuryworkshop/scramjet-utils@0.1.0':
-    resolution: {integrity: sha512-o5XRI+hK8YBPF0M1Fxdy4kuxLdbbwvYoHeIJ9AFkyNfkWIGxswrgK0Pp5XxzwP616zAdqquCgtuMPevCJfLN/g==}
+  '@mercuryworkshop/scramjet-utils@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz':
+    resolution: {integrity: sha512-xiOiu8n50dkznTBrnuYfSfAtqimLfDGnYypDOx5YmKFnmyea+ppcCov9ix91w8j0VLvbkq5SWbWh8I0KOtnlqw==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz}
+    version: 0.2.0-alpha.1
     peerDependencies:
       '@mercuryworkshop/proxy-transports': '*'
-      '@mercuryworkshop/scramjet': '*'
-      '@mercuryworkshop/scramjet-controller': '*'
+      '@mercuryworkshop/scramjet': 3.0.0-alpha.1
+      '@mercuryworkshop/scramjet-controller': 0.2.0-alpha.1
 
-  '@mercuryworkshop/scramjet@2.1.0':
-    resolution: {integrity: sha512-z2d0Lfak0KnuTKVJLBeAWuvW8DWXOwvGCwlBYoIwacVbSeNwoQcU06vRtY/ke1gbUtiRkhCT6VOL/cc8M1Yo3w==}
+  '@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz':
+    resolution: {integrity: sha512-Tn0DLP3XS7Qpm5imF3jp1oe1GyIBFOZBGA97asN6NIS5LjK7W4p0JOGDq8ZvXfqnk4OFvHPKyMa+tDYXHttcDg==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz}
+    version: 3.0.0-alpha.1
 
   '@napi-rs/wasm-runtime@1.2.4':
     resolution: {integrity: sha512-AJxoUD2/15ESHbvpcyjU274nsAPLuOtPHCk0vKJM5pj//Fg/B1FXNWjPnXTT9PymCYYiHo4zPj0ZomXBKhoy7g==}
@@ -3510,34 +3513,18 @@ packages:
   dom-serializer@2.0.0:
     resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
 
-  dom-serializer@3.2.0:
-    resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
-    engines: {node: '>=20.19.0'}
-
   domelementtype@2.3.0:
     resolution: {integrity: sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==}
-
-  domelementtype@3.0.0:
-    resolution: {integrity: sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==}
-    engines: {node: '>=20.19.0'}
 
   domhandler@5.0.3:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
-
-  domhandler@6.0.1:
-    resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}
-    engines: {node: '>=20.19.0'}
 
   dompurify@3.5.1:
     resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
-
-  domutils@4.1.2:
-    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
-    engines: {node: '>=20.19.0'}
 
   dot-case@3.0.4:
     resolution: {integrity: sha512-Kv5nKlh6yRrdrGvxeJ2e5y2eRUpkUosIW4A2AS38zwSz27zu7ufDwQPi5Jhs3XAlGNetl3bmnGhQsMtkKJnj3w==}
@@ -3580,14 +3567,6 @@ packages:
   entities@4.5.0:
     resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
     engines: {node: '>=0.12'}
-
-  entities@8.1.0:
-    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}
-    engines: {node: '>=20.19.0'}
-
-  entities@9.0.0:
-    resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
-    engines: {node: '>=20.19.0'}
 
   env-paths@4.0.0:
     resolution: {integrity: sha512-pxP8eL2SwwaTRi/KHYwLYXinDs7gL3jxFcBYmEdYfZmZXbaVDvdppd0XBU8qVz03rDfKZMXg1omHCbsJjZrMsw==}
@@ -3890,10 +3869,6 @@ packages:
 
   html-void-elements@3.0.0:
     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
-
-  htmlparser2@12.0.0:
-    resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
-    engines: {node: '>=20.19.0'}
 
   http-assert@1.5.0:
     resolution: {integrity: sha512-uPpH7OKX4H25hBmU6G1jWNaqJGpTXxey+YOUizJUAgu0AjLUeC8D73hTrhvDS5D+GJN1DN1+hhc/eF/wpxtp0w==}
@@ -7633,27 +7608,23 @@ snapshots:
 
   '@mercuryworkshop/proxy-transports@1.0.2': {}
 
-  '@mercuryworkshop/scramjet-controller@0.1.0(@mercuryworkshop/scramjet@2.1.0)':
+  '@mercuryworkshop/scramjet-controller@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz)':
     dependencies:
       '@fastify/deepmerge': 3.2.4
       '@mercuryworkshop/proxy-transports': 1.0.2
-      '@mercuryworkshop/scramjet': 2.1.0
+      '@mercuryworkshop/scramjet': https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz
       semver: 7.8.6
 
-  '@mercuryworkshop/scramjet-utils@0.1.0(@mercuryworkshop/proxy-transports@1.0.2)(@mercuryworkshop/scramjet-controller@0.1.0(@mercuryworkshop/scramjet@2.1.0))(@mercuryworkshop/scramjet@2.1.0)':
+  '@mercuryworkshop/scramjet-utils@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz(@mercuryworkshop/proxy-transports@1.0.2)(@mercuryworkshop/scramjet-controller@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz))(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz)':
     dependencies:
       '@mercuryworkshop/proxy-transports': 1.0.2
-      '@mercuryworkshop/scramjet': 2.1.0
-      '@mercuryworkshop/scramjet-controller': 0.1.0(@mercuryworkshop/scramjet@2.1.0)
+      '@mercuryworkshop/scramjet': https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz
+      '@mercuryworkshop/scramjet-controller': https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz)
       semver: 7.8.6
 
-  '@mercuryworkshop/scramjet@2.1.0':
+  '@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz':
     dependencies:
       '@mercuryworkshop/proxy-transports': 1.0.2
-      dom-serializer: 2.0.0
-      domhandler: 5.0.3
-      domutils: 3.2.2
-      htmlparser2: 12.0.0
       idb: 8.0.4
       parse-domain: 8.4.2
 
@@ -10209,23 +10180,11 @@ snapshots:
       domhandler: 5.0.3
       entities: 4.5.0
 
-  dom-serializer@3.2.0:
-    dependencies:
-      domelementtype: 3.0.0
-      domhandler: 6.0.1
-      entities: 9.0.0
-
   domelementtype@2.3.0: {}
-
-  domelementtype@3.0.0: {}
 
   domhandler@5.0.3:
     dependencies:
       domelementtype: 2.3.0
-
-  domhandler@6.0.1:
-    dependencies:
-      domelementtype: 3.0.0
 
   dompurify@3.5.1:
     optionalDependencies:
@@ -10236,12 +10195,6 @@ snapshots:
       dom-serializer: 2.0.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
-
-  domutils@4.1.2:
-    dependencies:
-      dom-serializer: 3.2.0
-      domelementtype: 3.0.0
-      domhandler: 6.0.1
 
   dot-case@3.0.4:
     dependencies:
@@ -10282,10 +10235,6 @@ snapshots:
       tapable: 2.3.4
 
   entities@4.5.0: {}
-
-  entities@8.1.0: {}
-
-  entities@9.0.0: {}
 
   env-paths@4.0.0:
     dependencies:
@@ -10630,13 +10579,6 @@ snapshots:
       terser: 5.49.2
 
   html-void-elements@3.0.0: {}
-
-  htmlparser2@12.0.0:
-    dependencies:
-      domelementtype: 3.0.0
-      domhandler: 6.0.1
-      domutils: 4.1.2
-      entities: 8.1.0
 
   http-assert@1.5.0:
     dependencies:

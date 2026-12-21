@@ -1,4 +1,4 @@
-import { replaceIcons } from './dom';
+import { replaceIcons } from './icons';
 
 const refreshers = new WeakMap<HTMLSelectElement, () => void>();
 
@@ -82,13 +82,35 @@ function decorate(select: HTMLSelectElement): void {
   const close = (restoreFocus = false) => {
     menu.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
+    window.removeEventListener('resize', position);
+    window.removeEventListener('scroll', position, true);
     if (restoreFocus) trigger.focus();
+  };
+  const position = () => {
+    const rect = trigger.getBoundingClientRect();
+    const height = menu.offsetHeight;
+    const below = window.innerHeight - rect.bottom - 12;
+    const above = rect.top - 12;
+    menu.style.position = 'fixed';
+    menu.style.left = `${rect.left}px`;
+    menu.style.right = 'auto';
+    menu.style.width = `${rect.width}px`;
+    if (below >= height || below >= above) {
+      menu.style.top = `${rect.bottom + 5}px`;
+      menu.style.maxHeight = `${Math.max(120, below)}px`;
+    } else {
+      menu.style.top = `${Math.max(8, rect.top - height - 5)}px`;
+      menu.style.maxHeight = `${Math.max(120, above)}px`;
+    }
   };
   const open = () => {
     sync();
     if (trigger.disabled || !options().length) return;
     menu.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
+    position();
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
     const selected = options().find(option => option.getAttribute('aria-selected') === 'true');
     (selected ?? options()[0])?.focus();
   };
@@ -134,7 +156,7 @@ function decorate(select: HTMLSelectElement): void {
       event.preventDefault();
       (activeElement() as HTMLButtonElement | null)?.click();
     } else if (event.key === 'Tab') {
-      close();
+      close(true);
     }
   });
   select.addEventListener('change', sync);

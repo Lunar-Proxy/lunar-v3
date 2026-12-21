@@ -28,12 +28,22 @@ let progressTimer: ReturnType<typeof setTimeout> | null = null;
 let progressTabId: number | null = null;
 const tabProgress = new Map<number, number>();
 
+let progressBar: HTMLElement | null = null;
+let progressFill: HTMLElement | null = null;
+
+function progressElements(): { bar: HTMLElement; fill: HTMLElement } | null {
+  if (!progressBar?.isConnected || !progressFill?.isConnected) {
+    progressBar = host.querySelector<HTMLElement>('#lesson-progress');
+    progressFill = (progressBar?.firstElementChild as HTMLElement | null) ?? null;
+  }
+  return progressBar && progressFill ? { bar: progressBar, fill: progressFill } : null;
+}
+
 function setProgress(id: number, state: 'idle' | 'loading' | 'complete', value = 8): void {
   if (currentId() !== id) return;
-  const bar = host.querySelector<HTMLElement>('#lesson-progress');
-  if (!bar) return;
-  const fill = bar.firstElementChild as HTMLElement | null;
-  if (!fill) return;
+  const progress = progressElements();
+  if (!progress) return;
+  const { bar, fill } = progress;
 
   if (state === 'loading') {
     if (progressTimer) clearTimeout(progressTimer);
@@ -121,9 +131,7 @@ export function clearIconState(id: number): void {
   reqs.delete(id);
   origins.delete(id);
   tabProgress.delete(id);
-  const icon = icons.get(id);
-  icons.delete(id);
-  if (icon) releaseUnusedIcon(icon);
+  dropIcon(id);
   const timer = spinTimers.get(id);
   if (timer) clearTimeout(timer);
   spinTimers.delete(id);
@@ -131,10 +139,22 @@ export function clearIconState(id: number): void {
 
 onTabRemoved(clearIconState);
 
-function applyIcon(id: number, html: string) {
+const lastIconHtml = new Map<number, string>();
+
+export function dropIcon(id: number): void {
+  lastIconHtml.delete(id);
+  const icon = icons.get(id);
+  icons.delete(id);
+  if (icon) releaseUnusedIcon(icon);
+}
+
+function applyIcon(id: number, html: string): boolean {
+  if (lastIconHtml.get(id) === html) return false;
   const el = findTab(id)?.querySelector<HTMLElement>('[data-tab-icon]');
-  if (!el) return;
+  if (!el) return false;
+  lastIconHtml.set(id, html);
   el.innerHTML = html;
+  return true;
 }
 
 const PAGE_ICONS: Record<string, { icon: string; color: string }> = {
@@ -170,11 +190,7 @@ export function spinner(id: number, on: boolean) {
   setProgress(id, on ? 'loading' : wasLoading ? 'complete' : 'idle');
   const pageIcon = internalIcon(id);
   const errorFrame = isScramjetErrorFrame(frames.get(id));
-  if (!on && errorFrame) {
-    const previous = icons.get(id);
-    icons.delete(id);
-    if (previous) releaseUnusedIcon(previous);
-  }
+  if (!on && errorFrame) dropIcon(id);
   const html = on
     ? `<svg data-lucide="loader-2"></svg>`
     : errorFrame
@@ -184,15 +200,13 @@ export function spinner(id: number, on: boolean) {
         : icons.get(id)
           ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
           : `<svg data-lucide="globe"></svg>`;
-  applyIcon(id, html);
+  if (!applyIcon(id, html)) return;
   const img = b.querySelector<HTMLImageElement>('[data-tab-favicon]');
   if (img) {
     img.addEventListener(
       'error',
       () => {
-        const failed = icons.get(id);
-        icons.delete(id);
-        if (failed) releaseUnusedIcon(failed);
+        dropIcon(id);
         spinner(id, false);
       },
       { once: true },
@@ -253,7 +267,10 @@ export async function fetchIcon(id: number, pageUrl: string) {
       done();
       return;
     }
-    if (trackedOrigin !== origin) return;
+    if (trackedOrigin !== origin) {
+      done();
+      return;
+    }
 
     const stillOwnsOrigin = () => {
       if (!isCurrent(id, req)) return false;

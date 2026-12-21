@@ -48,7 +48,7 @@ body::-webkit-scrollbar-thumb {
   text-decoration: none;
   transition:
     color 100ms ease,
-    background-color 100ms ease,
+    background-color 100ms ease;
 }
 
 .lesson-back:hover {
@@ -190,7 +190,7 @@ body::-webkit-scrollbar-thumb {
   transition:
     background-color 100ms ease,
     border-color 100ms ease,
-    color 100ms ease,
+    color 100ms ease;
 }
 
 .lesson-btn:hover {

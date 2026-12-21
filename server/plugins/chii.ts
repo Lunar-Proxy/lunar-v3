@@ -53,7 +53,9 @@ function sessionId(request: any): string | null {
 }
 
 export function chiiSessionCookie(request: Request): string {
-  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  const forwarded = request.headers.get('x-forwarded-proto')?.toLowerCase();
+  const secure =
+    forwarded === 'https' || new URL(request.url).protocol === 'https:' ? '; Secure' : '';
   const existing = request.headers
     .get('cookie')
     ?.split(';')
@@ -85,6 +87,23 @@ export function createChiiUpgradeRouter(prefix: string) {
       return false;
     }
 
+    const origin = request.headers.origin;
+    if (origin) {
+      if (origin === 'null') {
+        socket.destroy();
+        return true;
+      }
+      try {
+        if (new URL(origin).host !== request.headers.host) {
+          socket.destroy();
+          return true;
+        }
+      } catch {
+        socket.destroy();
+        return true;
+      }
+    }
+
     const id = sessionId(request);
     if (!id) {
       socket.destroy();
@@ -103,35 +122,40 @@ export function createChiiUpgradeRouter(prefix: string) {
     clearTimeout(session.cleanup);
     session.cleanup = undefined;
 
-    server._wss.handleUpgrade(request, socket, head, (ws: any) => {
-      try {
-        ws.type = type;
-        ws.id = channelId;
-        const query = parsed.searchParams;
-        if (type === 'target') {
-          ws.chiiUrl = field(query.get('url'));
-          ws.title = field(query.get('title'));
-          ws.favicon = field(query.get('favicon'));
-          ws.rtc = query.get('rtc') === 'true';
-        } else {
-          ws.target = field(query.get('target'));
-        }
-        ws.once('close', () => {
-          if (sessions.get(id) !== session) return;
-          session!.cleanup = setTimeout(() => {
-            if (server._wss.clients.size || sessions.get(id) !== session) return;
-            server._wss.close();
-            sessions.delete(id);
-          }, 30_000);
-          session!.cleanup.unref();
-        });
-        server._wss.emit('connection', ws, request);
-      } catch {
+    try {
+      server._wss.handleUpgrade(request, socket, head, (ws: any) => {
         try {
-          ws.close(1011, 'Chii connection failed');
-        } catch {}
-      }
-    });
+          ws.type = type;
+          ws.id = channelId;
+          const query = parsed.searchParams;
+          if (type === 'target') {
+            ws.chiiUrl = field(query.get('url'));
+            ws.title = field(query.get('title'));
+            ws.favicon = field(query.get('favicon'));
+            ws.rtc = query.get('rtc') === 'true';
+          } else {
+            ws.target = field(query.get('target'));
+          }
+          ws.once('close', () => {
+            if (sessions.get(id) !== session) return;
+            if (session!.cleanup) clearTimeout(session!.cleanup);
+            session!.cleanup = setTimeout(() => {
+              if (server._wss.clients.size || sessions.get(id) !== session) return;
+              server._wss.close();
+              sessions.delete(id);
+            }, 30_000);
+            session!.cleanup.unref();
+          });
+          server._wss.emit('connection', ws, request);
+        } catch {
+          try {
+            ws.close(1011, 'Chii connection failed');
+          } catch {}
+        }
+      });
+    } catch {
+      socket.destroy();
+    }
     return true;
   };
 }

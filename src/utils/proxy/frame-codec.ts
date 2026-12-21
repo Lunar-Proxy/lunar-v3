@@ -96,15 +96,12 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
 
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
   const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
-  const periodLength = lcm(
-    key.length / gcd(config.keyStep, key.length),
-    config.nonceLength,
-  );
-  const maskPeriod = (nonce: Uint8Array, start: number, length: number): Uint8Array => {
+  const periodLength = lcm(key.length / gcd(config.keyStep, key.length), config.nonceLength);
+  const period = new Uint8Array(periodLength);
+  const maskPeriod = (nonce: Uint8Array, length: number): Uint8Array => {
     const size = Math.min(periodLength, Math.max(length, 1));
-    const period = new Uint8Array(size);
-    for (let i = 0; i < size; i++) period[i] = mask(start + i, nonce);
-    return period;
+    for (let i = 0; i < size; i++) period[i] = mask(6 + i, nonce);
+    return size === periodLength ? period : period.subarray(0, size);
   };
   const xorBlock = (
     output: Uint8Array,
@@ -114,12 +111,30 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
     length: number,
     period: Uint8Array,
   ): void => {
-    for (let done = 0; done < length; done += period.length) {
-      const chunk = Math.min(period.length, length - done);
-      for (let j = 0; j < chunk; j++) {
-        output[outputOffset + done + j] = input[inputOffset + done + j] ^ period[j];
+    const stride = period.length;
+    let done = 0;
+    if (stride % 4 === 0 && length >= 16) {
+      const words = new Uint32Array(stride >> 2);
+      for (let i = 0; i < stride; i += 4) {
+        words[i >> 2] =
+          period[i] | (period[i + 1] << 8) | (period[i + 2] << 16) | (period[i + 3] << 24);
+      }
+      const viewOut = new DataView(output.buffer, output.byteOffset, output.byteLength);
+      const viewIn = new DataView(input.buffer, input.byteOffset, input.byteLength);
+      let out = outputOffset;
+      let inp = inputOffset;
+      let phase = 0;
+      for (; done + 4 <= length; done += 4) {
+        viewOut.setUint32(out, viewIn.getUint32(inp, true) ^ words[phase >> 2], true);
+        out += 4;
+        inp += 4;
+        phase += 4;
+        if (phase === stride) phase = 0;
       }
     }
+    let out = outputOffset + done;
+    let inp = inputOffset + done;
+    for (; done < length; done++) output[out++] = input[inp++] ^ period[done % stride];
   };
 
   return {
@@ -149,7 +164,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
         output[tagOffset + index] = tag[index] ^ mask(index + 2, nonce);
       }
 
-      xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, 6, input.length));
+      xorBlock(output, payloadOffset, input, 0, input.length, maskPeriod(nonce, input.length));
       return output.buffer;
     },
     unseal(value) {
@@ -178,7 +193,7 @@ const createVariableFrameCodec = (config: FrameCodecConfig): FrameCodec => {
 
       const output = new Uint8Array(input.length - config.headerLength - padding);
       const payloadOffset = config.headerLength + prefixPadding;
-      xorBlock(output, 0, input, payloadOffset, output.length, maskPeriod(nonce, 6, output.length));
+      xorBlock(output, 0, input, payloadOffset, output.length, maskPeriod(nonce, output.length));
       return output.buffer;
     },
   };
@@ -193,10 +208,29 @@ export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
   let wrappedSocket: any;
 
   const wrapEvent = (event: any) => {
-    let data: ArrayBuffer | undefined;
+    let data: any;
+    let hasData = false;
     return new Proxy(event, {
       get(target, property) {
-        if (property === 'data') return (data ??= codec.unseal(target.data));
+        if (property === 'data') {
+          if (!hasData) {
+            hasData = true;
+            const raw = target.data;
+            if (raw instanceof ArrayBuffer || ArrayBuffer.isView(raw)) {
+              try {
+                data = codec.unseal(raw);
+              } catch {
+                data = raw;
+                try {
+                  (target as any).target?.close?.(1011, 'Frame decode failed');
+                } catch {}
+              }
+            } else {
+              data = raw;
+            }
+          }
+          return data;
+        }
         const value = Reflect.get(target, property, target);
         return typeof value === 'function' ? value.bind(target) : value;
       },
@@ -215,7 +249,10 @@ export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
     get(target, property) {
       switch (property) {
         case 'send':
-          return (value: any, ...args: any[]) => target.send(codec.seal(value), ...args);
+          return (value: any, ...args: any[]) => {
+            const binary = value instanceof ArrayBuffer || ArrayBuffer.isView(value);
+            return target.send(binary ? codec.seal(value) : value, ...args);
+          };
         case 'addEventListener':
           return (type: any, listener: any, options: any) => {
             if (type !== 'message' || !listener) {
@@ -265,12 +302,18 @@ export const installSocketCodec = (
   const shouldWrap = typeof endpoint === 'function' ? endpoint : (url: string) => url === endpoint;
   const FramedCtor = new Proxy(NativeCtor, {
     construct(target, args) {
-      const socket = Reflect.construct(target, args, target);
+      const socket: any = Reflect.construct(target, args, target);
       let url = '';
       try {
         url = new URL(String(args[0]), location.href).href;
       } catch {}
-      return shouldWrap(url) ? wrapSocketChannel(socket, codec) : socket;
+      if (!shouldWrap(url)) return socket;
+      try {
+        socket.addEventListener('close', () => {
+          globalScope.dispatchEvent?.(new Event('lunar:wisp-closed'));
+        });
+      } catch {}
+      return wrapSocketChannel(socket, codec);
     },
   });
   globalScope[socketCtorKey] = FramedCtor;

@@ -15,19 +15,14 @@ const gameData = JSON.stringify(
     icon: game.icon,
     desc: game.desc ?? '',
     ...(isStaticDeployment() ? { url: game.url } : {}),
-  })),
+  }))
 ).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
 <html lang="en" class="h-full">
   <head>
-    <PageHead
-      title="SuperSite"
-      description="Supersite"
-      analytics
-      preloadFont
-    />
+    <PageHead title="SuperSite" description="SuperSite." analytics preloadFont />
     <style is:global>
       @import '../styles/pages/discover.css';
     </style>
@@ -39,14 +34,17 @@ const gameData = JSON.stringify(
     <main class="games-page mx-auto w-full max-w-[1180px] px-8 pt-7 pb-10">
       <header class="mb-6 flex items-baseline gap-3">
         <h1 class="text-text-default text-xl font-semibold tracking-tight">Games</h1>
-        <span id="item-count" aria-live="polite" class="text-text-subtle text-[13px]">{sorted.length} titles</span>
+        <span id="item-count" aria-live="polite" class="text-text-subtle text-[13px]">
+          {sorted.length} titles
+        </span>
       </header>
 
       <div class="mb-2 flex items-center gap-2">
         <div class="relative w-full max-w-[480px]">
           <i
             data-lucide="search"
-            class="text-text-subtle pointer-events-none absolute top-1/2 left-3 h-[15px] w-[15px] -translate-y-1/2"></i>
+            class="text-text-subtle pointer-events-none absolute top-1/2 left-3 h-[15px] w-[15px] -translate-y-1/2"
+          ></i>
           <input id="search" type="search" aria-label="Search games" placeholder="Search games" class="lib-search" />
         </div>
         <button id="sort" type="button" aria-label="Sort games A to Z" class="lib-btn lib-btn-quiet shrink-0">
@@ -68,53 +66,46 @@ const gameData = JSON.stringify(
       </div>
 
       <div id="items" class="lib-grid">
-        {
-          sorted.slice(0, GAME_PAGE_SIZE).map((game, index) => {
-            const slug = gameKey(game.name);
-            return (
-              <div
-                class="lib-item"
-                data-slug={slug}
-                data-idx={index}
-                tabindex="0"
-              >
-                <div class="lib-item-media">
-                  <span class="lib-item-fallback">{game.name.trim().slice(0, 2).toUpperCase()}</span>
-                  {game.icon &&
-                    (game.icon.startsWith('/') ? (
-                      <img src={game.icon} alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                    ) : (
-                      <img
-                        data-image-key={imageKey(game.icon)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        fetchpriority="low"
-                      />
-                    ))}
-                </div>
-                <span class="lib-item-open" aria-hidden="true">
-                  <i data-lucide="play" />
-                </span>
-                <div class="lib-item-label">{game.name}</div>
-                <button class="lib-mark" data-fav type="button" title="Favorite">
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                  </svg>
-                </button>
+        {sorted.slice(0, GAME_PAGE_SIZE).map((game, index) => {
+          const slug = gameKey(game.name);
+          return (
+            <div class="lib-item" data-slug={slug} data-idx={index} tabindex="0">
+              <div class="lib-item-media">
+                <span class="lib-item-fallback">{game.name.trim().slice(0, 2).toUpperCase()}</span>
+                {game.icon &&
+                  (game.icon.startsWith('/') ? (
+                    <img src={game.icon} alt="" loading="lazy" decoding="async" fetchpriority="low" />
+                  ) : (
+                    <img
+                      data-image-key={imageKey(game.icon)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      fetchpriority="low"
+                    />
+                  ))}
               </div>
-            );
-          })
-        }
+              <span class="lib-item-open" aria-hidden="true">
+                <i data-lucide="play" />
+              </span>
+              <div class="lib-item-label">{game.name}</div>
+              <button class="lib-mark" data-fav type="button" title="Favorite">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <div id="pages" class="border-bg-hover mt-6 flex items-center justify-center gap-3 border-t pt-4">

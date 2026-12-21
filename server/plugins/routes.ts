@@ -307,6 +307,15 @@ function listSource(): string[] {
   return out;
 }
 
+function relocate(file: string, renames: Array<[string, string]>): string {
+  for (const [source, destination] of renames) {
+    if (file === source) return destination;
+    const prefix = source + path.sep;
+    if (file.startsWith(prefix)) return path.join(destination, file.slice(prefix.length));
+  }
+  return file;
+}
+
 type BuildBackup = {
   snapshot: Array<[string, string]>;
   renames: Array<[string, string]>;
@@ -459,8 +468,10 @@ async function main() {
         `(?<![\\w/.-])/(${[...routeMap.keys()].join('|')})(?![\\w-])`,
         'g',
       );
+      const snapshotByPath = new Map<string, string>();
+      for (const [file, code] of snapshot) snapshotByPath.set(relocate(file, renames), code);
       for (const file of listSource()) {
-        const code = fs.readFileSync(file, 'utf8');
+        const code = snapshotByPath.get(file) ?? fs.readFileSync(file, 'utf8');
         const patched = code.replace(pattern, (_m, route: string) => `/${routeMap.get(route)}`);
         if (patched !== code) fs.writeFileSync(file, patched);
       }

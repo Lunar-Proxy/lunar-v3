@@ -7,7 +7,7 @@ const MAX_PAYLOAD = 4 * 1024 * 1024;
 const MAX_QUEUED_BYTES = 8 * 1024 * 1024;
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
-type QueuedMessage = { data: Buffer | string; binary: boolean; bytes: number };
+type QueuedMessage = { data: Buffer | string; binary: boolean };
 
 function bytes(data: RawData): Buffer {
   if (data instanceof ArrayBuffer) return Buffer.from(data);
@@ -42,7 +42,11 @@ export function createFramedWispRouter(
 
   return (request, socket, head) => {
     const origin = request.headers.origin;
-    if (origin && origin !== 'null') {
+    if (origin) {
+      if (origin === 'null') {
+        socket.destroy();
+        return;
+      }
       try {
         if (new URL(origin).host !== request.headers.host) {
           socket.destroy();
@@ -94,14 +98,23 @@ export function createFramedWispRouter(
         let queuedBytes = 0;
 
         const sendUpstream = (message: QueuedMessage) => {
-          if (upstream.readyState !== WebSocket.OPEN) return;
-          if (upstream.bufferedAmount > MAX_QUEUED_BYTES) {
+          if (upstream.readyState !== WebSocket.OPEN) {
+            close(client, 1011, 'Wisp connection lost');
+            return;
+          }
+          const size =
+            typeof message.data === 'string'
+              ? Buffer.byteLength(message.data)
+              : message.data.byteLength;
+          if (upstream.bufferedAmount + size > MAX_QUEUED_BYTES) {
             close(client, 1011, 'Wisp is not keeping up');
             upstream.terminate();
             return;
           }
           upstream.send(message.data, { binary: message.binary }, error => {
-            if (error) close(client, 1011, 'Wisp send failed');
+            if (!error) return;
+            close(client, 1011, 'Wisp send failed');
+            upstream.terminate();
           });
         };
 
@@ -113,7 +126,7 @@ export function createFramedWispRouter(
             const size =
               typeof message === 'string' ? Buffer.byteLength(message) : message.byteLength;
             if (upstream.readyState === WebSocket.OPEN) {
-              sendUpstream({ data: message, binary: isBinary, bytes: size });
+              sendUpstream({ data: message, binary: isBinary });
               return;
             }
             if (upstream.readyState !== WebSocket.CONNECTING) return;
@@ -123,7 +136,7 @@ export function createFramedWispRouter(
               upstream.terminate();
               return;
             }
-            queued.push({ data: message, binary: isBinary, bytes: size });
+            queued.push({ data: message, binary: isBinary });
           } catch {
             close(client, 1002, 'Invalid framed message');
             upstream.terminate();

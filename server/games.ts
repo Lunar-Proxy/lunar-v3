@@ -1,12 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { uniqueGames, type Game } from '../src/utils/games/gameCatalog';
 
 let cachedGames: Game[] | undefined;
 let cachedAssetMap: Record<string, string> | undefined;
 
-const CATALOG_FILE = path.resolve('data/list.json');
-const ASSET_MAP_FILE = path.resolve('dist/asset-map.json');
+function findFile(relative: string): string {
+  const direct = path.resolve(relative);
+  if (fs.existsSync(direct)) return direct;
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (let depth = 0; depth < 6; depth++) {
+    const candidate = path.join(dir, relative);
+    if (fs.existsSync(candidate)) return candidate;
+    dir = path.dirname(dir);
+  }
+  return direct;
+}
+
+const CATALOG_FILE = findFile('data/list.json');
+const ASSET_MAP_FILE = findFile('dist/asset-map.json');
 
 function getAssetMap(): Record<string, string> {
   if (cachedAssetMap) return cachedAssetMap;

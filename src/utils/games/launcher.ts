@@ -154,8 +154,9 @@ if (game && embed) {
   })();
 }
 
-if (!game && loading && new URLSearchParams(window.location.search).has('w')) {
-  setLoading('Game not found.', true);
+if (!game && loading) {
+  const wanted = new URLSearchParams(window.location.search).has('w');
+  setLoading(wanted ? 'Game not found.' : 'Pick a game from the library.', wanted);
 }
 
 if (game) {

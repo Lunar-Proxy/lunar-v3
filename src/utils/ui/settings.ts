@@ -9,13 +9,7 @@ import { clearSpaceGameCache } from '../games/spaceGames';
 import { clearImageCache } from '../games/imageCache';
 import { wrapper } from '../proxy/backend';
 import { enhanceSettingsDropdowns, syncSettingsDropdowns } from './settingsDropdown';
-import {
-  applyThemeVariables,
-  isThemeName,
-  syncNightTheme,
-  themes,
-  type ThemeName,
-} from './themes';
+import { applyThemeVariables, isThemeName, syncNightTheme, themes, type ThemeName } from './themes';
 import { tryServer } from '../config/ping';
 import { clearStored, exportStored, importStored, removeStored } from '../storage';
 import { INTERNAL_ROUTES } from '../tabs/types';
@@ -112,8 +106,8 @@ customUserAgentInput?.addEventListener('change', () => {
 let returnFocus: HTMLElement | null = null;
 
 function applyTheme(name: ThemeName): void {
-  if (!app || app.dataset.theme === name) return;
-  const variables = applyThemeVariables(app, name);
+  if (app?.dataset.theme === name) return;
+  const variables = applyThemeVariables(app ?? document.documentElement, name);
   applyThemeVariables(document.documentElement, name);
   syncNightTheme(app, variables);
   for (const frame of frames.values()) {
@@ -126,7 +120,7 @@ function applyTheme(name: ThemeName): void {
       );
     }
   }
-  app.dataset.theme = name;
+  if (app) app.dataset.theme = name;
   themeButtons.forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.themeChoice === name));
   });
@@ -227,6 +221,8 @@ function openSettings(): void {
   overlay.setAttribute('aria-hidden', 'false');
   root.querySelector<HTMLButtonElement>('#settings-close')?.focus();
 }
+
+export { openSettings };
 
 function focusableItems(): HTMLElement[] {
   return [
@@ -483,9 +479,9 @@ async function clearGameFrameCaches(): Promise<void> {
 }
 
 async function exportStore(store: LocalForage): Promise<Record<string, unknown>> {
-  const data: Record<string, unknown> = {};
-  for (const key of await store.keys()) data[key] = await store.getItem(key);
-  return data;
+  const keys = await store.keys();
+  const values = await Promise.all(keys.map(key => store.getItem(key)));
+  return Object.fromEntries(keys.map((key, index) => [key, values[index]]));
 }
 root.querySelector('#settings-export')?.addEventListener('click', async () => {
   const browserData = await exportStored();
@@ -577,6 +573,8 @@ importFile?.addEventListener('change', async () => {
         if (clean !== undefined) await store.setItem(key, clean);
       }
     }
+    window.dispatchEvent(new CustomEvent('_settings-bookmarks-changed'));
+    location.reload();
   } catch {
     showSettingsError('This is not a valid Lunar data export.');
   } finally {
@@ -599,7 +597,10 @@ root.querySelector('#settings-clear-all')?.addEventListener('click', async () =>
   await clearGameFrameCaches();
   await clearSpaceGameCache();
   await clearStored();
-  for (const name of await caches.keys()) if (/game|image/i.test(name)) await caches.delete(name);
+  const cacheNames = await caches.keys();
+  await Promise.all(
+    cacheNames.filter(name => /game|image/i.test(name)).map(name => caches.delete(name)),
+  );
   await clearImageCache();
   location.reload();
 });

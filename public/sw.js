@@ -7,21 +7,20 @@ const STATIC_BUILD = __STATIC_BUILD__;
 const PACKAGE_HTML = /^[\w-]+\.html$/;
 let packageScope = null;
 
-const isPackageHtmlPath = url => {
+const isPackageHtmlPath = (url, scope) => {
   if (!STATIC_BUILD || !url.pathname.endsWith('.html')) return false;
-  if (!packageScope) {
-    if (!self.registration?.scope) return false;
-    packageScope = new URL(self.registration.scope);
-  }
-  if (url.origin !== packageScope.origin || !url.pathname.startsWith(packageScope.pathname))
-    return false;
-  return PACKAGE_HTML.test(url.pathname.slice(packageScope.pathname.length));
+  if (!scope) return false;
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return false;
+  return PACKAGE_HTML.test(url.pathname.slice(scope.pathname.length));
 };
 
-const isPackageHtml = request =>
-  request.method === 'GET' &&
-  !request.headers.has('range') &&
-  isPackageHtmlPath(new URL(request.url));
+const isPackageHtml = (request, url) =>
+  request.method === 'GET' && !request.headers.has('range') && isPackageHtmlPath(url, getPackageScope());
+
+const getPackageScope = () => {
+  if (!packageScope && self.registration?.scope) packageScope = new URL(self.registration.scope);
+  return packageScope;
+};
 
 const packageHtml = async request => {
   const response = await fetch(request);
@@ -29,7 +28,7 @@ const packageHtml = async request => {
     response.status !== 200 ||
     response.type === 'opaque' ||
     !response.url ||
-    !isPackageHtmlPath(new URL(response.url))
+    !isPackageHtmlPath(new URL(response.url), getPackageScope())
   )
     return response;
   const headers = new Headers(response.headers);
@@ -46,12 +45,12 @@ self.addEventListener('install', event => {
 });
 
 addEventListener('fetch', event => {
-  if (isPackageHtml(event.request)) {
+  const requestUrl = new URL(event.request.url);
+  if (isPackageHtml(event.request, requestUrl)) {
     event.respondWith(packageHtml(event.request));
     return;
   }
 
-  const requestUrl = new URL(event.request.url);
   const internal =
     requestUrl.origin === self.location.origin &&
     !requestUrl.pathname.startsWith(VIRTUAL_PREFIX);

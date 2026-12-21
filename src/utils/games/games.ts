@@ -452,8 +452,5 @@ itemsEl?.addEventListener(
 );
 
 window.setTimeout(() => {
-  void import('./spaceGames')
-    .then(({ loadSpaceGames }) => loadSpaceGames())
-    .then(mergeProviderGames)
-    .catch(() => {});
+  void import('./spaceGames').then(({ loadSpaceGames }) => loadSpaceGames()).catch(() => {});
 }, 350);

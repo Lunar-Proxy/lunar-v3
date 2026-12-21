@@ -55,13 +55,17 @@ function decode(text: string): string {
 }
 
 const intendedTransforms = new WeakMap<Element, string>();
+const transformCache = new WeakMap<Element, string>();
 
 function effectiveTransform(el: Element): string {
+  const cached = transformCache.get(el);
+  if (cached !== undefined) return cached;
+  let value = 'none';
   try {
-    return getComputedStyle(el).textTransform || 'none';
-  } catch {
-    return 'none';
-  }
+    value = getComputedStyle(el).textTransform || 'none';
+  } catch {}
+  if (el.isConnected) transformCache.set(el, value);
+  return value;
 }
 
 function shapeText(el: Element, text: string): string {
@@ -152,7 +156,7 @@ function processElement(el: Element): void {
 }
 
 function processTree(root: Element): void {
-  if (!root || root.nodeType !== 1) return;
+  if (!live || !root || root.nodeType !== 1) return;
   processElement(root);
   walkElements(root, processElement);
 }
@@ -223,7 +227,13 @@ function rootEnabled(node: Node | null): boolean {
 
 function trackRoot(root: Document | ShadowRoot, encode = true): void {
   if (encode) encodedRoots.add(root);
-  if (encode && !selectionRoots.includes(root)) selectionRoots.push(root);
+  if (encode) {
+    for (let i = selectionRoots.length - 1; i >= 0; i--) {
+      const entry = selectionRoots[i];
+      if (entry instanceof ShadowRoot && !entry.host.isConnected) selectionRoots.splice(i, 1);
+    }
+    if (!selectionRoots.includes(root)) selectionRoots.push(root);
+  }
   if (roots.has(root)) return;
   roots.add(root);
   if (root instanceof ShadowRoot) {
@@ -238,26 +248,35 @@ function trackRoot(root: Document | ShadowRoot, encode = true): void {
 
 try {
   const origAttach = Element.prototype.attachShadow;
-  (Element.prototype as any).attachShadow = function (init: ShadowRootInit) {
-    const root = origAttach.call(this, init);
-    trackRoot(root);
-    return root;
-  };
+  (Element.prototype as any).attachShadow = new Proxy(origAttach, {
+    apply(target, thisArg, args) {
+      const root = Reflect.apply(target, thisArg, args);
+      trackRoot(root);
+      return root;
+    },
+  });
 } catch {}
+
+const pendingReveal = new Set<Element>();
+let revealScheduled = false;
+const flushReveals = (): void => {
+  revealScheduled = false;
+  const targets = [...pendingReveal];
+  pendingReveal.clear();
+  if (!live) return;
+  for (const element of targets) if (element.isConnected) processTree(element);
+};
+function scheduleReveal(element: Element): void {
+  pendingReveal.add(element);
+  if (revealScheduled) return;
+  revealScheduled = true;
+  requestAnimationFrame(flushReveals);
+}
 
 function observeRoot(root: Document | ShadowRoot): void {
   if (observed.has(root)) return;
   observed.add(root);
   const seen = new WeakSet<Node>();
-  const revealed = new WeakSet<Element>();
-  const scheduleReveal = (element: Element): void => {
-    if (revealed.has(element)) return;
-    revealed.add(element);
-    setTimeout(() => {
-      revealed.delete(element);
-      if (live) processTree(element);
-    }, 0);
-  };
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
       if (mutation.type === 'attributes') {
@@ -357,8 +376,7 @@ const onCutCopy = (e: ClipboardEvent) => {
 
 const insertText = (text: string) => {
   const exec = (document as any).execCommand as
-    | ((command: string, showUI?: boolean, value?: string) => boolean)
-    | undefined;
+    ((command: string, showUI?: boolean, value?: string) => boolean) | undefined;
   exec?.call(document, 'insertText', false, text);
 };
 
@@ -420,6 +438,32 @@ function interceptCopy(): void {
   } catch {}
 }
 
+const pendingTrees = new Set<Element>();
+let treesScheduled = false;
+
+function scheduleTree(root: Element): void {
+  pendingTrees.add(root);
+  if (treesScheduled) return;
+  treesScheduled = true;
+  queueMicrotask(() => {
+    treesScheduled = false;
+    const batch = new Set(pendingTrees);
+    pendingTrees.clear();
+    if (!live) return;
+    for (const element of batch) {
+      if (!element.isConnected) continue;
+      let covered = false;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        if (batch.has(parent)) {
+          covered = true;
+          break;
+        }
+      }
+      if (!covered) processTree(element);
+    }
+  });
+}
+
 function trapDOM(): void {
   try {
     const textContentDesc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
@@ -455,8 +499,7 @@ function trapDOM(): void {
         get: innerHTMLDesc.get,
         set(this: Element, value: unknown) {
           innerHTMLDesc.set!.call(this, value as never);
-          if (live && typeof value === 'string' && rootEnabled(this))
-            setTimeout(() => processTree(this), 0);
+          if (live && typeof value === 'string' && rootEnabled(this)) scheduleTree(this);
         },
         configurable: true,
       });
@@ -468,7 +511,7 @@ function trapDOM(): void {
       const result = origAppend.call(this, child);
       if (!live) return result;
       if (child?.nodeType === 1) {
-        if (rootEnabled(child)) processTree(child as Element);
+        if (rootEnabled(child)) scheduleTree(child as Element);
       } else if (child?.nodeType === 3 && visible(this as Element) && rootEnabled(this)) {
         try {
           const raw = (child as Text).textContent || '';
@@ -484,29 +527,32 @@ function trapDOM(): void {
   } catch {}
   try {
     const origSetAttr = Element.prototype.setAttribute;
-    (Element.prototype as any).setAttribute = function (name: string, value: string) {
-      if (
-        live &&
-        typeof value === 'string' &&
-        (name === 'placeholder' || name === 'alt') &&
-        encodedAttrs.get(this)?.get(name) !== value &&
-        rootEnabled(this)
-      ) {
-        const next = encode(value);
-        if (next !== value) {
-          value = next;
-          const trapAttrs = encodedAttrs.get(this) ?? new Map<string, string>();
-          trapAttrs.set(name, value);
-          encodedAttrs.set(this, trapAttrs);
-          if (this.localName === 'input' || this.localName === 'textarea') {
-            const root = this.getRootNode?.() as Document | ShadowRoot | undefined;
-            if (root) ensurePlaceholderRule(root);
-            origSetAttr.call(this, 'data-subph', '');
+    (Element.prototype as any).setAttribute = new Proxy(origSetAttr, {
+      apply(target, thisArg: Element, args: [string, string]) {
+        let [name, value] = args;
+        if (
+          live &&
+          typeof value === 'string' &&
+          (name === 'placeholder' || name === 'alt') &&
+          encodedAttrs.get(thisArg)?.get(name) !== value &&
+          rootEnabled(thisArg)
+        ) {
+          const next = encode(value);
+          if (next !== value) {
+            value = next;
+            const trapAttrs = encodedAttrs.get(thisArg) ?? new Map<string, string>();
+            trapAttrs.set(name, value);
+            encodedAttrs.set(thisArg, trapAttrs);
+            if (thisArg.localName === 'input' || thisArg.localName === 'textarea') {
+              const root = thisArg.getRootNode?.() as Document | ShadowRoot | undefined;
+              if (root) ensurePlaceholderRule(root);
+              origSetAttr.call(thisArg, 'data-subph', '');
+            }
           }
         }
-      }
-      return origSetAttr.call(this, name, value);
-    };
+        return Reflect.apply(target, thisArg, [name, value]);
+      },
+    });
   } catch {}
 }
 

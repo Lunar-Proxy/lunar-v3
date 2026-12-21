@@ -42,7 +42,7 @@ export function coverHeaders(provider: string | undefined): Record<string, strin
       return {
         server: 'AmazonS3',
         via: `1.1 ${hex(16)}.cloudfront.net (CloudFront)`,
-        'x-amz-cf-id': `${opaque(30)}==`,
+        'x-amz-cf-id': `${opaque(31)}==`,
         'x-amz-cf-pop': pickOf(AWS_POPS),
         'x-cache': pickOf([
           'Hit from cloudfront',

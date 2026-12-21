@@ -34,9 +34,14 @@ function listen(bar: HTMLElement): Tabs {
     removeTab(bar, Number(b.dataset.id));
   });
   bar.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key !== ' ') return;
     const b = (e.target as Element | null)?.closest<HTMLButtonElement>('button[data-id]');
     if (!b) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      removeTab(bar, Number(b.dataset.id));
+      return;
+    }
+    if (e.key !== ' ') return;
     e.preventDefault();
     e.stopPropagation();
     const id = Number(b.dataset.id);
@@ -45,13 +50,15 @@ function listen(bar: HTMLElement): Tabs {
   return makeApi(bar);
 }
 
+let wired: Tabs | null = null;
+
 function init(): Tabs | null {
   const bar = host.querySelector('.tabs');
   if (!(bar instanceof HTMLElement)) return null;
-  if (bar.querySelector('button[data-id]')) return makeApi(bar);
-  const inst = listen(bar);
-  addTab(bar);
-  return inst;
+  if (wired) return wired;
+  wired = listen(bar);
+  if (!bar.querySelector('button[data-id]')) addTab(bar);
+  return wired;
 }
 
 let instance: Tabs | null = null;

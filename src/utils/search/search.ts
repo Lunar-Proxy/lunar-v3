@@ -1,7 +1,7 @@
 import configAPI from '../config/config';
 import { internalAppUrl, isStaticDeployment } from '../build';
 import { escapeHtml as esc } from '../html';
-import { DEFAULT_ENGINE, resolve, searchUrl } from './url';
+import { DEFAULT_ENGINE, looksLikeUrl, resolve, searchUrl } from './url';
 import {
   tabs,
   getTabFrame,
@@ -15,13 +15,14 @@ import {
   setFrameSrc,
   replaceIcons,
   tryDecodeURI,
-  icons,
   onTabRemoved,
 } from '../tabs';
 import { host } from '../ui/shadow';
-import { spinnerTimeout } from '../tabs/favicon';
+import { dropIcon, spinnerTimeout } from '../tabs/favicon';
 import { ROUTE_ALIAS, internalForPath } from '../tabs/types';
 import { SEARCH_ENGINES } from './searchEngines';
+
+const ENGINE_BY_DOMAIN = new Map(SEARCH_ENGINES.map(engine => [engine.domain, engine.name]));
 
 const protoMap: Record<string, string> = {
   new: '/new',
@@ -265,7 +266,7 @@ async function engine(): Promise<string> {
 function engineLabel(value: string): string {
   try {
     const host = new URL(value).hostname.replace(/^www\./, '').toLowerCase();
-    const known = SEARCH_ENGINES.find(engine => engine.domain === host)?.name;
+    const known = ENGINE_BY_DOMAIN.get(host);
     return known || host.split('.')[0].replace(/^./, first => first.toUpperCase());
   } catch {
     return 'the web';
@@ -327,11 +328,7 @@ async function build(q: string, signal?: AbortSignal): Promise<Row[]> {
 
   const nav: Row = {
     text: `Go to "${text}"`,
-    url: text.includes('.')
-      ? /^[a-z][a-z\d+.-]*:\/\//i.test(text)
-        ? text
-        : `https://${text}`
-      : searchUrl(base, text),
+    url: looksLikeUrl(text) ?? searchUrl(base, text),
     icon: 'arrow-right',
     value: text,
   };
@@ -376,9 +373,13 @@ function updateMask(input: HTMLInputElement, wrap: HTMLElement): void {
   if (!mask) return;
 
   const visible = input.dataset.host === '1' && host.activeElement !== input;
+  const left = input.offsetLeft;
+  const width = input.clientWidth;
+  const wrapWidth = wrap.clientWidth;
+
   mask.style.display = visible ? 'flex' : 'none';
-  mask.style.paddingLeft = `${input.offsetLeft}px`;
-  mask.style.paddingRight = `${Math.max(0, wrap.clientWidth - input.offsetLeft - input.clientWidth)}px`;
+  mask.style.paddingLeft = `${left}px`;
+  mask.style.paddingRight = `${Math.max(0, wrapWidth - left - width)}px`;
 
   const color = visible ? 'transparent' : 'var(--color-text-default)';
   input.style.color = color;
@@ -467,13 +468,13 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     const frame = getTabFrame(id);
     if (!frame) return;
 
-    displayUrls.set(id, display);
+    displayUrls.set(id, resolved);
 
     if (resolved.startsWith('/')) {
       spinnerTimeout(id);
       setFrameSrc(frame, internalAppUrl(resolved));
       setTabUrl(id, resolved);
-      icons.delete(id);
+      dropIcon(id);
       const proto = internalForPath(resolved);
       if (proto) emit(id, proto);
     } else {
@@ -597,7 +598,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       if (!wrap.contains(document.activeElement)) {
         suppress = true;
         hide(input);
-        sync(input, wrap, false);
+        sync(input, wrap, true);
         renderMask(input, wrap);
         setTimeout(() => {
           suppress = false;
@@ -629,6 +630,7 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       e.preventDefault();
       suppress = true;
       hide(input);
+      sync(input, wrap, true);
       input.blur();
       setTimeout(() => {
         suppress = false;
@@ -677,12 +679,10 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       typeof data.url !== 'string'
     )
       return;
-    for (const frame of frames.values()) {
-      if (frame.contentWindow === event.source) {
-        void navigate(data.url);
-        return;
-      }
-    }
+    const activeId = tabs.getActiveId();
+    const activeFrame = activeId != null ? frames.get(activeId) : null;
+    if (!activeFrame || event.source !== activeFrame.contentWindow) return;
+    void navigate(data.url);
   });
 
   input.addEventListener('click', () => updateMask(input, wrap));

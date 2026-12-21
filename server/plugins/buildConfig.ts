@@ -239,14 +239,34 @@ export function createBuildConfig(seed: string): LunarBuildConfig {
 
 let gitSeed: string | null = null;
 
+function engineSeed(): string {
+  const parts: string[] = [];
+  for (const name of [
+    '@mercuryworkshop/scramjet',
+    '@mercuryworkshop/scramjet-controller',
+    '@mercuryworkshop/scramjet-utils',
+  ]) {
+    try {
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(PROJECT_ROOT, 'node_modules', name, 'package.json'), 'utf8'),
+      );
+      parts.push(`${name}@${manifest.version}`);
+    } catch {
+      
+    }
+  }
+  return parts.join(',');
+}
+
 export function resolveBuildSeed(): string {
   if (process.env.LUNAR_BUILD_SEED) return process.env.LUNAR_BUILD_SEED;
   if (gitSeed) return gitSeed;
+  const engines = engineSeed();
   try {
     const hash = execSync('git rev-parse HEAD').toString().trim();
-    if (hash) return (gitSeed = hash);
+    if (hash) return (gitSeed = `${hash}|${engines}`);
   } catch {}
-  return 'lunar';
+  return `lunar|${engines}`;
 }
 
 let cached: LunarBuildConfig | null = null;
@@ -316,7 +336,10 @@ export const engineNamePool = [
   'lib',
 ] as const;
 
+let cachedManifest: LunarBuildManifest | null = null;
+
 export function getBuildManifest(): LunarBuildManifest {
+  if (cachedManifest) return cachedManifest;
   const seed = resolveBuildSeed();
   const config = getBuildConfig();
   const engine = (file: string) => `${config.engineDir}${file}`;
@@ -364,6 +387,7 @@ export function getBuildManifest(): LunarBuildManifest {
       throw new Error(`[lunar-build] malformed path: ${url}`);
     }
   }
+  cachedManifest = manifest;
   return manifest;
 }
 
