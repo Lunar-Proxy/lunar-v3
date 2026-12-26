@@ -55,7 +55,7 @@ export async function createProxyPrivacyPlugin(): Promise<any> {
           request.rawClientUrl?.href ||
           request.rawReferrer ||
           null;
-}
+        
         if (
           matcher.isBlocked(requestUrl, {
             documentUrl,
