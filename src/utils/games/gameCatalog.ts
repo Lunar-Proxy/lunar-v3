@@ -18,18 +18,17 @@ export const gameKey = (name: string): string => {
     secondary = Math.imul(secondary ^ code, 0x85ebca6b);
   }
   return (
-    (primary >>> 0).toString(36).padStart(7, '0') +
-    (secondary >>> 0).toString(36).padStart(7, '0')
+    (primary >>> 0).toString(36).padStart(7, '0') + (secondary >>> 0).toString(36).padStart(7, '0')
   );
 };
 
 export const GAME_PAGE_SIZE = 100;
 
 export function uniqueGames(games: readonly Game[]): Game[] {
-  const bySlug = new Map<string, Game>();
+  const byKey = new Map<string, Game>();
   for (const game of games) {
-    const slug = gameSlug(game.name);
-    if (!bySlug.has(slug)) bySlug.set(slug, game);
+    const key = gameKey(game.name);
+    if (!byKey.has(key)) byKey.set(key, game);
   }
-  return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

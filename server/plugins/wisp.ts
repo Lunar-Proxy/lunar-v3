@@ -56,6 +56,7 @@ export function wispServer(): any {
     configureServer(server: any) {
       const wisp = new Mrrowisp({ port: 6001 });
       const started = wisp.start();
+      started.catch(() => {});
       const routeFramedWisp = createFramedWispRouter(
         () => (wisp as any).processPorts?.[0],
         getBuildConfig().network.frame,
@@ -71,6 +72,7 @@ export function wispServer(): any {
         if (build.buildId !== cachedBuildId) {
           cachedBuildId = build.buildId;
           engineExists.clear();
+          transformedEngine.clear();
           serviceWorker = null;
         }
         return build;

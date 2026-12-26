@@ -32,6 +32,10 @@ function errorResult(
   };
 }
 
+function normalizeAuthPath(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
 export function isExtraNightAuthRoute(path: string): boolean {
   if (EXTRA_ROUTES.has(path)) return true;
   return EXTRA_PREFIXES.some(prefix => {
@@ -50,7 +54,8 @@ export async function forwardNightAuth(input: {
   headers: Headers;
   body?: ArrayBuffer | null;
 }): Promise<NightAuthResult | null> {
-  if (!isExtraNightAuthRoute(input.path)) return null;
+  const path = normalizeAuthPath(input.path);
+  if (!isExtraNightAuthRoute(path)) return null;
   const method = input.method.toUpperCase();
   const write = !SAFE_METHODS.has(method);
   const site = input.headers.get('sec-fetch-site');
@@ -84,7 +89,7 @@ export async function forwardNightAuth(input: {
 
   let response: Response;
   try {
-    response = await fetch(`${AUTH_URL}${input.path}${input.search ?? ''}`, {
+    response = await fetch(`${AUTH_URL}${path}${input.search ?? ''}`, {
       method,
       headers,
       body: write ? body : undefined,
@@ -99,6 +104,16 @@ export async function forwardNightAuth(input: {
     );
   }
 
+  let responseBody: ArrayBuffer;
+  try {
+    responseBody = await response.arrayBuffer();
+  } catch {
+    return errorResult(
+      502,
+      'night_unavailable',
+      "Night can't be reached right now. Try again soon.",
+    );
+  }
   const responseHeaders = new Headers();
   for (const name of RESPONSE_HEADERS) {
     const value = response.headers.get(name);
@@ -110,7 +125,7 @@ export async function forwardNightAuth(input: {
   return {
     status: response.status,
     headers: responseHeaders,
-    body: await response.arrayBuffer(),
+    body: responseBody,
   };
 }
 
@@ -157,7 +172,7 @@ function toResponse(result: NightAuthResult): Response {
 export async function handleExtraNightAuth(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(PREFIX)) return null;
-  const path = url.pathname.slice(PREFIX.length) || '/';
+  const path = normalizeAuthPath(url.pathname.slice(PREFIX.length) || '/');
   if (!isExtraNightAuthRoute(path)) return null;
   const write = !SAFE_METHODS.has(request.method.toUpperCase());
   let body: ArrayBuffer | null = null;
@@ -185,7 +200,7 @@ export async function handleExtraNightAuth(request: Request): Promise<Response |
 export function extraNightAuthFastify() {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const url = new URL(request.url, 'http://localhost');
-    const path = url.pathname.slice(PREFIX.length) || '/';
+    const path = normalizeAuthPath(url.pathname.slice(PREFIX.length) || '/');
     const write = !SAFE_METHODS.has(request.method.toUpperCase());
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {

@@ -1578,13 +1578,13 @@ packages:
     resolution: {integrity: sha512-zgD+JMYNSx8LxVLWwGPPVnoDHjoh1GqqwUJIjhIwCwhy+Z7g+MhmiTJvCcRPAo7qXXbqJwIrpBJduRSOrjMV7g==}
 
   '@mercuryworkshop/scramjet-controller@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz':
-    resolution: {integrity: sha512-8/aJaD94j45NmJG4RoJ4chE13/7WyDijnvo8ab1c2upM886HDe6uPDq3FbhY2OO6N7bB88fbHgUKt/QabpMRtg==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz}
+    resolution: {integrity: sha512-NFiHcF+0hdDpicvZ2auFRMyU2CeXH4B9VmavzRFrloKS2ECms1zOMihawel5Mi7HmwJ7KN8NvM7OddEr28KhPQ==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz}
     version: 0.2.0-alpha.1
     peerDependencies:
       '@mercuryworkshop/scramjet': 3.0.0-alpha.1
 
   '@mercuryworkshop/scramjet-utils@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz':
-    resolution: {integrity: sha512-xiOiu8n50dkznTBrnuYfSfAtqimLfDGnYypDOx5YmKFnmyea+ppcCov9ix91w8j0VLvbkq5SWbWh8I0KOtnlqw==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz}
+    resolution: {integrity: sha512-WzFt6SWk7qmhCFyVWkK09Q0xlJvXTu8e4MHLhGKelpYVX5f/Bb3isQPVQ2zwno0HsZiDv69GjPQva6HCxsOrFg==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-utils-0.2.0-alpha.1.tgz}
     version: 0.2.0-alpha.1
     peerDependencies:
       '@mercuryworkshop/proxy-transports': '*'
@@ -1592,7 +1592,7 @@ packages:
       '@mercuryworkshop/scramjet-controller': 0.2.0-alpha.1
 
   '@mercuryworkshop/scramjet@https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz':
-    resolution: {integrity: sha512-Tn0DLP3XS7Qpm5imF3jp1oe1GyIBFOZBGA97asN6NIS5LjK7W4p0JOGDq8ZvXfqnk4OFvHPKyMa+tDYXHttcDg==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz}
+    resolution: {integrity: sha512-yB5vm6nogJturJ4qZPc/yvC/BspA6fySe4LTfstLOvM5rhpDY1+DoZC4e21SsrabYwgCTanSYOK+rDZdTCIe4Q==, tarball: https://github.com/bearcattt/scramjet/releases/download/latest/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz}
     version: 3.0.0-alpha.1
 
   '@napi-rs/wasm-runtime@1.2.4':

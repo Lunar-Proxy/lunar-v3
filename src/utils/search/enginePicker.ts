@@ -10,21 +10,28 @@ import {
 } from './searchEngines';
 import { host } from '../ui/shadow';
 import { forEachFrame } from '../ui/frames';
+import { appBasePath } from '../build';
 
 function favicon(engine: SearchEngine): HTMLImageElement {
   const image = document.createElement('img');
-  image.src = engineIconUrl(engine);
-  image.alt = '';
-  image.width = 18;
-  image.height = 18;
-  image.loading = 'lazy';
-  image.className = 'h-[18px] w-[18px] rounded-sm';
-  image.onerror = () => {
+  const fallback = () => {
     image.removeAttribute('src');
     image.alt = engine.name.slice(0, 1);
     image.className =
       'flex h-[18px] w-[18px] items-center justify-center rounded-sm bg-bg-active text-[10px] font-semibold text-text-default';
   };
+  const source = engineIconUrl(engine);
+  image.alt = '';
+  image.width = 18;
+  image.height = 18;
+  image.loading = 'lazy';
+  image.className = 'h-[18px] w-[18px] rounded-sm';
+  if (source) {
+    image.src = source;
+    image.onerror = fallback;
+  } else {
+    fallback();
+  }
   return image;
 }
 
@@ -40,11 +47,17 @@ export function initEnginePicker(): void {
 
   let selectedEngine = SEARCH_ENGINES[0];
   let onNewTabPage = false;
-  const isNewTabPath = (pathname: string) =>
-    ((pathname.replace(/\/$/, '').replace(/\.html$/, '')) || '/') === '/new';
+  const normalizeInternalPath = (pathname: string) => {
+    const base = appBasePath();
+    const relative =
+      base !== '/' && pathname.startsWith(base) ? `/${pathname.slice(base.length)}` : pathname;
+    return (relative.replace(/\/$/, '').replace(/\.html$/, '') || '/') === '/new';
+  };
+  const isNewTabPath = (pathname: string) => normalizeInternalPath(pathname);
   const setMode = (url: string) => {
     try {
-      onNewTabPage = isNewTabPath(new URL(url, location.origin).pathname);
+      const parsed = new URL(url, location.origin);
+      onNewTabPage = parsed.origin === location.origin && isNewTabPath(parsed.pathname);
     } catch {
       onNewTabPage = false;
     }

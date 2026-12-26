@@ -1,4 +1,4 @@
-import configAPI, { localWispUrl } from '../config/config';
+import configAPI, { defaultRelayUrl } from '../config/config';
 import { host } from './shadow';
 import { SEARCH_ENGINES } from '../search/searchEngines';
 import { resetEngineCache } from '../search/url';
@@ -12,6 +12,7 @@ import { enhanceSettingsDropdowns, syncSettingsDropdowns } from './settingsDropd
 import { applyThemeVariables, isThemeName, syncNightTheme, themes, type ThemeName } from './themes';
 import { tryServer } from '../config/ping';
 import { clearStored, exportStored, importStored, removeStored } from '../storage';
+import { INPAGE_COOKIE } from './automation';
 import { INTERNAL_ROUTES } from '../tabs/types';
 import { appBasePath, internalAppUrl } from '../build';
 
@@ -46,7 +47,6 @@ const favoritesToggle = root.querySelector<HTMLInputElement>('#settings-favorite
 const quoteToggle = root.querySelector<HTMLInputElement>('#settings-quote');
 const linkBehavior = root.querySelector<HTMLSelectElement>('#settings-link-behavior');
 const adBlockToggle = root.querySelector<HTMLInputElement>('#settings-adblock');
-const autoFullscreenToggle = root.querySelector<HTMLInputElement>('#settings-autofullscreen');
 const proxyUserAgentSelect = root.querySelector<HTMLSelectElement>('#settings-proxy-user-agent');
 const customUserAgentField = root.querySelector<HTMLElement>('#settings-custom-user-agent-field');
 const customUserAgentInput = root.querySelector<HTMLInputElement>('#settings-custom-user-agent');
@@ -135,7 +135,7 @@ function isLunarInternalFrame(frame: HTMLIFrameElement): boolean {
       ? `/${url.pathname.slice(base.length)}`
       : url.pathname;
     const pathname = relative.replace(/\.(?:svg|xml|html?)$/i, '').replace(/\/+$/, '') || '/';
-    return INTERNAL_ROUTES.includes(pathname);
+    return INTERNAL_ROUTES.includes(pathname) || pathname === '/launcher';
   } catch {
     return false;
   }
@@ -413,9 +413,6 @@ adBlockToggle?.addEventListener('change', () => {
     );
   }
 });
-autoFullscreenToggle?.addEventListener('change', () => {
-  writeSetting('autoFullscreenGames', autoFullscreenToggle.checked);
-});
 
 root.querySelectorAll<HTMLButtonElement>('[data-clear-game-data]').forEach(button => {
   button.addEventListener('click', async () => {
@@ -551,10 +548,20 @@ importFile?.addEventListener('change', async () => {
   const file = importFile.files?.[0];
   if (!file) return;
   try {
+    if (file.size > 8 * 1024 * 1024) throw new Error('Export too large');
     const data = JSON.parse(await file.text());
     if (data?.format !== 'data-v1' && data?.format !== 'lunar-data-v1')
       throw new Error('Invalid export');
-    await importStored(data.browserData ?? {});
+    const browserData: Record<string, unknown> = {};
+    if (data.browserData && typeof data.browserData === 'object') {
+      for (const [key, value] of Object.entries(data.browserData)) {
+        const clean = key.startsWith('prefs.')
+          ? sanitizeImportedSetting(key.slice('prefs.'.length), value)
+          : value;
+        if (clean !== undefined) browserData[key] = clean;
+      }
+    }
+    await importStored(browserData);
     for (const [name, store] of [
       ['settings', configAPI.store],
       ['extensions', configAPI.extensions],
@@ -597,12 +604,21 @@ root.querySelector('#settings-clear-all')?.addEventListener('click', async () =>
   await clearGameFrameCaches();
   await clearSpaceGameCache();
   await clearStored();
-  const cacheNames = await caches.keys();
-  await Promise.all(
-    cacheNames.filter(name => /game|image/i.test(name)).map(name => caches.delete(name)),
-  );
+  try {
+    if (typeof caches !== 'undefined') {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames.filter(name => /game|image/i.test(name)).map(name => caches.delete(name)),
+      );
+    }
+  } catch {}
   await clearImageCache();
-  location.reload();
+  try {
+    for (const name of [INPAGE_COOKIE, 'g2']) {
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  } catch {}
+  location.replace(appBasePath());
 });
 const transportSelect = root.querySelector<HTMLSelectElement>('#settings-transport');
 const transportStatus = root.querySelector<HTMLElement>('#settings-transport-status');
@@ -704,7 +720,7 @@ async function applyWispUrl(value: string): Promise<boolean> {
     if (wispStatus) wispStatus.textContent = 'Enter a valid ws:// or wss:// server address.';
     return false;
   }
-  const previous = String((await configAPI.get('relay')) ?? localWispUrl());
+  const previous = String((await configAPI.get('relay')) ?? defaultRelayUrl());
   if (wispInput) wispInput.disabled = true;
   if (resetWispButton) resetWispButton.disabled = true;
   if (wispStatus) wispStatus.textContent = '';
@@ -747,7 +763,7 @@ root
     }
   });
 resetWispButton?.addEventListener('click', async () => {
-  const localUrl = localWispUrl();
+  const localUrl = defaultRelayUrl();
   if (await applyWispUrl(localUrl)) {
     if (wispInput) wispInput.value = localUrl;
   }
@@ -755,7 +771,7 @@ resetWispButton?.addEventListener('click', async () => {
 void configAPI
   .get('relay')
   .then(value => {
-    if (wispInput) wispInput.value = String(value ?? localWispUrl());
+    if (wispInput) wispInput.value = String(value ?? defaultRelayUrl());
   })
   .catch(() => {});
 
@@ -810,6 +826,4 @@ void Promise.all([
   if (transportSelect) transportSelect.value = transport === 'fast' ? 'fast' : 'compat';
   syncSettingsDropdowns(root);
   if (adBlockToggle) adBlockToggle.checked = readSetting('adBlock', true);
-  if (autoFullscreenToggle)
-    autoFullscreenToggle.checked = readSetting('autoFullscreenGames', false);
 });

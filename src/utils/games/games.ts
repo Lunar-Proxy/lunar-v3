@@ -326,7 +326,7 @@ function navGame(card: HTMLElement, newTab = false) {
   const game = all[Number(card.dataset.idx)];
   if (!game) return;
   try {
-    sessionStorage.setItem('_g7l', sealText(JSON.stringify(game)));
+    sessionStorage.setItem(`_g7l:${gameKey(game.name)}`, sealText(JSON.stringify(game)));
   } catch {}
   const url = internalAppUrl('/launcher') + '?w=' + encodeURIComponent(s);
   if (newTab) {
@@ -432,6 +432,8 @@ window.addEventListener('message', event => {
       await clearSpaceGameCache();
     } catch {}
     await clearImageCache().catch(() => {});
+    cache.clear();
+    apply(false);
     try {
       (event.source as Window | null)?.postMessage({ type: '_clear-caches-done' }, location.origin);
     } catch {}

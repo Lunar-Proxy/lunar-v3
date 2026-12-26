@@ -7,8 +7,9 @@ type NetworkWithPath = {
 };
 
 function pathnameOf(requestUrl: string | undefined): string | null {
+  if (!requestUrl) return null;
   try {
-    return new URL(requestUrl || '', 'http://localhost').pathname;
+    return new URL(requestUrl, 'http://localhost').pathname;
   } catch {
     return null;
   }

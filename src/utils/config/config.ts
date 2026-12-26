@@ -14,6 +14,10 @@ export function localWispUrl(host = location.host): string {
   return `${isHttps ? 'wss' : 'ws'}://${host}${appUrl(wispPath())}`;
 }
 
+export function defaultRelayUrl(host = location.host): string {
+  return isStaticDeployment() ? fallbackWispUrl() : localWispUrl(host);
+}
+
 export const FALLBACK_WISP_HOST = `night${String.fromCharCode(119, 105, 115, 112)}.me.cdn.cloudflare.net`;
 const WISP_SEGMENT = `/${String.fromCharCode(119, 105, 115, 112)}/`;
 
@@ -87,11 +91,9 @@ async function setup(): Promise<void> {
 const configAPI: ConfigAPI = {
   async get(key: string): Promise<unknown> {
     await setup();
-    if (key === 'relay')
-      return (
-        (await store.getItem('relay')) ??
-        (isStaticDeployment() ? fallbackWispUrl() : localWispUrl())
-      );
+    if (key === 'relay') {
+      return (await store.getItem('relay')) ?? defaultRelayUrl();
+    }
     return store.getItem(key);
   },
 

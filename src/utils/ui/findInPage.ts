@@ -1,9 +1,9 @@
-import { currentId, frames, onCurrentChange } from '../tabs/state';
+import { currentId, frames, onCurrentChange, onTabRemoved } from '../tabs/state';
 import { host } from './shadow';
 
-const ALL = 'lunar-find';
-const ACTIVE = 'lunar-find-active';
-const STYLE_ID = 'lunar-find-style';
+const ALL = 'find-match';
+const ACTIVE = 'find-match-active';
+const STYLE_ID = 'find-match-style';
 const MAX_RANGES = 2000;
 
 let bar: HTMLElement | null = null;
@@ -39,6 +39,16 @@ function onFrameLoad(): void {
   if (input?.value) search();
   else setCount();
 }
+
+onTabRemoved(() => {
+  if (!target) return;
+  window.clearTimeout(searchTimer);
+  searchTimer = 0;
+  clearHighlights();
+  ranges = [];
+  index = 0;
+  setCount();
+});
 
 function setCount(): void {
   if (!counter) return;

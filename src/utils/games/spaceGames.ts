@@ -171,6 +171,7 @@ async function dogeUb(transport: Transport): Promise<Game[]> {
 let pending: Promise<Game[]> | null = null;
 let refreshing: Promise<Game[]> | null = null;
 let memoryCache: { savedAt: number; games: Game[] } | null = null;
+let cacheGeneration = 0;
 let databasePromise: Promise<IDBDatabase | null> | null = null;
 
 function database(): Promise<IDBDatabase | null> {
@@ -257,6 +258,7 @@ async function writeCatalogCache(games: Game[]): Promise<void> {
 
 function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
   if (refreshing) return refreshing;
+  const generation = cacheGeneration;
   let current: Promise<Game[]>;
   const task = (async () => {
     const transport = await withTimeout(
@@ -274,6 +276,7 @@ function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
     const results = await Promise.allSettled(
       providers.map(async provider => withSource(provider.id, await provider.load())),
     );
+    if (generation !== cacheGeneration) return [];
     const partial = results.some(
       result => result.status !== 'fulfilled' || result.value.length === 0,
     );
@@ -292,6 +295,7 @@ function refreshCatalog(previous: Game[] = []): Promise<Game[]> {
       memoryCache = { savedAt: Date.now(), games };
       await writeCatalogCache(games);
     }
+    if (generation !== cacheGeneration) return [];
     window.dispatchEvent(new CustomEvent('space-games-updated', { detail: games }));
     return games;
   })();
@@ -318,8 +322,10 @@ export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
   if (pending) return pending;
 
   let wrapped: Promise<Game[]>;
+  const generation = cacheGeneration;
   const task = (async () => {
     const cached = await readCatalogCache();
+    if (generation !== cacheGeneration) return [];
     if (cached) {
       memoryCache = cached;
       if (Date.now() - cached.savedAt >= REFRESH_AFTER) {
@@ -337,11 +343,14 @@ export function loadSpaceGames(forceRefresh = false): Promise<Game[]> {
 }
 
 export async function clearSpaceGameCache(): Promise<void> {
+  cacheGeneration++;
   memoryCache = null;
   pending = null;
   const inFlight = refreshing;
   refreshing = null;
   if (inFlight) await inFlight.catch(() => {});
+  memoryCache = null;
+  pending = null;
   if (!('indexedDB' in window)) {
     databasePromise = null;
     return;

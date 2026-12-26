@@ -1,6 +1,6 @@
 {
   "name": "lunar-v3",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "type": "module",
   "description": "Lunar v3 is a clean & lightweight browser-inspired web proxy. It is simple but fast and user friendly.",
   "scripts": {

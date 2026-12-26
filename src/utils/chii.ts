@@ -100,10 +100,12 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
     const observer = new MutationObserver(() => {
       const devtoolsPanel = targetDocument.querySelector<HTMLElement>('.__chobitsu-hide__');
       if (!devtoolsPanel) return;
+      clearTimeout(observerTimer);
       installCloseButton(targetWindow, targetDocument, devtoolsPanel);
       setPanelVisible(targetWindow, targetDocument, devtoolsPanel, true);
       observer.disconnect();
     });
+    let observerTimer = window.setTimeout(() => observer.disconnect(), 30_000);
     observer.observe(targetDocument.documentElement, { childList: true, subtree: true });
 
     const script = targetDocument.createElement('script');
@@ -116,12 +118,15 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
       'load',
       () => {
         script.setAttribute('data-dock-state', 'loaded');
+        clearTimeout(observerTimer);
+        observerTimer = window.setTimeout(() => observer.disconnect(), 15_000);
       },
       { once: true },
     );
     script.addEventListener(
       'error',
       () => {
+        clearTimeout(observerTimer);
         observer.disconnect();
         script.remove();
       },
@@ -133,6 +138,10 @@ export function toggleChiiDevtools(frame: HTMLIFrameElement | null): void {
         if (!targetDocument.head?.isConnected) return;
         targetDocument.head.appendChild(script);
       })
-      .catch(() => script.remove());
+      .catch(() => {
+        clearTimeout(observerTimer);
+        observer.disconnect();
+        script.remove();
+      });
   } catch {}
 }

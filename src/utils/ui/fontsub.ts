@@ -1,5 +1,5 @@
 import { createFontMap, fontFileForSeed, fontFamilyForSeed } from './fontmap';
-import { appUrl } from '../build';
+import { appBasePath, appUrl } from '../build';
 
 let buildSeed = '';
 try {
@@ -10,6 +10,8 @@ const FONT_FILE = appUrl(fontFileForSeed(buildSeed));
 const FONT_FACE = fontFamilyForSeed(buildSeed);
 
 const FALLBACK_STACK = `'${FONT_FACE}','Inter',sans-serif`;
+export const SUB_FONT_FAMILY = FONT_FACE;
+export const SUB_FONT_STACK = FALLBACK_STACK;
 
 const SKIP = new Set([
   'script',
@@ -29,11 +31,22 @@ const SKIP = new Set([
   'audio',
 ]);
 
+const SKIP_SELECTOR = Array.from(SKIP).join(',');
+const BLOCK_SELECTOR = `[contenteditable],[data-no-sub],${SKIP_SELECTOR}`;
+const SKIP_CONTAINERS = new Set(
+  Array.from(SKIP).filter(name => name !== 'input' && name !== 'textarea'),
+);
+const SKIP_CONTAINER_SELECTOR = Array.from(SKIP_CONTAINERS).join(',');
+
 function visible(el: Element | null): boolean {
   if (!el || el.nodeType !== 1) return false;
   if (SKIP.has(el.localName)) return false;
   if (el.hasAttribute('data-lucide')) return false;
-  return !el.closest?.('[contenteditable],[data-no-sub]');
+  return !el.closest?.(BLOCK_SELECTOR);
+}
+
+function inSkippedSubtree(el: Element): boolean {
+  return !!el.closest?.(SKIP_CONTAINER_SELECTOR);
 }
 
 function encode(text: string): string {
@@ -91,6 +104,7 @@ function processLeaf(el: Element): void {
   processAttr(el, 'placeholder');
   processAttr(el, 'alt');
   if (isField) return;
+  const preEncoded = !!el.closest?.('[data-sub-encoded]');
   let changed = false;
   const children = el.childNodes;
   for (let i = 0; i < children.length; i++) {
@@ -99,8 +113,15 @@ function processLeaf(el: Element): void {
     if (encodedNodes.has(child)) continue;
     const text = child.textContent;
     if (!text || !text.trim()) continue;
+    if (preEncoded) {
+      encodedNodes.add(child);
+      encodedText.set(child, text);
+      changed = true;
+      continue;
+    }
     if (alreadyEncoded(text)) {
       encodedNodes.add(child);
+      encodedText.set(child, text);
       changed = true;
       continue;
     }
@@ -109,6 +130,7 @@ function processLeaf(el: Element): void {
     markEncoded(next, text);
     child.textContent = next;
     encodedNodes.add(child);
+    encodedText.set(child, next);
     changed = true;
   }
   if (changed) dress(el);
@@ -120,6 +142,12 @@ function processAttr(el: Element, attr: string): void {
     const value = el.getAttribute(attr);
     if (!value || !value.trim()) return;
     if (encodedAttrs.get(el)?.get(attr) === value) return;
+    if (el.closest?.('[data-sub-encoded]')) {
+      const seenAttrs = encodedAttrs.get(el) ?? new Map<string, string>();
+      seenAttrs.set(attr, value);
+      encodedAttrs.set(el, seenAttrs);
+      return;
+    }
     const encoded = encode(value);
     if (encoded === value) return;
     markEncoded(encoded, value);
@@ -157,6 +185,7 @@ function processElement(el: Element): void {
 
 function processTree(root: Element): void {
   if (!live || !root || root.nodeType !== 1) return;
+  if (inSkippedSubtree(root)) return;
   processElement(root);
   walkElements(root, processElement);
 }
@@ -189,19 +218,21 @@ const lateRoots = new Set<Document | ShadowRoot>();
 let documentEnabled = true;
 let live = false;
 const encodedNodes = new WeakSet<Node>();
+const encodedText = new WeakMap<Node, string>();
 const encodedAttrs = new WeakMap<Element, Map<string, string>>();
 const encodedValues = new Set<string>();
 const encodedIndex = new Map<string, string>();
 const ENCODED_LIMIT = 512;
 const markEncoded = (value: string, original?: string): void => {
   if (!value) return;
-  if (encodedValues.size >= ENCODED_LIMIT) {
-    const oldest = encodedValues.values().next().value;
-    if (oldest !== undefined) encodedValues.delete(oldest);
-  }
   encodedValues.add(value);
   const trimmed = value.trim();
   if (trimmed && trimmed !== value) encodedValues.add(trimmed);
+  while (encodedValues.size > ENCODED_LIMIT) {
+    const oldest = encodedValues.values().next().value;
+    if (oldest === undefined) break;
+    encodedValues.delete(oldest);
+  }
   if (original && original !== value) {
     encodedIndex.delete(value);
     encodedIndex.set(value, original);
@@ -225,13 +256,17 @@ function rootEnabled(node: Node | null): boolean {
   }
 }
 
+function pruneSelectionRoots(): void {
+  for (let i = selectionRoots.length - 1; i >= 0; i--) {
+    const entry = selectionRoots[i];
+    if (entry instanceof ShadowRoot && !entry.host.isConnected) selectionRoots.splice(i, 1);
+  }
+}
+
 function trackRoot(root: Document | ShadowRoot, encode = true): void {
   if (encode) encodedRoots.add(root);
   if (encode) {
-    for (let i = selectionRoots.length - 1; i >= 0; i--) {
-      const entry = selectionRoots[i];
-      if (entry instanceof ShadowRoot && !entry.host.isConnected) selectionRoots.splice(i, 1);
-    }
+    pruneSelectionRoots();
     if (!selectionRoots.includes(root)) selectionRoots.push(root);
   }
   if (roots.has(root)) return;
@@ -257,22 +292,6 @@ try {
   });
 } catch {}
 
-const pendingReveal = new Set<Element>();
-let revealScheduled = false;
-const flushReveals = (): void => {
-  revealScheduled = false;
-  const targets = [...pendingReveal];
-  pendingReveal.clear();
-  if (!live) return;
-  for (const element of targets) if (element.isConnected) processTree(element);
-};
-function scheduleReveal(element: Element): void {
-  pendingReveal.add(element);
-  if (revealScheduled) return;
-  revealScheduled = true;
-  requestAnimationFrame(flushReveals);
-}
-
 function observeRoot(root: Document | ShadowRoot): void {
   if (observed.has(root)) return;
   observed.add(root);
@@ -284,15 +303,18 @@ function observeRoot(root: Document | ShadowRoot): void {
         if (target.nodeType === 1 && mutation.attributeName) {
           const name = mutation.attributeName;
           if (name === 'placeholder' || name === 'alt') processAttr(target as Element, name);
-          else if (!SKIP.has((target as Element).localName)) scheduleReveal(target as Element);
         }
         continue;
       }
       if (mutation.type === 'characterData') {
-        const parent = mutation.target.parentElement;
+        const node = mutation.target;
+        if (encodedText.get(node) === node.nodeValue) continue;
+        const parent = node.parentElement;
         if (parent) {
           const tag = parent.localName;
           if (tag !== 'input' && tag !== 'textarea' && !parent.hasAttribute('contenteditable')) {
+            encodedNodes.delete(node);
+            encodedText.delete(node);
             processLeaf(parent);
           }
         }
@@ -317,21 +339,63 @@ function observeRoot(root: Document | ShadowRoot): void {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['placeholder', 'alt', 'class', 'style', 'hidden'],
+    attributeFilter: ['placeholder', 'alt'],
   });
 }
 
-function selectedText(): string {
-  let best = '';
+type SelectionInfo = { text: string; encoded: boolean; selection: Selection };
+
+function selectionEligible(selection: Selection): boolean {
+  if (!selection.rangeCount) return false;
+  let sawAlphaNumeric = false;
+  for (let i = 0; i < selection.rangeCount; i++) {
+    const range = selection.getRangeAt(i);
+    const root = range.commonAncestorContainer;
+    if (root.nodeType === 3) {
+      if (range.intersectsNode(root)) {
+        const text = root.nodeValue ?? '';
+        if (/[A-Za-z0-9]/.test(text)) {
+          if (!encodedNodes.has(root)) return false;
+          const parent = root.parentElement;
+          if (parent?.closest(SKIP_SELECTOR)) return false;
+          if (parent?.closest('[contenteditable],[data-no-sub]')) return false;
+          sawAlphaNumeric = true;
+        }
+      }
+      continue;
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      if (!range.intersectsNode(node)) continue;
+      const text = node.nodeValue ?? '';
+      if (!/[A-Za-z0-9]/.test(text)) continue;
+      if (!encodedNodes.has(node)) return false;
+      const parent = node.parentElement;
+      if (parent?.closest(SKIP_SELECTOR)) return false;
+      if (parent?.closest('[contenteditable],[data-no-sub]')) return false;
+      sawAlphaNumeric = true;
+    }
+  }
+  return sawAlphaNumeric;
+}
+
+function selectedText(): SelectionInfo | null {
+  let best: SelectionInfo | null = null;
+  pruneSelectionRoots();
+
   const consider = (selection: Selection | null | undefined) => {
     try {
-      const text = selection?.toString() ?? '';
+      if (!selection) return;
+      const text = selection.toString() ?? '';
       if (!text) return;
-      const anchor = selection?.anchorNode;
+      const anchor = selection.anchorNode;
       if (!anchor || !rootEnabled(anchor)) return;
-      if (text.length > best.length) best = text;
+      const encoded = selectionEligible(selection);
+      if (!best || text.length > best.text.length) best = { text, encoded, selection };
     } catch {}
   };
+
   consider(window.getSelection());
   for (const root of selectionRoots) {
     const getter = (root as unknown as { getSelection?: () => Selection | null }).getSelection;
@@ -345,32 +409,22 @@ function selectedText(): string {
 
 function decodeKnown(text: string): string {
   if (!text || !encodedIndex.size) return text;
-  let output = '';
-  let index = 0;
-  while (index < text.length) {
-    let best = '';
-    for (const encoded of encodedIndex.keys()) {
-      if (encoded.length <= best.length) continue;
-      if (text.startsWith(encoded, index)) best = encoded;
-    }
-    if (best) {
-      output += encodedIndex.get(best) ?? '';
-      index += best.length;
-    } else {
-      output += text[index++];
-    }
-  }
-  return output;
+  return encodedIndex.get(text) ?? text;
 }
 
 const onCutCopy = (e: ClipboardEvent) => {
   try {
-    const text = selectedText();
-    if (!text) return;
-    const decoded = decode(text);
-    if (decoded === text) return;
+    const selected = selectedText();
+    if (!selected || !selected.encoded) return;
+    const decoded = decode(selected.text);
+    if (decoded === selected.text) return;
     e.preventDefault();
     e.clipboardData?.setData('text/plain', decoded);
+    if (e.type === 'cut') {
+      try {
+        selected.selection.deleteFromDocument();
+      } catch {}
+    }
   } catch {}
 };
 
@@ -558,12 +612,14 @@ function trapDOM(): void {
 
 function disableSubstitution(): void {
   live = false;
+  pruneSelectionRoots();
   const scopes: Array<Document | ShadowRoot> = [document, ...selectionRoots];
   for (const root of scopes) {
     const scope = (root instanceof Document ? (root.body ?? root) : root) as ParentNode;
     try {
       scope.querySelectorAll<HTMLElement>('[style*="txtd"]').forEach(el => {
         el.style.fontFamily = '';
+        if (intendedTransforms.has(el)) el.style.textTransform = '';
       });
     } catch {}
     try {
@@ -571,20 +627,54 @@ function disableSubstitution(): void {
       let node: Node | null;
       while ((node = walker.nextNode())) {
         const text = node.textContent ?? '';
+        if (encodedNodes.has(node)) {
+          const decoded = decode(text);
+          if (decoded !== text) node.textContent = decoded;
+          continue;
+        }
         const original = encodedIndex.get(text);
         if (original !== undefined) node.textContent = original;
       }
     } catch {}
+    try {
+      scope
+        .querySelectorAll<HTMLElement>('input[placeholder],textarea[placeholder],[alt]')
+        .forEach(el => {
+          const attrs = encodedAttrs.get(el);
+          if (!attrs) return;
+          for (const attr of attrs.keys()) {
+            const value = el.getAttribute(attr);
+            if (value == null) continue;
+            const decoded = decode(value);
+            if (decoded !== value) el.setAttribute(attr, decoded);
+          }
+          el.removeAttribute('data-subph');
+        });
+    } catch {}
   }
   encodedIndex.clear();
+  encodedValues.clear();
+}
+
+function isLandingPath(): boolean {
+  try {
+    const base = appBasePath();
+    const pathname = location.pathname;
+    if (pathname === base) return true;
+    const relative = pathname.startsWith(base) ? `/${pathname.slice(base.length)}` : pathname;
+    return (
+      relative === '/' ||
+      relative === '/index.html' ||
+      relative === '/index.svg' ||
+      relative === '/index.xml'
+    );
+  } catch {
+    return false;
+  }
 }
 
 function boot(): void {
-  let landing = false;
-  try {
-    const p = location.pathname;
-    landing = p === '/' || p === '/index.html';
-  } catch {}
+  const landing = isLandingPath();
   trapDOM();
   const style = document.createElement('style');
   style.textContent = `@font-face{font-family:'${FONT_FACE}';font-style:normal;font-weight:400;font-display:block;src:url('${FONT_FILE}') format('woff2');}`;
@@ -592,7 +682,7 @@ function boot(): void {
   live = true;
   if (!landing) trackRoot(document);
   else documentEnabled = false;
-  for (const root of lateRoots) trackRoot(root);
+  for (const root of lateRoots) processRoot(root);
   lateRoots.clear();
   interceptCopy();
   void document.fonts

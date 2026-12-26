@@ -1,3 +1,5 @@
+import { nativeWebSocket } from '../proxy/frame-codec';
+
 const TIMEOUT_MS = 3000;
 
 export async function tryServer(url: string, timeoutMs = TIMEOUT_MS): Promise<number | '-'> {
@@ -5,7 +7,8 @@ export async function tryServer(url: string, timeoutMs = TIMEOUT_MS): Promise<nu
     const start = Date.now();
     let socket: WebSocket;
     try {
-      socket = new WebSocket(url);
+      const SocketCtor = nativeWebSocket();
+      socket = new SocketCtor(url);
     } catch {
       resolve('-');
       return;

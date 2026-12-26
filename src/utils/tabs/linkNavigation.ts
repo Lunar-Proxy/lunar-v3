@@ -40,15 +40,14 @@ export function createLunarWindowOpenHandler(
 
     if (target === '_self' || target === '_top' || target === '_parent') {
       if (url && (url.protocol === 'http:' || url.protocol === 'https:')) {
-        return nativeOpen(rawUrl, '_self', features);
+        return nativeOpen(url.href, '_self', features);
       }
       return null;
     }
 
     if (!url || url.href === 'about:blank') return openInLunar('/new');
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    if (target === '_blank') return openInLunar(url.href);
-    return nativeOpen(rawUrl, rawTarget, features);
+    return openInLunar(url.href);
   };
 }
 
@@ -65,6 +64,12 @@ export function scramjetLocationFor(
   return new URL(`${prefix}${encode(url.href)}`, origin).href;
 }
 
+/**
+ * Handles link activations that must be routed to the Lunar tab UI instead of
+ * the proxied page: modifier/middle clicks, target=_blank/named targets, and
+ * _top/_parent links. Ordinary same-tab clicks return false so the proxy frame
+ * navigates normally.
+ */
 export function openLinkInLunarTab(
   event: LinkActivationEvent,
   href: string,
@@ -73,29 +78,35 @@ export function openLinkInLunarTab(
 ): boolean {
   const button = options.button ?? 0;
   if (event.button !== button) return false;
+  if (event.defaultPrevented) return false;
 
   const target = options.target?.trim().toLowerCase() || '';
-  const requestsNewTab =
-    button === 1 ||
-    (target !== '' && target !== '_self' && target !== '_top' && target !== '_parent') ||
-    Boolean(event.ctrlKey || event.metaKey || event.shiftKey);
-  const targetsTopLevel = target === '_top' || target === '_parent';
-  if (!requestsNewTab && !targetsTopLevel) return false;
-  if (event.defaultPrevented && !requestsNewTab) return false;
-
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return false;
   }
-
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+
+  const targetsTopLevel = target === '_top' || target === '_parent';
+  const explicitNewTab = button === 1 || Boolean(event.ctrlKey || event.metaKey || event.shiftKey);
+  const targetsNewContext = target !== '' && target !== '_self' && !targetsTopLevel;
+
+  if (!targetsTopLevel && !explicitNewTab && !targetsNewContext) return false;
 
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
-  if (requestsNewTab && options.newTabBehavior !== 'same-tab') openTab(url.href);
-  else options.navigateCurrent?.(url.href);
+
+  if (targetsTopLevel) {
+    options.navigateCurrent?.(url.href);
+    return true;
+  }
+  if (explicitNewTab || options.newTabBehavior !== 'same-tab') {
+    openTab(url.href);
+  } else {
+    options.navigateCurrent?.(url.href);
+  }
   return true;
 }

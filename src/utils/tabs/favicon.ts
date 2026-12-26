@@ -16,6 +16,7 @@ import {
 import { host } from '../ui/shadow';
 import { internalForPath } from './types';
 import { siteIdentityFor } from './siteIdentity';
+import { escapeHtml } from '../html';
 
 const reqs = new Map<number, number>();
 const origins = new Map<number, string>();
@@ -166,8 +167,9 @@ function internalIcon(id: number): { icon: string; color: string } | null {
   const value = urls.get(id) || '';
   if (value.startsWith('lunar://')) return PAGE_ICONS[value] || null;
   try {
-    const path = new URL(value, window.location.origin).pathname;
-    const proto = internalForPath(path);
+    const parsed = new URL(value, window.location.origin);
+    if (parsed.origin !== window.location.origin) return null;
+    const proto = internalForPath(parsed.pathname);
     return proto ? PAGE_ICONS[proto] || null : null;
   } catch {
     return null;
@@ -198,7 +200,7 @@ export function spinner(id: number, on: boolean) {
       : pageIcon
         ? `<svg data-lucide="${pageIcon.icon}" style="color:var(${pageIcon.color})"></svg>`
         : icons.get(id)
-          ? `<img data-tab-favicon src="${icons.get(id)}" alt="" />`
+          ? `<img data-tab-favicon src="${escapeHtml(icons.get(id) ?? '')}" alt="" />`
           : `<svg data-lucide="globe"></svg>`;
   if (!applyIcon(id, html)) return;
   const img = b.querySelector<HTMLImageElement>('[data-tab-favicon]');
@@ -206,7 +208,13 @@ export function spinner(id: number, on: boolean) {
     img.addEventListener(
       'error',
       () => {
+        const origin = origins.get(id);
+        const broken = origin ? store.get(origin) : undefined;
         dropIcon(id);
+        if (origin && broken) {
+          store.delete(origin);
+          releaseUnusedIcon(broken);
+        }
         spinner(id, false);
       },
       { once: true },

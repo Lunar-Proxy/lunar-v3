@@ -139,18 +139,72 @@ const safariIphone: Headers = {
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
 };
 
+const safariIpad: Headers = {
+  ...safari,
+  'user-agent':
+    'Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+};
+
+const chromeWindows: Headers = {
+  ...chromeMac,
+  'user-agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36',
+  'sec-ch-ua-platform': '"Windows"',
+};
+
+const chromeLinux: Headers = {
+  ...chromeMac,
+  'user-agent':
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36',
+  'sec-ch-ua-platform': '"Linux"',
+};
+
+const operaWindows: Headers = {
+  ...chromeMac,
+  'user-agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36 OPR/117.0.0.0',
+  'sec-ch-ua': '"Chromium";v="132", "Not_A Brand";v="24", "Opera";v="117"',
+  'sec-ch-ua-platform': '"Windows"',
+};
+
+const edgeAndroid: Headers = {
+  ...chromeAndroid,
+  'user-agent':
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Mobile Safari/537.36 EdgA/132.0.0.0',
+  'sec-ch-ua': '"Chromium";v="132", "Not_A Brand";v="24", "Microsoft Edge";v="132"',
+};
+
+const firefoxMac: Headers = {
+  ...firefox,
+  'user-agent':
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0',
+};
+
+const safariIpadDesktopMode: Headers = {
+  ...safari,
+  'user-agent':
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+};
+
 const browserCases: Array<[string, Headers]> = [
   ['Chrome on macOS', chromeMac],
+  ['Chrome on Windows', chromeWindows],
+  ['Chrome on Linux', chromeLinux],
   ['Chrome on Android', chromeAndroid],
   ['Chrome on Android tablet', chromeAndroidTablet],
   ['Chrome on ChromeOS', chromeOs],
   ['Chrome on iOS', chromeIos],
   ['Edge on Windows', edgeWindows],
+  ['Edge on Android', edgeAndroid],
+  ['Opera on Windows', operaWindows],
   ['Samsung Internet on Android', samsungAndroid],
   ['Firefox on Windows', firefox],
+  ['Firefox on macOS', firefoxMac],
   ['Firefox on Android', firefoxAndroid],
   ['Safari on macOS', safari],
+  ['Safari on iPad desktop mode', safariIpadDesktopMode],
   ['Safari on iPhone', safariIphone],
+  ['Safari on iPad', safariIpad],
 ];
 
 for (const [name, headers] of browserCases) {
@@ -382,6 +436,14 @@ test('gates requests with conflicting duplicate headers', () => {
     isScraper({ ...chromeMac, 'accept-language': ['en-US,en;q=0.9', 'fr-FR,fr;q=0.9'] }),
     true,
   );
+  assert.equal(
+    isScraper(chromeMac, ['user-agent', chromeMac['user-agent'], 'user-agent', 'curl/8.7.1']),
+    true,
+  );
+  assert.equal(
+    isScraper(chromeMac, ['user-agent', chromeMac['user-agent'], 'accept', chromeMac.accept]),
+    false,
+  );
 });
 
 test('gates malformed client hints', () => {
@@ -417,10 +479,10 @@ test('gates Firefox language weighting combined with Chromium hints', () => {
   assert.equal(isScraper({ ...chromeMac, 'accept-language': 'en-US,en;q=0.9' }), false);
 });
 
-test('gates a referer with no path that names our own host', () => {
+test('does not gate on Referer', () => {
   assert.equal(
     isScraper(ordered({ ...chromeMac, host: 'lunar.example', referer: 'https://lunar.example' })),
-    true,
+    false,
   );
   assert.equal(
     isScraper(ordered({ ...chromeMac, host: 'lunar.example', referer: 'https://lunar.example/' })),
@@ -459,6 +521,7 @@ test('gates clients carrying the gate cookie until they show user activation', (
   const noActivation: Headers = { ...chromeMac, cookie: `${GATE_COOKIE}=1` };
   delete noActivation['sec-fetch-user'];
   assert.equal(shouldGate('/', noActivation), true);
+  assert.equal(shouldGate('/', { ...noActivation, 'sec-fetch-dest': 'iframe' }), false);
   assert.equal(shouldGate('/', { ...chromeMac, cookie: `${GATE_COOKIE}=1` }), false);
   assert.match(gateCookieHeader({ 'x-forwarded-proto': 'https' }), /HttpOnly/);
   assert.match(gateCookieHeader({ 'x-forwarded-proto': 'https' }), /Secure/);
@@ -492,4 +555,12 @@ test('stripClientScripts removes the app shell and script tags', () => {
   assert.equal(stripped.includes('modulepreload'), false);
   assert.equal(stripped.includes('app-template'), false);
   assert.equal(stripped.includes('<p>decoy</p>'), true);
+});
+
+test('stripClientScripts still removes scripts after a malformed tag', () => {
+  const stripped = stripClientScripts('<div title="x><script>alert(1)</script><p>ok</p>');
+  assert.equal(stripped.includes('<script'), false);
+  assert.equal(stripped.includes('alert(1)'), false);
+  assert.equal(stripped.includes('<p>ok</p>'), true);
+  assert.equal(stripClientScripts('<script>unclosed').includes('unclosed'), false);
 });

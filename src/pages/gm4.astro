@@ -5,7 +5,7 @@ import PageHead from '../components/PageHead.astro';
 import { gameKey, GAME_PAGE_SIZE } from '../utils/games/gameCatalog';
 import { imageKey } from '../utils/games/imageCache';
 import { getGames } from '../../server/games';
-import { subEncode } from '../utils/ui/fontsub';
+import { SUB_FONT_STACK, subEncode } from '../utils/ui/fontsub';
 import { isStaticDeployment } from '../utils/build';
 
 const sorted = getGames();
@@ -68,10 +68,14 @@ const gameData = JSON.stringify(
       <div id="items" class="lib-grid">
         {sorted.slice(0, GAME_PAGE_SIZE).map((game, index) => {
           const slug = gameKey(game.name);
+          const label = subEncode(game.name);
+          const fallback = subEncode(game.name.trim().slice(0, 2).toUpperCase());
           return (
             <div class="lib-item" data-slug={slug} data-idx={index} tabindex="0">
               <div class="lib-item-media">
-                <span class="lib-item-fallback">{game.name.trim().slice(0, 2).toUpperCase()}</span>
+                <span class="lib-item-fallback" data-sub-encoded style={`font-family:${SUB_FONT_STACK}`}>
+                  {fallback}
+                </span>
                 {game.icon &&
                   (game.icon.startsWith('/') ? (
                     <img src={game.icon} alt="" loading="lazy" decoding="async" fetchpriority="low" />
@@ -88,7 +92,9 @@ const gameData = JSON.stringify(
               <span class="lib-item-open" aria-hidden="true">
                 <i data-lucide="play" />
               </span>
-              <div class="lib-item-label">{game.name}</div>
+              <div class="lib-item-label" data-sub-encoded style={`font-family:${SUB_FONT_STACK}`}>
+                {label}
+              </div>
               <button class="lib-mark" data-fav type="button" title="Favorite">
                 <svg
                   viewBox="0 0 24 24"

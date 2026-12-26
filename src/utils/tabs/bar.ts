@@ -60,6 +60,19 @@ function normalizeHistoryUrl(url: string) {
   }
 }
 
+function internalHistoryPath(url: string): string | null {
+  if (url.startsWith('/')) return url;
+  if (url.startsWith('lunar://')) {
+    const rest = url.slice('lunar://'.length).replace(/^\/+/, '');
+    return rest ? `/${rest}` : '/new';
+  }
+  return null;
+}
+
+function normalizeHistoryEntry(url: string): string {
+  return internalHistoryPath(url) ?? url;
+}
+
 function navAction(id: number, fn: () => void) {
   spinnerTimeout(id);
   try {
@@ -107,6 +120,7 @@ function syncActiveControls() {
 }
 
 function recordTabHistory(id: number, url: string) {
+  url = normalizeHistoryEntry(url);
   const history = tabHistory.get(id) ?? [];
   const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
   const pending = pendingHistoryMove.get(id);
@@ -116,7 +130,7 @@ function recordTabHistory(id: number, url: string) {
     const expected = [
       pending.targetUrl,
       history[pending.targetIndex],
-      history[pending.targetIndex + pending.direction],
+      history[pending.previousIndex],
     ];
     const matchesTarget = expected.some(
       entry => entry !== undefined && normalizeHistoryUrl(entry) === normalizedUrl,
@@ -159,6 +173,7 @@ function recordTabHistory(id: number, url: string) {
 }
 
 function recordHistoryPop(id: number, url: string) {
+  url = normalizeHistoryEntry(url);
   const normalizedUrl = normalizeHistoryUrl(url);
   const history = tabHistory.get(id) ?? [];
   const index = tabHistoryIndex.get(id) ?? (history.length ? history.length - 1 : -1);
@@ -167,7 +182,7 @@ function recordHistoryPop(id: number, url: string) {
   pendingHistoryMove.delete(id);
 
   const candidates = pending
-    ? [pending.targetIndex, pending.targetIndex + pending.direction]
+    ? [pending.targetIndex, pending.previousIndex]
     : [index - 1, index + 1, index];
   let match = -1;
   for (const candidate of candidates) {
@@ -219,14 +234,14 @@ function moveHistory(direction: -1 | 1) {
 
   navAction(id, () => {
     const scramFrame = scramFrames.get(id);
-    if (stepFrameHistory(scramFrame, direction)) return;
-
-    if (targetUrl.startsWith('/')) {
-      setFrameSrc(iframe, internalAppUrl(targetUrl));
-      urls.set(id, targetUrl);
-      emit(id, targetUrl);
+    const internalPath = internalHistoryPath(targetUrl);
+    if (internalPath) {
+      setFrameSrc(iframe, internalAppUrl(internalPath));
+      urls.set(id, internalPath);
+      emit(id, internalPath);
       return;
     }
+    if (stepFrameHistory(scramFrame, direction)) return;
 
     void visit(id, iframe, targetUrl).catch(() => {
       if (pendingHistoryMove.get(id) === pending) {
@@ -237,13 +252,15 @@ function moveHistory(direction: -1 | 1) {
     });
   });
 
-  pending.timeout = window.setTimeout(() => {
-    if (pendingHistoryMove.get(id) === pending) {
-      pendingHistoryMove.delete(id);
-      if (!pending.observed) tabHistoryIndex.set(id, pending.previousIndex);
-      syncNavButtons();
-    }
-  }, 12_000);
+  if (!pending.timeout) {
+    pending.timeout = window.setTimeout(() => {
+      if (pendingHistoryMove.get(id) === pending) {
+        pendingHistoryMove.delete(id);
+        if (!pending.observed) tabHistoryIndex.set(id, pending.previousIndex);
+        syncNavButtons();
+      }
+    }, 12_000);
+  }
 }
 
 back?.addEventListener('click', () => {

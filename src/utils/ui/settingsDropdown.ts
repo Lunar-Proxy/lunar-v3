@@ -1,6 +1,7 @@
 import { replaceIcons } from './icons';
 
 const refreshers = new WeakMap<HTMLSelectElement, () => void>();
+const closers = new WeakMap<HTMLElement, () => void>();
 
 function requireDirectControlClick(label: HTMLLabelElement): void {
   const onPointer = (event: Event) => {
@@ -86,6 +87,7 @@ function decorate(select: HTMLSelectElement): void {
     window.removeEventListener('scroll', position, true);
     if (restoreFocus) trigger.focus();
   };
+  closers.set(wrapper, () => close());
   const position = () => {
     const rect = trigger.getBoundingClientRect();
     const height = menu.offsetHeight;
@@ -177,10 +179,15 @@ export function enhanceSettingsDropdowns(root: Document | ShadowRoot | HTMLEleme
     root.querySelectorAll<HTMLElement>('.settings-dropdown').forEach(dropdown => {
       if (dropdown.contains(target)) return;
       const menu = dropdown.querySelector<HTMLElement>('.settings-dropdown-menu');
-      const trigger = dropdown.querySelector<HTMLButtonElement>('.settings-dropdown-trigger');
       if (menu && !menu.hidden) {
-        menu.hidden = true;
-        trigger?.setAttribute('aria-expanded', 'false');
+        const close = closers.get(dropdown);
+        if (close) close();
+        else {
+          menu.hidden = true;
+          dropdown
+            .querySelector<HTMLButtonElement>('.settings-dropdown-trigger')
+            ?.setAttribute('aria-expanded', 'false');
+        }
       }
     });
   });

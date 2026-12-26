@@ -7,6 +7,7 @@ type FilterRule = {
   excludedTypes: Set<string>;
   domains: string[];
   excludedDomains: string[];
+  denyAllow: string[];
   thirdParty?: boolean;
   matchCase: boolean;
   literal: string;
@@ -17,7 +18,304 @@ export type EasyListMatcher = {
     url: string | URL,
     options?: { documentUrl?: string | URL | null; destination?: string },
   ): boolean;
+  cosmeticCss(hostname: string): string;
+  extendedCosmetic(hostname: string): Array<{ selector: string; text: string }>;
 };
+
+type ExtendedCosmeticRule = { selector: string; text: string };
+
+type CosmeticRules = {
+  generic: Set<string>;
+  domain: Map<string, Set<string>>;
+  exceptions: Map<string, Set<string>>;
+  genericExceptions: Set<string>;
+  wildcard: Array<{ pattern: RegExp; selector: string }>;
+  wildcardExceptions: Array<{ pattern: RegExp; selector: string }>;
+  extended: Map<string, ExtendedCosmeticRule[]>;
+  wildcardExtended: Array<{ pattern: RegExp; rule: ExtendedCosmeticRule }>;
+  genericDisabled: Set<string>;
+  specificDisabled: Set<string>;
+  allDisabled: Set<string>;
+  wildcardGenericDisabled: RegExp[];
+  wildcardSpecificDisabled: RegExp[];
+  wildcardAllDisabled: RegExp[];
+};
+
+const COSMETIC_CHUNK_SIZE = 200;
+
+function wildcardDomainPattern(domain: string): RegExp {
+  const source = domain
+    .split('*')
+    .map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('.*');
+  return new RegExp(`^(?:.+\\.)?${source}$`, 'i');
+}
+
+function addDomainSet(map: Map<string, Set<string>>, domain: string, selector: string): void {
+  let set = map.get(domain);
+  if (!set) {
+    set = new Set();
+    map.set(domain, set);
+  }
+  set.add(selector);
+}
+
+function parseCosmeticDomains(raw: string): { include: string[]; exclude: string[] } {
+  const include: string[] = [];
+  const exclude: string[] = [];
+  if (!raw.trim()) return { include, exclude };
+  for (const part of raw.split(',')) {
+    let domain = part.trim().toLowerCase();
+    const negated = domain.startsWith('~');
+    if (negated) domain = domain.slice(1);
+    if (!domain || !/^[a-z0-9*._-]+$/.test(domain)) continue;
+    if (negated) exclude.push(domain);
+    else include.push(domain);
+  }
+  return { include, exclude };
+}
+
+function parseCosmeticRule(line: string, rules: CosmeticRules): boolean {
+  if (!line || line.startsWith('!') || line.startsWith('[')) return false;
+  let rawDomain: string;
+  let selector: string;
+  let exception = false;
+  const exceptionIndex = line.indexOf('#@#');
+  if (exceptionIndex !== -1) {
+    rawDomain = line.slice(0, exceptionIndex);
+    selector = line.slice(exceptionIndex + 3);
+    exception = true;
+  } else {
+    const normalIndex = line.indexOf('##');
+    if (normalIndex === -1) return false;
+    rawDomain = line.slice(0, normalIndex);
+    selector = line.slice(normalIndex + 2);
+  }
+  selector = selector.trim();
+  if (!selector || selector.length > 1000) return false;
+  if (/[{}]/.test(selector) || /[\u0000-\u001f\u007f]/.test(selector)) return false;
+  if (/:has-text\(|:matches-css|:-abp-|:xpath\(|:upward\(|:remove\(|:style\(/i.test(selector))
+    return false;
+
+  const { include, exclude } = parseCosmeticDomains(rawDomain);
+
+  if (exception) {
+    if (!include.length && !exclude.length) {
+      rules.genericExceptions.add(selector);
+      return true;
+    }
+    for (const domain of [...include, ...exclude]) {
+      if (domain.includes('*')) {
+        rules.wildcardExceptions.push({ pattern: wildcardDomainPattern(domain), selector });
+      } else {
+        addDomainSet(rules.exceptions, domain, selector);
+      }
+    }
+    return true;
+  }
+
+  if (!include.length) {
+    rules.generic.add(selector);
+    for (const domain of exclude) addDomainSet(rules.exceptions, domain, selector);
+    return true;
+  }
+  for (const domain of include) {
+    if (domain.includes('*')) {
+      rules.wildcard.push({ pattern: wildcardDomainPattern(domain), selector });
+    } else {
+      addDomainSet(rules.domain, domain, selector);
+    }
+  }
+  for (const domain of exclude) addDomainSet(rules.exceptions, domain, selector);
+  return true;
+}
+
+function hasBalancedGroups(value: string): boolean {
+  let parens = 0;
+  let brackets = 0;
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index];
+    if (char === '\\') {
+      index++;
+      continue;
+    }
+    if (char === '(') parens++;
+    else if (char === ')') parens--;
+    else if (char === '[') brackets++;
+    else if (char === ']') brackets--;
+    if (parens < 0 || brackets < 0) return false;
+  }
+  return parens === 0 && brackets === 0;
+}
+
+function splitHasText(selector: string): { selector: string; text: string } | null {
+  const marker = ':has-text(';
+  let from = 0;
+  while (true) {
+    const index = selector.indexOf(marker, from);
+    if (index === -1) return null;
+    const base = selector.slice(0, index);
+    if (hasBalancedGroups(base)) {
+      let depth = 1;
+      let end = index + marker.length;
+      for (; end < selector.length && depth > 0; end++) {
+        const char = selector[end];
+        if (char === '\\') {
+          end++;
+          continue;
+        }
+        if (char === '(') depth++;
+        else if (char === ')') depth--;
+      }
+      if (depth !== 0) return null;
+      const text = selector.slice(index + marker.length, end - 1).trim();
+      if (!base.trim() || !text || selector.slice(end).trim()) return null;
+      return { selector: base.trim(), text };
+    }
+    from = index + marker.length;
+  }
+}
+
+function addExtendedRule(rules: CosmeticRules, domain: string, rule: ExtendedCosmeticRule): void {
+  if (domain.includes('*')) {
+    rules.wildcardExtended.push({ pattern: wildcardDomainPattern(domain), rule });
+    return;
+  }
+  const bucket = rules.extended.get(domain) ?? [];
+  bucket.push(rule);
+  rules.extended.set(domain, bucket);
+}
+
+function parseExtendedCosmeticRule(line: string, rules: CosmeticRules): boolean {
+  if (!line || line.startsWith('!') || line.startsWith('[')) return false;
+  const index = line.indexOf('#?#');
+  if (index === -1) return false;
+  const rawDomain = line.slice(0, index);
+  const selector = line.slice(index + 3).trim();
+  if (!selector || selector.length > 1000 || /[{}]/.test(selector)) return false;
+  if (/[\u0000-\u001f\u007f]/.test(selector)) return false;
+
+  const { include } = parseCosmeticDomains(rawDomain);
+  const hasText = splitHasText(selector);
+  if (hasText) {
+    if (!include.length) addExtendedRule(rules, '*', hasText);
+    for (const domain of include) addExtendedRule(rules, domain, hasText);
+    return true;
+  }
+  if (/:has-text\(|:-abp-|:xpath\(/i.test(selector)) return false;
+  if (!include.length) rules.generic.add(selector);
+  for (const domain of include) {
+    if (domain.includes('*'))
+      rules.wildcard.push({ pattern: wildcardDomainPattern(domain), selector });
+    else addDomainSet(rules.domain, domain, selector);
+  }
+  return true;
+}
+
+function parseCosmeticOptionRule(line: string, rules: CosmeticRules): boolean {
+  const text = line.trim();
+  if (!text.startsWith('@@')) return false;
+  const dollar = text.lastIndexOf('$');
+  if (dollar < 0) return false;
+  const options = text
+    .slice(dollar + 1)
+    .split(',')
+    .map(option => option.trim().toLowerCase());
+  let all = false;
+  let generic = false;
+  let specific = false;
+  const domains: string[] = [];
+  for (const option of options) {
+    const [name, value] = option.split('=', 2);
+    if (name === 'elemhide' || name === 'ehide') all = true;
+    else if (name === 'generichide') generic = true;
+    else if (name === 'specifichide' || name === 'shide') specific = true;
+    else if (name === 'domain' && value) {
+      for (const part of value.split('|')) {
+        const domain = part.trim().toLowerCase();
+        if (domain) domains.push(domain);
+      }
+    }
+  }
+  if (!all && !generic && !specific) return false;
+
+  if (!domains.length) {
+    const pattern = text.slice(2, dollar).trim();
+    let host = '';
+    const strong = /^\|\|([a-z0-9*._-]+)/i.exec(pattern);
+    if (strong) host = strong[1].toLowerCase();
+    else {
+      let raw = pattern.replace(/^\|/, '');
+      if (raw.startsWith('://')) raw = `http${raw}`;
+      else if (!raw.includes('://')) raw = `http://${raw.replace(/^\/+/, '')}`;
+      try {
+        host = new URL(raw).hostname.toLowerCase().replace(/\.$/, '');
+      } catch {}
+    }
+    if (host) domains.push(host);
+  }
+  if (!domains.length) return false;
+
+  for (const domain of domains) {
+    const pattern = domain.includes('*') ? wildcardDomainPattern(domain) : null;
+    if (all) {
+      if (pattern) rules.wildcardAllDisabled.push(pattern);
+      else rules.allDisabled.add(domain);
+    }
+    if (generic) {
+      if (pattern) rules.wildcardGenericDisabled.push(pattern);
+      else rules.genericDisabled.add(domain);
+    }
+    if (specific) {
+      if (pattern) rules.wildcardSpecificDisabled.push(pattern);
+      else rules.specificDisabled.add(domain);
+    }
+  }
+  return true;
+}
+
+function buildCosmeticCss(selectors: readonly string[]): string {
+  if (!selectors.length) return '';
+  let css = '';
+  for (let index = 0; index < selectors.length; index += COSMETIC_CHUNK_SIZE) {
+    css += `${selectors.slice(index, index + COSMETIC_CHUNK_SIZE).join(',')}{display:none!important}\n`;
+  }
+  return css;
+}
+
+function collectDomainSelectors(
+  hostname: string,
+  map: Map<string, Set<string>>,
+  target: Set<string>,
+): void {
+  let current = hostname;
+  while (current) {
+    const bucket = map.get(current);
+    if (bucket) {
+      for (const selector of bucket) target.add(selector);
+    }
+    const dot = current.indexOf('.');
+    if (dot === -1) break;
+    current = current.slice(dot + 1);
+  }
+}
+
+function hostInDomainSet(hostname: string, set: Set<string>): boolean {
+  if (!set.size) return false;
+  let current = hostname;
+  while (current) {
+    if (set.has(current)) return true;
+    const dot = current.indexOf('.');
+    if (dot === -1) break;
+    current = current.slice(dot + 1);
+  }
+  return false;
+}
+
+function matchesWildcard(hostname: string, patterns: readonly RegExp[]): boolean {
+  for (const pattern of patterns) if (pattern.test(hostname)) return true;
+  return false;
+}
 
 const RESOURCE_TYPES = new Set([
   'document',
@@ -167,6 +465,7 @@ function parseRule(line: string): FilterRule | null {
   const excludedTypes = new Set<string>();
   const domains: string[] = [];
   const excludedDomains: string[] = [];
+  const denyAllow: string[] = [];
   let thirdParty: boolean | undefined;
   let matchCase = false;
   let important = false;
@@ -192,11 +491,12 @@ function parseRule(line: string): FilterRule | null {
         else if (domain) domains.push(domain.toLowerCase());
       }
     } else if (!negated && name.startsWith('denyallow=')) {
-      excludedDomains.push(
+      denyAllow.push(
         ...option
           .slice(option.indexOf('=') + 1)
           .split('|')
-          .map(domain => domain.toLowerCase()),
+          .map(domain => domain.toLowerCase())
+          .filter(Boolean),
       );
     } else if (
       COSMETIC_ONLY_OPTIONS.has(name.split('=', 1)[0]) ||
@@ -222,6 +522,7 @@ function parseRule(line: string): FilterRule | null {
     excludedTypes,
     domains,
     excludedDomains,
+    denyAllow,
     thirdParty,
     matchCase,
     literal: longestLiteral(pattern, matchCase),
@@ -242,7 +543,12 @@ function registrableDomain(host: string): string {
 
 function destinationMatches(rule: FilterRule, destination: string): boolean {
   const type = destination.toLowerCase();
-  const normalized = type === 'iframe' || type === 'frame' ? 'subdocument' : type;
+  const normalized =
+    type === 'iframe' || type === 'frame'
+      ? 'subdocument'
+      : type === '' || type === 'fetch'
+        ? 'xmlhttprequest'
+        : type;
   if (rule.types.size && !rule.types.has(normalized)) return false;
   if (rule.excludedTypes.has(normalized)) return false;
   return true;
@@ -264,6 +570,22 @@ function partyMatches(rule: FilterRule, requestHost: string, documentHost: strin
 export function compileEasyList(text: string): EasyListMatcher {
   const hostRules = new Map<string, FilterRule[]>();
   const genericRules: FilterRule[] = [];
+  const cosmetic: CosmeticRules = {
+    generic: new Set(),
+    domain: new Map(),
+    exceptions: new Map(),
+    genericExceptions: new Set(),
+    wildcard: [],
+    wildcardExceptions: [],
+    extended: new Map(),
+    wildcardExtended: [],
+    genericDisabled: new Set(),
+    specificDisabled: new Set(),
+    allDisabled: new Set(),
+    wildcardGenericDisabled: [],
+    wildcardSpecificDisabled: [],
+    wildcardAllDisabled: [],
+  };
 
   const lines = text.split(/\r?\n/);
   const disabled = new Set<string>();
@@ -280,8 +602,12 @@ export function compileEasyList(text: string): EasyListMatcher {
 
   for (const line of lines) {
     if (disabled.has(line.trim())) continue;
+    if (parseCosmeticOptionRule(line, cosmetic)) continue;
     const rule = parseRule(line);
-    if (!rule) continue;
+    if (!rule) {
+      if (!parseExtendedCosmeticRule(line, cosmetic)) parseCosmeticRule(line, cosmetic);
+      continue;
+    }
     if (rule.host) {
       const candidates = hostRules.get(rule.host) ?? [];
       candidates.push(rule);
@@ -326,10 +652,98 @@ export function compileEasyList(text: string): EasyListMatcher {
     genericIndex.set(bestGram, bucket);
   }
 
+  const genericCosmeticSelectors = [...cosmetic.generic].filter(
+    selector => !cosmetic.genericExceptions.has(selector),
+  );
+  const genericCosmeticCss = buildCosmeticCss(genericCosmeticSelectors);
+  const cosmeticCache = new Map<string, string>();
+
+  const cosmeticFor = (rawHostname: string): string => {
+    const hostname = (rawHostname || '').toLowerCase().replace(/\.$/, '');
+    if (!hostname) return '';
+    const cached = cosmeticCache.get(hostname);
+    if (cached !== undefined) return cached;
+
+    const allDisabled =
+      hostInDomainSet(hostname, cosmetic.allDisabled) ||
+      matchesWildcard(hostname, cosmetic.wildcardAllDisabled);
+    if (allDisabled) {
+      cosmeticCache.set(hostname, '');
+      return '';
+    }
+    const genericDisabled =
+      hostInDomainSet(hostname, cosmetic.genericDisabled) ||
+      matchesWildcard(hostname, cosmetic.wildcardGenericDisabled);
+    const specificDisabled =
+      hostInDomainSet(hostname, cosmetic.specificDisabled) ||
+      matchesWildcard(hostname, cosmetic.wildcardSpecificDisabled);
+
+    const hostExceptions = new Set<string>(cosmetic.genericExceptions);
+    collectDomainSelectors(hostname, cosmetic.exceptions, hostExceptions);
+    for (const rule of cosmetic.wildcardExceptions) {
+      if (rule.pattern.test(hostname)) hostExceptions.add(rule.selector);
+    }
+
+    const domainSelectors = new Set<string>();
+    if (!specificDisabled) {
+      collectDomainSelectors(hostname, cosmetic.domain, domainSelectors);
+      for (const rule of cosmetic.wildcard) {
+        if (rule.pattern.test(hostname)) domainSelectors.add(rule.selector);
+      }
+    }
+
+    let css = '';
+    if (!genericDisabled) {
+      if (hostExceptions.size === 0) {
+        css = genericCosmeticCss;
+      } else {
+        const available: string[] = [];
+        for (const selector of genericCosmeticSelectors) {
+          if (!hostExceptions.has(selector)) available.push(selector);
+        }
+        css = buildCosmeticCss(available);
+      }
+    }
+    if (domainSelectors.size) {
+      const available: string[] = [];
+      for (const selector of domainSelectors) {
+        if (!hostExceptions.has(selector)) available.push(selector);
+      }
+      if (available.length) css += buildCosmeticCss(available);
+    }
+
+    if (cosmeticCache.size >= 64) {
+      const oldest = cosmeticCache.keys().next().value;
+      if (oldest !== undefined) cosmeticCache.delete(oldest);
+    }
+    cosmeticCache.set(hostname, css);
+    return css;
+  };
+
+  const extendedFor = (rawHostname: string): ExtendedCosmeticRule[] => {
+    const hostname = (rawHostname || '').toLowerCase().replace(/\.$/, '');
+    if (!hostname) return [];
+    const result: ExtendedCosmeticRule[] = [];
+    let current = hostname;
+    while (current) {
+      const bucket = cosmetic.extended.get(current);
+      if (bucket) result.push(...bucket);
+      const dot = current.indexOf('.');
+      if (dot === -1) break;
+      current = current.slice(dot + 1);
+    }
+    for (const entry of cosmetic.wildcardExtended) {
+      if (entry.pattern.test(hostname)) result.push(entry.rule);
+    }
+    return result;
+  };
+
   const memo = new Map<string, boolean>();
   const MEMO_LIMIT = 1024;
 
   return {
+    cosmeticCss: cosmeticFor,
+    extendedCosmetic: extendedFor,
     isBlocked(input, options = {}) {
       let url: URL;
       try {
@@ -361,6 +775,8 @@ export function compileEasyList(text: string): EasyListMatcher {
       const test = (rule: FilterRule): boolean => {
         if (
           !destinationMatches(rule, destination) ||
+          (rule.denyAllow.length > 0 &&
+            rule.denyAllow.some(domain => hostMatches(url.hostname.toLowerCase(), domain))) ||
           (documentHost && !domainMatches(rule, documentHost)) ||
           (rule.domains.length + rule.excludedDomains.length > 0 && !documentHost) ||
           (rule.thirdParty !== undefined &&

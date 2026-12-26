@@ -214,15 +214,13 @@ function assertArtifacts(files: string[]): void {
     }
     throw new Error(`[obfuscate] strict artifact check failed: ${detail}`);
   }
-  if (manifest && hits.size) {
-    try {
-      const wasm = files.find(f => f.endsWith('.wasm'));
-      if (wasm && typeof WebAssembly.validate === 'function') {
-        const bytes = new Uint8Array(fsSync.readFileSync(wasm)).slice(0).buffer;
-        if (!WebAssembly.validate(bytes)) throw new Error('sanitized WASM artifact is invalid');
+  if (manifest) {
+    const wasm = files.find(f => f.endsWith('.wasm'));
+    if (wasm && typeof WebAssembly.validate === 'function') {
+      const bytes = new Uint8Array(fsSync.readFileSync(wasm));
+      if (!WebAssembly.validate(bytes)) {
+        throw new Error(`sanitized WASM artifact is invalid: ${wasm}`);
       }
-    } catch (err) {
-      console.log(`[obfuscate] warn: ${(err as Error).message}`);
     }
   }
 }
@@ -256,10 +254,10 @@ function isScript(filePath: string): boolean {
 
 const vocabTokens = manifest ? Object.values(manifest.vocabulary) : [];
 const reservedNamesAll = manifest
-  ? vocabTokens.map(t => `^\\${escapeRegExp(t.slice(1))}`)
+  ? vocabTokens.map(t => `^\\$?${escapeRegExp(t)}`)
   : ['^\\$veildens', '^\\$veildens\\$', '^\\$veildensController$'];
 const reservedStringsAll = manifest
-  ? vocabTokens.map(t => `\\${escapeRegExp(t.slice(1))}`)
+  ? vocabTokens.map(t => escapeRegExp(t))
   : ['\\$veildens', 'veildensController', 'veildens\\$'];
 
 const RESERVED_IDENTIFIERS = new Set([

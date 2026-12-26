@@ -5,7 +5,7 @@ import PageHead from '../components/PageHead.astro';
 import { gameKey } from '../utils/games/gameCatalog';
 import { getGames } from '../../server/games';
 import { internalAppUrl, isStaticDeployment } from '../utils/build';
-import { subEncode } from '../utils/ui/fontsub';
+import { SUB_FONT_STACK, subEncode } from '../utils/ui/fontsub';
 
 const wanted = Astro.url.searchParams.get('w') || '';
 const game = getGames().find(entry => gameKey(entry.name) === wanted) ?? null;
@@ -47,8 +47,13 @@ const gameData = game
               class="lesson-icon"
             />
           )}
-          <h1 data-lesson-name class="lesson-title">
-            {game?.name}
+          <h1
+            data-lesson-name
+            class="lesson-title"
+            data-sub-encoded={game ? '' : undefined}
+            style={game ? `font-family:${SUB_FONT_STACK}` : undefined}
+          >
+            {game ? subEncode(game.name) : ''}
           </h1>
           {game && (
             <div class="lesson-actions">

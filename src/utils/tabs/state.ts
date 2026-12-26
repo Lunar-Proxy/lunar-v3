@@ -60,7 +60,6 @@ export async function framePlugins(id: number): Promise<any[]> {
       this.tap(frame.hooks.init.post, (page: any) => {
         const top = page.window as Window;
         if (!top?.document) return;
-        const boundWindows = new WeakSet<Window>();
         const observedDocuments = new WeakSet<Document>();
         const boundFrames = new WeakSet<HTMLIFrameElement>();
 
@@ -86,34 +85,6 @@ export async function framePlugins(id: number): Promise<any[]> {
           try {
             href = resolveProxiedUrl(new URL(href, realBase).href);
           } catch {}
-          const target = (a.target || '').trim().toLowerCase();
-          const wantsNewTab =
-            button === 1 ||
-            Boolean(e.ctrlKey || e.metaKey || e.shiftKey) ||
-            (target !== '' && target !== '_self' && target !== '_top' && target !== '_parent');
-          let inside = false;
-          try {
-            inside = new URL(href).origin === new URL(realBase).origin;
-          } catch {}
-          if (inside) {
-            if (!wantsNewTab) return;
-            if (button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-              if (target && target !== '_self') {
-                a.target = '_self';
-                window.setTimeout(() => {
-                  try {
-                    a.target = target;
-                  } catch {}
-                }, 0);
-              }
-              return;
-            }
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            navigateInPlace(href);
-            return;
-          }
           openLinkInLunarTab(e, href, this.opener, {
             button,
             target: a.target,
@@ -151,8 +122,7 @@ export async function framePlugins(id: number): Promise<any[]> {
           }
           if (!doc) return;
 
-          if (!boundWindows.has(win)) {
-            boundWindows.add(win);
+          if (!observedDocuments.has(doc)) {
             const nativeOpen = win.open.bind(win);
             let realBase = win.location.href;
             try {
@@ -161,12 +131,11 @@ export async function framePlugins(id: number): Promise<any[]> {
             const guardedOpen = createLunarWindowOpenHandler(
               realBase,
               url => {
-                let inside = false;
+                let isAppOrigin = false;
                 try {
-                  const origin = new URL(url).origin;
-                  inside = origin === window.location.origin || origin === new URL(realBase).origin;
+                  isAppOrigin = new URL(url).origin === window.location.origin;
                 } catch {}
-                if (inside) return null;
+                if (isAppOrigin) return null;
                 if (getLinkTargetBehavior() === 'same-tab') {
                   navigateInPlace(url);
                   return win;
@@ -477,21 +446,22 @@ export const findTab = (id: number) =>
 export function decodeUrl(raw: string): string | null {
   try {
     const { prefix, codec } = wrapper.getConfig();
-    const prefixIndex = raw.indexOf(prefix);
-    if (prefixIndex >= 0) {
-      const after = raw.slice(prefixIndex + prefix.length).replace(/^\/+/, '');
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.origin !== window.location.origin) return null;
+
+    if (parsed.pathname.startsWith(prefix)) {
+      const after = parsed.pathname.slice(prefix.length).replace(/^\/+/, '');
       const segment = after.split(/[?#]/, 1)[0];
       if (segment) {
         const decoded = codec.decode(segment);
-        if (decoded.startsWith('http')) return decoded;
+        if (/^https?:\/\//i.test(decoded)) return decoded;
       }
     }
 
-    const path = new URL(raw).pathname;
-    const last = path.split('/').filter(Boolean).at(-1);
+    const last = parsed.pathname.split('/').filter(Boolean).at(-1);
     if (!last) return null;
     const decoded = codec.decode(last);
-    if (decoded?.startsWith('http')) return decoded;
+    if (/^https?:\/\//i.test(decoded)) return decoded;
     return null;
   } catch {
     return null;

@@ -5,10 +5,14 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const require = createRequire(import.meta.url);
 const ChiiWebSocketServer = require('chii/server/lib/WebSocketServer') as new () => any;
 type ChiiSession = { server: any; cleanup?: NodeJS.Timeout };
-const sessions = new Map<string, ChiiSession>();
 const SESSION_COOKIE = 'ci_ses';
 const MAX_SESSIONS = 64;
 const MAX_FIELD_LENGTH = 2048;
+const MAX_SOCKETS_PER_SESSION = 32;
+const MAX_SOCKETS_TOTAL = 256;
+const MAX_PAYLOAD = 1024 * 1024;
+const sessions = new Map<string, ChiiSession>();
+let activeSockets = 0;
 
 const secretHost = globalThis as { __chiiCookieSecret?: Buffer };
 const cookieSecret = (secretHost.__chiiCookieSecret ??= randomBytes(32));
@@ -28,7 +32,7 @@ function verify(value: string): string | null {
 }
 
 function field(value: string | null): string {
-  return (value ?? '').slice(0, MAX_FIELD_LENGTH);
+  return (value ?? '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, MAX_FIELD_LENGTH);
 }
 
 function evictOldestSession(): void {
@@ -38,6 +42,11 @@ function evictOldestSession(): void {
   clearTimeout(session.cleanup);
   sessions.delete(id);
   try {
+    for (const ws of session.server._wss.clients ?? []) {
+      try {
+        ws.terminate();
+      } catch {}
+    }
     session.server._wss.close();
   } catch {}
 }
@@ -115,15 +124,34 @@ export function createChiiUpgradeRouter(prefix: string) {
       sessions.set(id, session);
     } else {
       if (sessions.size >= MAX_SESSIONS) evictOldestSession();
-      session = { server: new ChiiWebSocketServer() };
+      const nextServer = new ChiiWebSocketServer();
+      try {
+        if (nextServer._wss?.options) nextServer._wss.options.maxPayload = MAX_PAYLOAD;
+        nextServer._wss?.on?.('error', () => {});
+      } catch {}
+      session = { server: nextServer };
       sessions.set(id, session);
     }
     const { server } = session;
     clearTimeout(session.cleanup);
     session.cleanup = undefined;
 
+    if (
+      activeSockets >= MAX_SOCKETS_TOTAL ||
+      (server._wss?.clients?.size ?? 0) >= MAX_SOCKETS_PER_SESSION
+    ) {
+      socket.destroy();
+      return true;
+    }
+
     try {
       server._wss.handleUpgrade(request, socket, head, (ws: any) => {
+        activeSockets++;
+        ws.on('error', () => {
+          try {
+            ws.terminate();
+          } catch {}
+        });
         try {
           ws.type = type;
           ws.id = channelId;
@@ -137,6 +165,7 @@ export function createChiiUpgradeRouter(prefix: string) {
             ws.target = field(query.get('target'));
           }
           ws.once('close', () => {
+            activeSockets = Math.max(0, activeSockets - 1);
             if (sessions.get(id) !== session) return;
             if (session!.cleanup) clearTimeout(session!.cleanup);
             session!.cleanup = setTimeout(() => {

@@ -1,15 +1,15 @@
-import { checkUserAgent } from '../ua';
+import { checkUserAgent } from '../userAgent';
 
 type UAData = { brands: { brand: string; version: string }[]; mobile: boolean; platform: string };
 type NavigatorWithUAData = Navigator & {
   userAgentData?: UAData & { getHighEntropyValues?: (hints: string[]) => Promise<unknown> };
   buildID?: string;
 };
-type Findings = { reason: string; weight: number }[];
 
 const INJECTED_GLOBAL =
   /^(?:\$?(?:cdc|wdc)_|__webdriver|__driver|__fxdriver|__selenium|__playwright|__pwInitScripts|__pw_manual|__puppeteer|_phantom$|callPhantom$|__nightmare|domAutomation|_Selenium|__lastWatir|__stopAllTimers|__carbon)/;
 const NATIVE = /\[native code\]/;
+const FUNCTION_TO_STRING = Function.prototype.toString;
 
 const PATCHABLE_NAV = [
   'webdriver',
@@ -24,16 +24,35 @@ const PATCHABLE_NAV = [
   'userAgentData',
   'hardwareConcurrency',
   'deviceMemory',
-];
+] as const;
 
-const nativeCall = (fn: unknown): boolean =>
-  typeof fn === 'function' && NATIVE.test(Function.prototype.toString.call(fn));
+const MOBILE_UA = /Mobile|Android|iPhone|iPad/i;
+const MOBILE_TOKEN = /Mobile/;
+const IOS_UA = /iPhone|iPad|iPod/;
+const APPLE_MOBILE_UA = /CriOS|FxiOS|EdgiOS/;
+const CHROME_VERSION = /Chrome\/(\d+)/;
+const FIREFOX_UA = /Firefox\/|FxiOS/;
+const SAFARI_UA = /Safari\//;
+const APPLE_WEBKIT_UA = /AppleWebKit\//;
+const PDF_NAME = /pdf/i;
+const SOFTWARE_GL = /swiftshader|llvmpipe|software/i;
+const UTC_ZONE = /^(?:Etc\/)?UTC$/i;
+const IOS_PLATFORM = /iphone|ipad|ipod/;
+
+const nativeCall = (fn: unknown): boolean => {
+  if (typeof fn !== 'function') return false;
+  try {
+    return NATIVE.test(FUNCTION_TO_STRING.call(fn));
+  } catch {
+    return false;
+  }
+};
 
 function platformMatches(claimed: string, platform: string): boolean {
   const value = platform.toLowerCase();
   if (!claimed) return true;
   if (claimed === 'android') return value.startsWith('android') || value.startsWith('linux');
-  if (claimed === 'ios') return /iphone|ipad|ipod/.test(value);
+  if (claimed === 'ios') return IOS_PLATFORM.test(value);
   if (claimed === 'windows') return value.startsWith('win');
   if (claimed === 'macos') return value.startsWith('mac');
   if (claimed === 'linux') return value.startsWith('linux');
@@ -55,6 +74,11 @@ function nodeGlobals(): boolean {
 }
 
 function patchedNavigatorProp(nav: Navigator): string | null {
+  try {
+    if (Object.getPrototypeOf(nav) !== Navigator.prototype) return '__proto__';
+  } catch {
+    return '__proto__';
+  }
   for (const key of PATCHABLE_NAV) {
     if (Object.getOwnPropertyDescriptor(nav, key)) return key;
   }
@@ -66,8 +90,10 @@ function patchedPrototypeGetter(): string | null {
     const descriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, key);
     if (descriptor?.get && !nativeCall(descriptor.get)) return key;
   }
-  const frame = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
-  if (frame?.get && !nativeCall(frame.get)) return 'contentWindow';
+  if (typeof HTMLIFrameElement !== 'undefined') {
+    const frame = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    if (frame?.get && !nativeCall(frame.get)) return 'contentWindow';
+  }
   return null;
 }
 
@@ -79,8 +105,12 @@ function webdriverPatched(nav: Navigator): boolean {
 }
 
 function toStringPatched(): boolean {
-  const toString = Function.prototype.toString;
-  return !NATIVE.test(toString.call(toString));
+  try {
+    if (Function.prototype.toString !== FUNCTION_TO_STRING) return true;
+    return !NATIVE.test(FUNCTION_TO_STRING.call(FUNCTION_TO_STRING));
+  } catch {
+    return true;
+  }
 }
 
 function softwareRenderer(): boolean {
@@ -90,86 +120,48 @@ function softwareRenderer(): boolean {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     if (!info) return false;
     const renderer = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
-    return /swiftshader|llvmpipe|software/i.test(renderer);
+    return SOFTWARE_GL.test(renderer);
   } catch {
     return false;
   }
 }
 
-function devtoolsOpen(): boolean {
-  const widthGap = window.outerWidth - window.innerWidth;
-  const heightGap = window.outerHeight - window.innerHeight;
-  return widthGap > 160 || heightGap > 160;
-}
-
-function cdpAttached(): boolean {
-  if (devtoolsOpen()) return false;
-  let prepare = 0;
-  let names = 0;
-  let stacks = 0;
-  const original = (
-    Error as unknown as { prepareStackTrace?: (error: Error, frames: unknown[]) => unknown }
-  ).prepareStackTrace;
-  (
-    Error as unknown as { prepareStackTrace?: (error: Error, frames: unknown[]) => unknown }
-  ).prepareStackTrace = (error, frames) => {
-    prepare++;
-    return typeof original === 'function' ? original(error, frames) : '';
-  };
-  class ProbeError extends Error {
-    get name() {
-      names++;
-      return super.name;
-    }
-  }
-  const probe = new ProbeError('probe');
-  try {
-    Object.defineProperty(probe, 'stack', {
-      configurable: true,
-      get() {
-        stacks++;
-        return '';
-      },
-    });
-  } catch {}
-  try {
-    console.debug(probe);
-  } finally {
-    (Error as unknown as { prepareStackTrace?: unknown }).prepareStackTrace = original;
-  }
-  return prepare > 0 || names > 1 || stacks > 0;
-}
-
 function exposedBinding(): string | null {
-  const scope = window as unknown as Record<string, unknown>;
-  const keys = Object.keys(scope);
-  const limit = Math.min(keys.length, 400);
-  for (let index = 0; index < limit; index++) {
-    let value: unknown;
-    try {
-      value = scope[keys[index]];
-    } catch {
-      continue;
+  try {
+    const scope = window as unknown as Record<string, unknown>;
+    const keys = Object.keys(scope);
+    for (let index = 0; index < keys.length; index++) {
+      let value: unknown;
+      try {
+        value = scope[keys[index]];
+      } catch {
+        continue;
+      }
+      if (typeof value !== 'function') continue;
+      try {
+        if (typeof (value as { __installed?: unknown }).__installed === 'boolean') {
+          return 'exposed-binding';
+        }
+        if (FUNCTION_TO_STRING.call(value).includes('exposeBindingHandle')) {
+          return 'exposed-binding';
+        }
+      } catch {}
     }
-    if (typeof value !== 'function') continue;
-    try {
-      if (typeof (value as { __installed?: unknown }).__installed === 'boolean')
-        return 'exposed-binding';
-      if (Function.prototype.toString.call(value).includes('exposeBindingHandle'))
-        return 'exposed-binding';
-    } catch {}
+    return null;
+  } catch {
+    return 'exposed-binding';
   }
-  return null;
 }
 
 function iframeMismatch(): string | null {
   if (!document.body) return null;
-  const frame = document.createElement('iframe');
-  frame.style.display = 'none';
-  document.body.append(frame);
+  let frame: HTMLIFrameElement | null = null;
   try {
+    frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    document.body.append(frame);
     const child = frame.contentWindow;
-    if (!child) return null;
+    if (!child) return 'iframe-missing';
     if (child === window) return 'iframe-window';
     if (child.navigator.userAgent !== navigator.userAgent) return 'iframe-ua';
     if (child.navigator.webdriver !== navigator.webdriver) return 'iframe-webdriver';
@@ -187,12 +179,14 @@ function iframeMismatch(): string | null {
     if (!!childData !== !!ownData) return 'iframe-uadata';
     if (childData && ownData && childData.platform !== ownData.platform)
       return 'iframe-uadata-platform';
-  } catch {
     return null;
+  } catch {
+    return 'iframe-error';
   } finally {
-    frame.remove();
+    try {
+      frame?.remove();
+    } catch {}
   }
-  return null;
 }
 
 function hasCodecs(): boolean {
@@ -204,17 +198,26 @@ function hasCodecs(): boolean {
   }
 }
 
-export const INPAGE_COOKIE = 'g1';
+export const INPAGE_COOKIE = 'g1v3';
 
 export function cachedVerdict(): 'blocked' | 'passed' | null {
   try {
-    const entry = document.cookie
-      .split(';')
-      .map(part => part.trim())
-      .find(part => part.startsWith(`${INPAGE_COOKIE}=`));
-    const value = entry?.slice(INPAGE_COOKIE.length + 1);
-    if (value === 'b') return 'blocked';
-    if (value === 'o') return 'passed';
+    const cookie = document.cookie;
+    if (!cookie) return null;
+    const prefix = `${INPAGE_COOKIE}=`;
+    let start = 0;
+    while (start < cookie.length) {
+      const end = cookie.indexOf(';', start);
+      const part = cookie.slice(start, end === -1 ? cookie.length : end).trim();
+      if (part.startsWith(prefix)) {
+        const value = part.slice(prefix.length);
+        if (value === 'b') return 'blocked';
+        if (value === 'o') return 'passed';
+        return null;
+      }
+      if (end === -1) break;
+      start = end + 1;
+    }
   } catch {}
   return null;
 }
@@ -226,9 +229,10 @@ export function cacheVerdict(blocked: boolean): void {
   } catch {}
 }
 
-export function automationReasonsSync(): string | null {
+function detectAutomation(): string | null {
   const nav = navigator as NavigatorWithUAData;
   const ua = nav.userAgent;
+  if (typeof ua !== 'string') return 'ua';
 
   if (nav.webdriver === true) return 'webdriver';
   const facts = checkUserAgent(ua);
@@ -240,25 +244,50 @@ export function automationReasonsSync(): string | null {
   if (patched) return `navigator-patched:${patched}`;
   if (webdriverPatched(nav)) return 'webdriver-patched';
 
-  const findings: Findings = [];
-  const add = (reason: string, weight: number) => findings.push({ reason, weight });
-  const verdict = () =>
-    findings.reduce((sum, finding) => sum + finding.weight, 0) >= 2
-      ? findings.map(finding => finding.reason).join('+')
-      : null;
+  const reasons: string[] = [];
+  let score = 0;
+  const add = (reason: string, weight: number) => {
+    reasons.push(reason);
+    score += weight;
+  };
+  const verdict = () => (score >= 2 ? reasons.join('+') : null);
+
+  const navPlatform = typeof nav.platform === 'string' ? nav.platform : '';
+  const navLanguage = typeof nav.language === 'string' ? nav.language : '';
+  const languages = nav.languages;
+  const plugins = nav.plugins;
+  const mimeTypes = nav.mimeTypes;
+  const uaData = nav.userAgentData;
+  const hardwareConcurrency = nav.hardwareConcurrency;
+  const deviceMemory = (nav as { deviceMemory?: number }).deviceMemory;
+  const vendor = nav.vendor;
+  const secureContext = window.isSecureContext;
+  const windowObject = window as unknown as { chrome?: unknown; safari?: unknown };
+  const outerWidth = window.outerWidth;
+  const outerHeight = window.outerHeight;
+  const screenWidth = screen.width;
+  const screenHeight = screen.height;
+  const availWidth = screen.availWidth;
+  const availHeight = screen.availHeight;
+  const chrome = CHROME_VERSION.exec(ua);
+  const mobileUa = MOBILE_UA.test(ua);
+  const ios = IOS_UA.test(ua);
+  const appleMobile = APPLE_MOBILE_UA.test(ua);
+  const firefox = FIREFOX_UA.test(ua);
 
   const prototype = patchedPrototypeGetter();
   if (prototype) add(`prototype-patched:${prototype}`, 2);
-  if (toStringPatched()) add('toString-patched', 1);
-  if (nav.appVersion !== ua.replace(/^Mozilla\//, '')) add('appversion', 1);
-  if (nav.permissions && !nativeCall(nav.permissions.query)) add('permissions-fake', 1);
-  if (!nav.hardwareConcurrency) add('hardware', 1);
+  if (toStringPatched()) add('toString-patched', 2);
+  // Firefox reports only "5.0 (platform)" for navigator.appVersion, so the
+  // full-UA comparison is Chromium/Safari-only.
+  if (!firefox && nav.appVersion !== ua.replace(/^Mozilla\//, '')) add('appversion', 1);
+  const permissions = nav.permissions;
+  if (permissions && !nativeCall(permissions.query)) add('permissions-fake', 1);
+  if (!hardwareConcurrency) add('hardware', 1);
   if (nav.cookieEnabled === false) add('cookies', 1);
-  if (window.outerWidth === 0 || window.outerHeight === 0) add('outer-size', 1);
-  if (screen.width === 0 || screen.height === 0) add('screen-size', 1);
-
-  if (screen.availWidth > screen.width || screen.availHeight > screen.height)
-    add('screen-avail', 1);
+  if (outerWidth === 0 || outerHeight === 0) add('outer-size', 1);
+  if (screenWidth === 0 || screenHeight === 0) add('screen-size', 1);
+  if (availWidth > screenWidth || availHeight > screenHeight) add('screen-avail', 1);
   if (!nativeCall(HTMLCanvasElement.prototype.toDataURL)) add('canvas-patched', 2);
   if (
     typeof WebGLRenderingContext !== 'undefined' &&
@@ -280,25 +309,20 @@ export function automationReasonsSync(): string | null {
     if (permission?.get && !nativeCall(permission.get)) add('notification-patched', 2);
   }
 
-  const mobileUa = /Mobile|Android|iPhone|iPad/i.test(ua);
   if (mobileUa && nav.maxTouchPoints === 0) add('touch', 1);
   if (mobileUa && !window.matchMedia('(pointer: coarse)').matches) add('pointer', 1);
 
-  const chrome = /Chrome\/(\d+)/.exec(ua);
-  const appleMobile = /CriOS|FxiOS|EdgiOS/.test(ua);
-  const ios = /iPhone|iPad|iPod/.test(ua);
-
   if (chrome && !appleMobile) {
     const major = Number(chrome[1]);
-    const data = nav.userAgentData;
-    if ((window as unknown as { chrome?: unknown }).chrome === undefined) add('chrome-object', 2);
-    if (major >= 90 && !data && window.isSecureContext) add('uadata-missing', 2);
-    if (data) {
-      if (data.mobile !== /Mobile/.test(ua)) add('uadata-mobile', 2);
+    if (windowObject.chrome === undefined) add('chrome-object', 2);
+    if (major >= 90 && !uaData && secureContext) add('uadata-missing', 2);
+    if (uaData) {
+      if (uaData.mobile !== MOBILE_TOKEN.test(ua)) add('uadata-mobile', 2);
+      const dataPlatform = typeof uaData.platform === 'string' ? uaData.platform : '';
       const claimed = facts.platform;
-      if (claimed && data.platform.toLowerCase() !== claimed) add('uadata-platform', 2);
-      if (!platformMatches(data.platform.toLowerCase(), nav.platform)) add('uadata-native', 1);
-      const brands = data.brands;
+      if (claimed && dataPlatform.toLowerCase() !== claimed) add('uadata-platform', 2);
+      if (!platformMatches(dataPlatform.toLowerCase(), navPlatform)) add('uadata-native', 1);
+      const brands = uaData.brands;
       if (!Array.isArray(brands) || brands.length === 0) add('uadata-brands', 1);
       else {
         if (!Object.isFrozen(brands)) add('uadata-brands-unfrozen', 1);
@@ -306,30 +330,33 @@ export function automationReasonsSync(): string | null {
           add('uadata-brand-version', 1);
         }
       }
-      if (!nativeCall(data.getHighEntropyValues)) add('uadata-fake', 2);
+      if (!nativeCall(uaData.getHighEntropyValues)) add('uadata-fake', 2);
     }
-    if (window.isSecureContext && !(nav as { deviceMemory?: number }).deviceMemory) {
+    if (secureContext && !deviceMemory) {
       add('device-memory', 1);
     }
     if (!ios && !hasCodecs()) add('codecs', 1);
   }
 
-  if (!Object.isFrozen(nav.languages)) add('languages-unfrozen', 1);
+  if (!Object.isFrozen(languages)) add('languages-unfrozen', 1);
 
-  if (nav.userAgentData && !window.isSecureContext) add('uadata-insecure', 2);
-  if (nav.hardwareConcurrency > 64) add('hardware-range', 1);
+  if (uaData && !secureContext) add('uadata-insecure', 2);
+  if (hardwareConcurrency > 64) add('hardware-range', 1);
   try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    const zone = resolved.timeZone ?? '';
     if (!zone) add('timezone', 1);
-    else if (/^(?:Etc\/)?UTC$/i.test(zone) && new Date().getTimezoneOffset() !== 0)
+    else if (UTC_ZONE.test(zone) && new Date().getTimezoneOffset() !== 0) {
       add('timezone-mismatch', 2);
-    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+    }
+    const locale = resolved.locale;
     if (
       locale &&
-      nav.language &&
-      !locale.toLowerCase().startsWith(nav.language.toLowerCase().split('-')[0])
-    )
+      navLanguage &&
+      !locale.toLowerCase().startsWith(navLanguage.toLowerCase().split('-')[0])
+    ) {
       add('locale', 1);
+    }
   } catch {}
   if (!nativeCall(Date.prototype.getTimezoneOffset)) add('date-patched', 2);
   if (typeof Intl !== 'undefined' && !nativeCall(Intl.DateTimeFormat.prototype.resolvedOptions))
@@ -340,32 +367,30 @@ export function automationReasonsSync(): string | null {
     add('mimetypes-patched', 2);
 
   if (!ios) {
-    const firefox = /Firefox\/|FxiOS/.test(ua);
-    const safari = !chrome && !firefox && /Safari\//.test(ua) && /AppleWebKit\//.test(ua);
-    if (chrome && nav.vendor !== 'Google Inc.') add('vendor', 1);
-    if (firefox && nav.vendor !== '') add('vendor', 1);
-    if (safari && nav.vendor !== 'Apple Computer, Inc.') add('vendor', 1);
+    const safari = !chrome && !firefox && SAFARI_UA.test(ua) && APPLE_WEBKIT_UA.test(ua);
+    if (chrome && vendor !== 'Google Inc.') add('vendor', 1);
+    if (firefox && vendor !== '') add('vendor', 1);
+    if (safari && vendor !== 'Apple Computer, Inc.') add('vendor', 1);
     if (firefox && !nav.buildID) add('firefox-buildid', 2);
-    if (safari && !(window as unknown as { safari?: unknown }).safari) add('safari-object', 1);
-    if (!platformMatches(facts.platform, nav.platform)) add('platform', 1);
-    if (!Array.isArray(nav.languages) || !nav.languages.includes(nav.language)) add('languages', 1);
-    if (nav.languages.length === 0) add('languages-empty', 1);
+    if (safari && !windowObject.safari) add('safari-object', 1);
+    if (!platformMatches(facts.platform, navPlatform)) add('platform', 1);
+    if (!Array.isArray(languages) || !languages.includes(navLanguage)) add('languages', 1);
+    if (!Array.isArray(languages) || languages.length === 0) add('languages-empty', 1);
 
-    const desktop = !/Mobile|Android|iPhone|iPad/i.test(ua);
-    if (desktop && chrome) {
-      if (nav.plugins.length === 0) add('plugins', 1);
-      else if (!(nav.plugins instanceof PluginArray)) add('plugins-fake', 2);
+    if (!mobileUa && chrome) {
+      if (plugins.length === 0) add('plugins', 1);
+      else if (!(plugins instanceof PluginArray)) add('plugins-fake', 2);
       else {
         let pdf = false;
-        for (let index = 0; index < nav.plugins.length; index++) {
-          if (/pdf/i.test(nav.plugins[index].name)) {
+        for (let index = 0; index < plugins.length; index++) {
+          if (PDF_NAME.test(plugins[index].name)) {
             pdf = true;
             break;
           }
         }
         if (!pdf) add('plugins-fake', 2);
       }
-      if (nav.mimeTypes.length > 0 && !(nav.mimeTypes instanceof MimeTypeArray)) {
+      if (mimeTypes.length > 0 && !(mimeTypes instanceof MimeTypeArray)) {
         add('mimetypes-fake', 2);
       }
       if ((nav as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false) {
@@ -376,12 +401,19 @@ export function automationReasonsSync(): string | null {
 
   const binding = exposedBinding();
   if (binding) add(binding, 2);
-  if (cdpAttached()) add('cdp', 2);
   const early = verdict();
   if (early) return early;
   const frame = iframeMismatch();
   if (frame) add(frame, 2);
   return verdict();
+}
+
+export function automationReasonsSync(): string | null {
+  try {
+    return detectAutomation();
+  } catch {
+    return 'error';
+  }
 }
 
 async function workerMismatch(): Promise<string | null> {
@@ -391,7 +423,7 @@ async function workerMismatch(): Promise<string | null> {
     url = URL.createObjectURL(
       new Blob(
         [
-          'postMessage({ua:navigator.userAgent,wd:navigator.webdriver,platform:navigator.platform,languages:navigator.languages,hc:navigator.hardwareConcurrency,dm:navigator.deviceMemory,uad:navigator.userAgentData?navigator.userAgentData.platform:null,dpr:devicePixelRatio,uadb:navigator.userAgentData?navigator.userAgentData.brands.map(b=>b.brand).join():null})',
+          'postMessage({ua:navigator.userAgent,wd:navigator.webdriver,platform:navigator.platform,languages:navigator.languages,hc:navigator.hardwareConcurrency,dm:navigator.deviceMemory,uad:navigator.userAgentData?navigator.userAgentData.platform:null,dpr:typeof devicePixelRatio==="number"?devicePixelRatio:null,uadb:navigator.userAgentData?navigator.userAgentData.brands.map(b=>b.brand).join():null})',
         ],
         { type: 'text/javascript' },
       ),
@@ -405,7 +437,7 @@ async function workerMismatch(): Promise<string | null> {
       hc?: number;
       dm?: number;
       uad?: string | null;
-      dpr?: number;
+      dpr?: number | null;
       uadb?: string | null;
     }>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -423,6 +455,7 @@ async function workerMismatch(): Promise<string | null> {
         reject(new Error('worker'));
       };
     });
+    if (!data || typeof data !== 'object') return null;
     if (data.ua !== navigator.userAgent) return 'worker-ua';
     if (data.wd === true && navigator.webdriver !== true) return 'worker-webdriver';
     if (data.platform !== navigator.platform) return 'worker-platform';
@@ -452,9 +485,9 @@ async function workerMismatch(): Promise<string | null> {
 }
 
 async function permissionsMismatch(): Promise<boolean> {
-  if (typeof Notification === 'undefined') return false;
-  if (Notification.permission !== 'denied') return false;
   try {
+    if (typeof Notification === 'undefined') return false;
+    if (Notification.permission !== 'denied') return false;
     const status = await navigator.permissions.query({ name: 'notifications' as PermissionName });
     return status.state !== 'denied';
   } catch {
@@ -462,15 +495,25 @@ async function permissionsMismatch(): Promise<boolean> {
   }
 }
 
+const PROBE_TIMEOUT_MS = 1500;
+
 export async function automationProbe(): Promise<string | null> {
-  const probes = Promise.all([permissionsMismatch(), workerMismatch()]);
-  const timeout = new Promise<[boolean, string | null]>(resolve =>
-    setTimeout(() => resolve([false, null]), 1500),
-  );
-  const [permissions, worker] = await Promise.race([probes, timeout]);
-  if (permissions) return 'permissions';
-  if (worker) return worker;
-  return softwareRenderer() ? 'software-gl' : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const probes = Promise.all([permissionsMismatch(), workerMismatch()])
+      .then(([permissions, worker]) => (permissions ? 'permissions' : worker))
+      .catch(() => null);
+    const timeout = new Promise<null>(resolve => {
+      timer = setTimeout(() => resolve(null), PROBE_TIMEOUT_MS);
+    });
+    const result = await Promise.race([probes, timeout]);
+    if (result) return result;
+    return softwareRenderer() ? 'software-gl' : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export async function automationReason(): Promise<string | null> {

@@ -1,10 +1,12 @@
 import type { IncomingMessage } from 'node:http';
+import { isIP } from 'node:net';
 import type { Socket } from 'node:net';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { createFrameCodec, type FrameCodecConfig } from '../../src/utils/proxy/frame-codec';
 
 const MAX_PAYLOAD = 4 * 1024 * 1024;
 const MAX_QUEUED_BYTES = 8 * 1024 * 1024;
+const MAX_QUEUED_MESSAGES = 1024;
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 type QueuedMessage = { data: Buffer | string; binary: boolean };
@@ -28,9 +30,34 @@ function close(socket: WebSocket, code: number, reason: Buffer | string): void {
   }
 }
 
+function firstValidIp(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return '';
+  const candidate = raw.split(',', 1)[0].trim();
+  return isIP(candidate) ? candidate : '';
+}
+
+function forwardedFor(
+  request: IncomingMessage,
+  trustedProxies: readonly string[],
+): string | undefined {
+  const remote = request.socket.remoteAddress;
+  if (!remote) return undefined;
+  const direct = remote.replace(/^::ffff:/, '');
+  const trusted = trustedProxies.some(proxy => proxy === remote || proxy === direct);
+  if (!trusted) return remote;
+  const cf = firstValidIp(request.headers['cf-connecting-ip']);
+  if (cf) return cf;
+  const xff = firstValidIp(request.headers['x-forwarded-for']);
+  if (xff) return xff;
+  const real = firstValidIp(request.headers['x-real-ip']);
+  return real || remote;
+}
+
 export function createFramedWispRouter(
   getWispPort: () => number | undefined,
   frameConfig: FrameCodecConfig,
+  trustedProxies: readonly string[] = ['127.0.0.1', '::1'],
 ): (request: IncomingMessage, socket: Socket, head: Buffer) => void {
   const server = new WebSocketServer({
     noServer: true,
@@ -76,9 +103,8 @@ export function createFramedWispRouter(
         ];
         const upstreamHeaders: Record<string, string> = {};
         if (request.headers.origin) upstreamHeaders.origin = request.headers.origin;
-        if (request.socket.remoteAddress) {
-          upstreamHeaders['x-forwarded-for'] = request.socket.remoteAddress;
-        }
+        const forwarded = forwardedFor(request, trustedProxies);
+        if (forwarded) upstreamHeaders['x-forwarded-for'] = forwarded;
         let upstream: WebSocket;
         try {
           upstream = new WebSocket(
@@ -131,7 +157,7 @@ export function createFramedWispRouter(
             }
             if (upstream.readyState !== WebSocket.CONNECTING) return;
             queuedBytes += size;
-            if (queuedBytes > MAX_QUEUED_BYTES) {
+            if (queued.length >= MAX_QUEUED_MESSAGES || queuedBytes > MAX_QUEUED_BYTES) {
               close(client, 1009, 'Wisp queue is full');
               upstream.terminate();
               return;

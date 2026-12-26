@@ -17,7 +17,7 @@ import {
   setFrameSrc,
 } from './state';
 
-const WAIT_MS = 12_000;
+const WAIT_MS = 25_000;
 
 function sameUrl(a: string, b: string): boolean {
   try {
@@ -179,8 +179,7 @@ export function getTabFrame(id: number): HTMLIFrameElement | null {
 }
 
 export function waitForController(timeout = 1500): Promise<void> {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator))
-    return Promise.resolve();
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return Promise.resolve();
   if (navigator.serviceWorker.controller) return Promise.resolve();
   return new Promise(resolve => {
     let timer = 0;
@@ -220,10 +219,11 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
       internal.origin === window.location.origin &&
       !internal.pathname.startsWith(wrapper.getConfig().prefix)
     ) {
-      urls.set(id, url);
-      emit(id, url);
       const target = internalAppUrl(url);
       if (isStaticDeployment()) await waitForController();
+      if (!isCurrent()) return;
+      urls.set(id, url);
+      emit(id, url);
       setFrameSrc(frameEl, target);
       finishVisit(id, token);
       spinner(id, false);
@@ -231,6 +231,7 @@ export async function visit(id: number, frameEl: HTMLIFrameElement, url: string)
     }
   } catch {}
 
+  urls.set(id, url);
   const early = decodeUrl(url) ?? tryDecodeURI(url) ?? url;
   if (early.startsWith('http')) void fetchIcon(id, early);
 

@@ -7,7 +7,6 @@ import { internalAppUrl } from '../build';
 import { createSkipViewTransitionsPlugin } from '../tabs/skipViewTransitions';
 import { loadScramjetUtils } from '../proxy/scramjetUtils';
 import { readStored, storageReady, writeStored } from '../storage';
-import { readSetting } from '../ui/settingsPrefs';
 import { withTimeout } from '../async';
 import { subDecode } from '../ui/fontsub';
 import { openSealed } from '../sealed';
@@ -45,9 +44,13 @@ function launchGame(): Game | null {
   const wanted = new URLSearchParams(window.location.search).get('w') || '';
   let stored: Game | null = null;
   try {
-    const raw = sessionStorage.getItem('_g7l');
-    stored = validGame(JSON.parse(openSealed(raw) ?? raw ?? 'null'));
-    sessionStorage.removeItem('_g7l');
+    const key = wanted ? `_g7l:${wanted}` : '_g7l';
+    const raw = sessionStorage.getItem(key) ?? sessionStorage.getItem('_g7l');
+    if (raw) {
+      stored = validGame(JSON.parse(openSealed(raw) ?? raw ?? 'null'));
+      sessionStorage.removeItem(key);
+      if (key !== '_g7l') sessionStorage.removeItem('_g7l');
+    }
   } catch {}
 
   if (embedded) return embedded;
@@ -60,20 +63,6 @@ const loading = document.querySelector<HTMLElement>('[data-lesson-loading]');
 const loadingText = document.querySelector<HTMLElement>('[data-lesson-status]');
 const refreshButton = document.querySelector<HTMLElement>('[data-lesson-refresh]');
 let gameFrame: { reload?: () => void } | null = null;
-
-function enterGameFullscreen(): void {
-  if (!embed || !readSetting('autoFullscreenGames', false)) return;
-  const result = embed.requestFullscreen?.();
-  if (!result) return;
-  result.catch(() => {
-    const retry = () => {
-      document.removeEventListener('pointerdown', retry, true);
-      const pending = embed?.requestFullscreen?.();
-      if (pending) void pending.catch(() => {});
-    };
-    document.addEventListener('pointerdown', retry, { once: true, capture: true });
-  });
-}
 
 function setLoading(message: string, error = false): void {
   if (loadingText) loadingText.textContent = message;
@@ -127,7 +116,6 @@ if (game && embed) {
       gameFrame = frame;
       gameNavigationStarted = true;
       frame.go(launchUrl);
-      enterGameFullscreen();
       const prefix = new URL(wrapper.getConfig().prefix, location.origin).pathname;
       const deadline = Date.now() + 30_000;
       const reveal = window.setInterval(() => {
@@ -162,7 +150,7 @@ if (!game && loading) {
 if (game) {
   const title = document.querySelector<HTMLElement>('[data-lesson-name]');
   const icon = document.querySelector<HTMLImageElement>('[data-lesson-icon]');
-  if (title) title.textContent = game.name;
+  if (title && !title.textContent?.trim()) title.textContent = game.name;
   if (icon && game.icon) loadImageElement(icon, game.icon);
 
   const key = gameKey(game.name);
@@ -210,7 +198,6 @@ refreshButton?.addEventListener('click', () => {
   try {
     if (gameFrame?.reload) gameFrame.reload();
     else embed.contentWindow?.location.reload();
-    enterGameFullscreen();
   } catch {
     setLoading('This game could not be reloaded.', true);
   }
@@ -229,8 +216,19 @@ fullscreen?.addEventListener('click', () => {
 });
 
 window.addEventListener('message', event => {
-  if (event.origin !== location.origin || event.data?.type !== '_h1') return;
+  if (event.origin !== location.origin) return;
   if (!embed || event.source !== embed.contentWindow) return;
+  if (event.data?.type === '_h2') {
+    setLoading(game ? `Loading ${game.name}…` : 'Loading…');
+    try {
+      if (gameFrame?.reload) gameFrame.reload();
+      else embed.contentWindow?.location.reload();
+    } catch {
+      setLoading('This game could not be reloaded.', true);
+    }
+    return;
+  }
+  if (event.data?.type !== '_h1') return;
   const fallback = window.setTimeout(() => {
     window.location.href = internalAppUrl('/gm4');
   }, 600);

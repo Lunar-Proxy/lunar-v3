@@ -251,9 +251,7 @@ function engineSeed(): string {
         fs.readFileSync(path.join(PROJECT_ROOT, 'node_modules', name, 'package.json'), 'utf8'),
       );
       parts.push(`${name}@${manifest.version}`);
-    } catch {
-      
-    }
+    } catch {}
   }
   return parts.join(',');
 }
@@ -266,7 +264,7 @@ export function resolveBuildSeed(): string {
     const hash = execSync('git rev-parse HEAD').toString().trim();
     if (hash) return (gitSeed = `${hash}|${engines}`);
   } catch {}
-  return `lunar|${engines}`;
+  return (gitSeed = `lunar|${engines}`);
 }
 
 let cached: LunarBuildConfig | null = null;

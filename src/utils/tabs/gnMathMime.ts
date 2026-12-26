@@ -91,9 +91,8 @@ export function rawGithubUrlFromJsdelivr(value: string | URL): string | null {
 }
 
 export async function createGnMathHtmlMimePlugin(): Promise<any> {
-  const [{ ManagedPlugin }, { ScramjetHeaders }, { BareResponse }] = await Promise.all([
+  const [{ ManagedPlugin }, { BareResponse }] = await Promise.all([
     import('@mercuryworkshop/scramjet-controller'),
-    import('@mercuryworkshop/scramjet'),
     import('@mercuryworkshop/proxy-transports'),
   ]);
 
@@ -104,27 +103,14 @@ export async function createGnMathHtmlMimePlugin(): Promise<any> {
 
     install(frame: any) {
       super.install(frame);
-      this.tap(frame.fetchHandler.hooks.fetch.intercept, async (context: any, props: any) => {
-        if (!/^\/gh\/gn-math\//i.test(context.parsed.url.pathname)) return;
-        const target = rawGithubUrlFromJsdelivr(context.parsed.url);
+      this.tap(frame.fetchHandler.hooks.fetch.request, (context: any, props: any) => {
+        const source = context?.parsed?.url;
+        if (!(source instanceof URL) || !/^\/gh\/gn-math\//i.test(source.pathname)) return;
+        const target = rawGithubUrlFromJsdelivr(source);
         if (!target) return;
-        const request = context.request;
-        const upstream = await frame.fetchHandler.client.transport.request(
-          new URL(target),
-          request.method,
-          request.body ?? null,
-          [],
-          undefined,
-        );
-        const headers = upstream.headers as RawResponseHeaders;
-        const contentType = gnMathAssetMime(target);
-        if (contentType) setContentType(headers, contentType);
-        props.response = {
-          body: upstream.body,
-          status: upstream.status,
-          statusText: upstream.statusText,
-          headers: ScramjetHeaders.fromRawHeaders(headers),
-        };
+        const next = new URL(target);
+        props.url = next;
+        context.parsed.url = next;
       });
       this.tap(
         frame.fetchHandler.hooks.fetch.preresponse,

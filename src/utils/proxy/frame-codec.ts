@@ -292,13 +292,21 @@ export const wrapSocketChannel = (socket: any, codec: FrameCodec): any => {
 };
 
 const socketCtorKey = String.fromCharCode(87, 101, 98, 83, 111, 99, 107, 101, 116);
+const nativeSocketKey = Symbol.for('__native_web_socket__');
+
+export function nativeWebSocket(): typeof WebSocket {
+  const scope = globalThis as unknown as Record<symbol, unknown>;
+  return (scope[nativeSocketKey] as typeof WebSocket | undefined) ?? globalThis.WebSocket;
+}
 
 export const installSocketCodec = (
   endpoint: string | ((url: string) => boolean),
   codec: FrameCodec,
 ): (() => void) => {
-  const globalScope = globalThis as unknown as Record<string, any>;
-  const NativeCtor = globalScope[socketCtorKey];
+  const globalScope = globalThis as unknown as Record<string | symbol, any>;
+  const NativeCtor = globalScope[nativeSocketKey] ?? globalScope[socketCtorKey];
+  if (typeof NativeCtor !== 'function') return () => {};
+  if (!globalScope[nativeSocketKey]) globalScope[nativeSocketKey] = NativeCtor;
   const shouldWrap = typeof endpoint === 'function' ? endpoint : (url: string) => url === endpoint;
   const FramedCtor = new Proxy(NativeCtor, {
     construct(target, args) {
@@ -310,7 +318,7 @@ export const installSocketCodec = (
       if (!shouldWrap(url)) return socket;
       try {
         socket.addEventListener('close', () => {
-          globalScope.dispatchEvent?.(new Event('lunar:wisp-closed'));
+          globalScope.dispatchEvent?.(new CustomEvent('lunar:wisp-closed', { detail: { socket } }));
         });
       } catch {}
       return wrapSocketChannel(socket, codec);

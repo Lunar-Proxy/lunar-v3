@@ -42,6 +42,8 @@ const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
 const IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|svg|ico|avif)$/i;
 const JSON_FILE = /\.json$/i;
 
+const TRUSTED_PROXIES = ['127.0.0.1', '::1'];
+
 const wisp = new Mrrowisp({
   port: 6101,
   allowTCP: true,
@@ -59,7 +61,7 @@ const wisp = new Mrrowisp({
   dnsMethod: 'resolve',
   dnsResultOrder: 'ipv4first',
   parseRealIP: true,
-  trustedProxies: ['127.0.0.1', '::1'],
+  trustedProxies: TRUSTED_PROXIES,
   trustedHeaders: ['CF-Connecting-IP', 'X-Forwarded-For', 'X-Real-IP'],
   maxMessageSize: 4 * 1024 * 1024,
   logLevel: 'info',
@@ -148,7 +150,11 @@ await ensureBuild();
 
 const startupManifest = loadBuildManifest();
 const frameConfig = startupManifest?.frame ?? getBuildConfig().network.frame;
-const routeFramedWisp = createFramedWispRouter(() => (wisp as any).processPorts?.[0], frameConfig);
+const routeFramedWisp = createFramedWispRouter(
+  () => (wisp as any).processPorts?.[0],
+  frameConfig,
+  TRUSTED_PROXIES,
+);
 const routeChiiUpgrade = createChiiUpgradeRouter(
   startupManifest?.routeAliases?.chii ? `/${startupManifest.routeAliases.chii}/` : '/chii/',
 );
@@ -316,11 +322,21 @@ async function coverDocument(): Promise<string | null> {
 
 app.use((req: any, res: any, next: any) => {
   if (req.headers?.['x-cover-token'] === coverToken) return next();
+  const url = String(req.url ?? '/');
+  if (url === '/night-auth' || url.startsWith('/night-auth/') || url.startsWith('/night-auth?')) {
+    return next();
+  }
   const method = String(req.method ?? 'GET').toUpperCase();
-  if (method !== 'GET' && method !== 'HEAD') return next();
-  if (!shouldGate(String(req.url ?? '/'), req.headers ?? {})) return next();
+  if (!shouldGate(url, req.headers ?? {}, req.rawHeaders)) return next();
   void coverDocument().then(html => {
-    if (html === null) return next();
+    if (html === null) {
+      res.statusCode = 503;
+      res.setHeader('retry-after', '5');
+      res.setHeader('content-type', 'text/plain; charset=utf-8');
+      res.setHeader('cache-control', 'no-store');
+      res.end(method === 'HEAD' ? undefined : 'Service temporarily unavailable');
+      return;
+    }
     if (!hasGateCookie(req.headers ?? {})) {
       res.setHeader('set-cookie', gateCookieHeader(req.headers ?? {}));
     }

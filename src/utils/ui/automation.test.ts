@@ -103,6 +103,94 @@ test('a clean Chrome-like environment passes', () => {
   }
 });
 
+test('a clean Firefox-like environment passes', () => {
+  const firefoxUa =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0';
+  const restore = installEnvironment({
+    nav: {
+      userAgent: firefoxUa,
+      appVersion: '5.0 (Macintosh)',
+      vendor: '',
+      userAgentData: undefined,
+      buildID: '20181001000000',
+    },
+    window: { chrome: undefined, safari: undefined },
+  });
+  try {
+    assert.equal(automationReasonsSync(), null);
+  } finally {
+    restore();
+  }
+});
+
+test('a clean Safari-like environment passes', () => {
+  const safariUa =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15';
+  const restore = installEnvironment({
+    nav: {
+      userAgent: safariUa,
+      appVersion: safariUa.replace(/^Mozilla\//, ''),
+      vendor: 'Apple Computer, Inc.',
+      userAgentData: undefined,
+    },
+    window: { chrome: undefined, safari: {} },
+  });
+  try {
+    assert.equal(automationReasonsSync(), null);
+  } finally {
+    restore();
+  }
+});
+
+test('a clean Chrome Android environment passes', () => {
+  const androidUa =
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
+  const restore = installEnvironment({
+    nav: {
+      userAgent: androidUa,
+      appVersion: androidUa.replace(/^Mozilla\//, ''),
+      platform: 'Linux armv8l',
+      maxTouchPoints: 5,
+      userAgentData: {
+        mobile: true,
+        platform: 'Android',
+        brands: Object.freeze([{ brand: 'Chromium', version: '158' }]),
+        getHighEntropyValues: nativeFn,
+      },
+    },
+    window: { matchMedia: () => ({ matches: true }) },
+  });
+  try {
+    assert.equal(automationReasonsSync(), null);
+  } finally {
+    restore();
+  }
+});
+
+test('DevTools-style console formatting does not block', () => {
+  const restore = installEnvironment();
+  const debug = console.debug;
+  Object.defineProperty(console, 'debug', {
+    value: (value: { name?: unknown; stack?: unknown }) => {
+      void value?.name;
+      void value?.name;
+      void value?.stack;
+    },
+    configurable: true,
+    writable: true,
+  });
+  try {
+    assert.equal(automationReasonsSync(), null);
+  } finally {
+    Object.defineProperty(console, 'debug', {
+      value: debug,
+      configurable: true,
+      writable: true,
+    });
+    restore();
+  }
+});
+
 test('flags navigator.webdriver', () => {
   const restore = installEnvironment({ nav: { webdriver: true } });
   try {

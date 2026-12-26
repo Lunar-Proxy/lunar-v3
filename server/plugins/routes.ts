@@ -359,13 +359,29 @@ function restoreBackup(): void {
   console.log('[routes] source restored');
 }
 
+function canAccessAs(target: string, uid: number, gid: number): boolean {
+  if (uid === 0) return true;
+  let current = path.resolve(target);
+  while (true) {
+    const stats = fs.statSync(current);
+    const execBit = stats.uid === uid ? 0o100 : stats.gid === gid ? 0o010 : 0o001;
+    if ((stats.mode & execBit) === 0) return false;
+    const parent = path.dirname(current);
+    if (parent === current) return true;
+    current = parent;
+  }
+}
+
 function runStep(command: string, args: string[]): Promise<void> {
   if (interrupted) return Promise.reject(new Error('Build interrupted'));
 
   return new Promise((resolve, reject) => {
     const executable = path.resolve('node_modules/.bin', command);
     const owner = fs.statSync(process.cwd());
-    const dropPrivileges = process.platform !== 'win32' && process.getuid?.() === 0;
+    const dropPrivileges =
+      process.platform !== 'win32' &&
+      process.getuid?.() === 0 &&
+      canAccessAs(executable, owner.uid, owner.gid);
     const child = spawn(executable, args, {
       cwd: process.cwd(),
       stdio: 'inherit',

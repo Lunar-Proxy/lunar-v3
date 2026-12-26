@@ -89,6 +89,7 @@ function platformFor(userAgent: string): string {
   if (/Android/i.test(userAgent)) return 'Android';
   if (/iPhone|iPad|iPod/i.test(userAgent)) return 'iOS';
   if (/Windows/i.test(userAgent)) return 'Windows';
+  if (/CrOS/i.test(userAgent)) return 'Chrome OS';
   if (/Macintosh|Mac OS X/i.test(userAgent)) return 'macOS';
   if (/Linux/i.test(userAgent)) return 'Linux';
   return '';
@@ -107,17 +108,24 @@ function navigatorPlatformFor(userAgent: string): string {
 function userAgentDataFor(
   userAgent: string,
 ): { brands: UserAgentBrand[]; mobile: boolean; platform: string } | undefined {
-  const chromium = /(?:Chrome|Chromium|CriOS|Edg|SamsungBrowser)\/(\d+)/.exec(userAgent);
-  if (!chromium) return undefined;
-  const major = chromium[1];
-  const brands: UserAgentBrand[] = [{ brand: 'Chromium', version: major }];
-  if (/Edg\//.test(userAgent)) brands.push({ brand: 'Microsoft Edge', version: major });
-  else if (/SamsungBrowser/.test(userAgent))
-    brands.push({ brand: 'Samsung Internet', version: major });
-  else if (/CriOS/.test(userAgent)) brands.push({ brand: 'Google Chrome', version: major });
-  else if (/Chrome\//.test(userAgent)) brands.push({ brand: 'Google Chrome', version: major });
+  const chromium = /(?:Chrome|Chromium|CriOS|Edg)\/(\d+)/.exec(userAgent);
+  const samsung = /SamsungBrowser\/(\d+)/.exec(userAgent);
+  if (!chromium && !samsung) return undefined;
+  const brands: UserAgentBrand[] = [];
+  if (chromium?.[1]) brands.push({ brand: 'Chromium', version: chromium[1] });
+  if (/Edg\//.test(userAgent) && chromium?.[1])
+    brands.push({ brand: 'Microsoft Edge', version: chromium[1] });
+  else if (samsung) brands.push({ brand: 'Samsung Internet', version: samsung[1] });
+  else if (/CriOS/.test(userAgent) && chromium?.[1])
+    brands.push({ brand: 'Google Chrome', version: chromium[1] });
+  else if (/Chrome\//.test(userAgent) && chromium?.[1])
+    brands.push({ brand: 'Google Chrome', version: chromium[1] });
   brands.push({ brand: 'Not A(Brand', version: '24' });
-  return { brands, mobile: /Mobile/i.test(userAgent), platform: platformFor(userAgent) };
+  return {
+    brands,
+    mobile: /Mobile/i.test(userAgent),
+    platform: platformFor(userAgent),
+  };
 }
 
 export async function createProxyUserAgentPlugin(): Promise<any> {
@@ -180,7 +188,12 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
                   if (hint === 'bitness') high.bitness = '64';
                   if (hint === 'model') high.model = '';
                   if (hint === 'platformVersion') high.platformVersion = '';
-                  if (hint === 'uaFullVersion' || hint === 'fullVersionList') {
+                  if (hint === 'uaFullVersion') {
+                    high.uaFullVersion = data.brands[0]?.version
+                      ? `${data.brands[0].version}.0.0.0`
+                      : '';
+                  }
+                  if (hint === 'fullVersionList') {
                     high.fullVersionList = data.brands.map(brand => ({
                       brand: brand.brand,
                       version: `${brand.version}.0.0.0`,
@@ -202,7 +215,12 @@ export async function createProxyUserAgentPlugin(): Promise<any> {
               configurable: true,
             });
           } else {
-            Reflect.deleteProperty(navigator, 'userAgentData');
+            try {
+              Object.defineProperty(navigator, 'userAgentData', {
+                get: () => undefined,
+                configurable: true,
+              });
+            } catch {}
           }
         } catch {}
       });

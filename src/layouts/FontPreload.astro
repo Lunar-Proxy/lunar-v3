@@ -1,5 +1,5 @@
 ---
-import { fontFileForSeed } from '../utils/ui/fontmap';
+import { fontFileForSeed, fontFamilyForSeed } from '../utils/ui/fontmap';
 
 let buildSeed = '';
 try {
@@ -7,8 +7,11 @@ try {
 } catch {}
 
 const fontFile = fontFileForSeed(buildSeed);
+const fontFamily = fontFamilyForSeed(buildSeed);
 const base = Astro.url.pathname.replace(/[^/]*$/, '') || '/';
 const fontHref = `${base}${fontFile.replace(/^\//, '')}`;
+const fontFace = `@font-face{font-family:'${fontFamily}';font-style:normal;font-weight:400;font-display:block;src:url('${fontHref}') format('woff2');}`;
 ---
 
 <link rel="preload" href={fontHref} as="font" type="font/woff2" crossorigin="anonymous" />
+<style is:inline set:html={fontFace}></style>

@@ -2,6 +2,7 @@
 import '@/main.css';
 import Icons from '../components/lucide.astro';
 import PageHead from '../components/PageHead.astro';
+import { SUB_FONT_STACK, subEncode } from '../utils/ui/fontsub';
 
 const rare = ['You had a 1 in 1000 chance to see this quote'];
 const list = [
@@ -44,7 +45,7 @@ let Quotes =
 <!doctype html>
 <html lang="en">
   <head>
-    <PageHead title="SuperSite" description="SuperSite." analytics />
+    <PageHead title="SuperSite" description="SuperSite." analytics preloadFont />
     <style is:global>
       @import '../styles/pages/new.css';
     </style>
@@ -70,9 +71,10 @@ let Quotes =
             autocomplete="off"
             spellcheck="false"
             aria-label="Search"
-            placeholder="Search or enter a URL"
+            placeholder={subEncode('Search or enter a URL')}
+            data-sub-encoded
             class="text-text-default placeholder:text-text-subtle h-full min-w-0 flex-1 border-none bg-transparent text-[17px] outline-none"
-            style="padding-left: 14px; padding-right: 12px; color: var(--color-text-default); caret-color: var(--color-text-default);"
+            style={`--sub-font-family:${SUB_FONT_STACK};padding-left: 14px; padding-right: 12px; color: var(--color-text-default); caret-color: var(--color-text-default);`}
           />
           <button
             id="search-submit"

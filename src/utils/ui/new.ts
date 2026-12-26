@@ -1,10 +1,8 @@
 import configAPI from '../config/config';
 import { tryServer } from '../config/ping';
 import { engineForUrl, engineIconUrl } from '../search/searchEngines';
-import { storageReady } from '../storage';
 import { escapeHtml as esc } from '../html';
-
-await storageReady();
+import { subEncode } from './fontsub';
 
 interface Bookmark {
   title: string;
@@ -87,14 +85,20 @@ const searchSubmit = document.getElementById('search-submit');
 const engineIcon = document.getElementById('new-engine-icon') as HTMLImageElement | null;
 const syncSearchEngine = (url: string) => {
   const engine = engineForUrl(url);
-  if (input) input.placeholder = `Search with ${engine.name} or enter a URL`;
+  if (input) input.placeholder = subEncode(`Search with ${engine.name} or enter a URL`);
   if (engineIcon) {
-    engineIcon.src = engineIconUrl(engine);
-    engineIcon.alt = `${engine.name} logo`;
-    engineIcon.onerror = () => {
+    const source = engineIconUrl(engine);
+    const fallback = () => {
       engineIcon.removeAttribute('src');
       engineIcon.alt = engine.name.slice(0, 1);
     };
+    engineIcon.alt = `${engine.name} logo`;
+    if (source) {
+      engineIcon.src = source;
+      engineIcon.onerror = fallback;
+    } else {
+      fallback();
+    }
   }
 };
 

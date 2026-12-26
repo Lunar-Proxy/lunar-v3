@@ -65,7 +65,7 @@
   color: var(--color-bg-default);
 }
 
-:where(button, a, [role='button'], input, select, textarea):focus-visible {
+:where(button, a, [role="button"], input, select, textarea):focus-visible {
   outline: 2px solid var(--color-iris);
   outline-offset: 2px;
 }
@@ -197,6 +197,10 @@
 
 [hidden] {
   display: none !important;
+}
+
+[data-sub-encoded]::placeholder {
+  font-family: var(--sub-font-family, inherit);
 }
 
 html,

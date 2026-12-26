@@ -23,12 +23,13 @@ export function saveSiteIdentity(url: string, identity: SiteIdentity): string {
   if (!host) throw new Error('Enter a valid HTTP or HTTPS website address.');
   const identities = readSetting<SiteIdentityMap>('siteIdentity', {});
   const title = identity.title?.trim() ?? '';
-  const favicon = identity.favicon?.trim() ?? '';
+  let favicon = identity.favicon?.trim() ?? '';
   if (favicon) {
     const parsed = new URL(favicon);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       throw new Error('Favicon must be an HTTP or HTTPS URL.');
     }
+    favicon = parsed.href;
   }
   if (!title && !favicon) delete identities[host];
   else identities[host] = { title, favicon };

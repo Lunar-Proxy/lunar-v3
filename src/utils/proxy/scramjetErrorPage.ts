@@ -18,7 +18,9 @@ let fontSourcePromise: Promise<string | undefined> | null = null;
 function loadFontSource(): Promise<string | undefined> {
   fontSourcePromise ??= (async () => {
     try {
-      const response = await fetch(appUrl(fontFileForSeed(buildSeed)));
+      const response = await fetch(appUrl(fontFileForSeed(buildSeed)), {
+        signal: AbortSignal.timeout(5000),
+      });
       if (!response.ok) return undefined;
       const bytes = new Uint8Array(await response.arrayBuffer());
       let binary = '';

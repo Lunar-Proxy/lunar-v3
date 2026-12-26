@@ -4,7 +4,7 @@ import { host } from './shadow';
 import { tabs } from '../tabs/api';
 import { toggleChiiDevtools } from '../chii';
 import { forEachFrame } from './frames';
-import { initFindInPage, openFindInPage } from './findInPage';
+import { closeFindInPage, initFindInPage, openFindInPage } from './findInPage';
 
 export function initBrowserMenu(options: {
   back: Element | null;
@@ -159,7 +159,11 @@ export function initBrowserMenu(options: {
   };
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') return hideBrowserMenu(true);
+    if (e.key === 'Escape') {
+      hideBrowserMenu(true);
+      closeFindInPage();
+      return;
+    }
     const typingTarget = e.composedPath().some(target => {
       const element = target as Element;
       return (

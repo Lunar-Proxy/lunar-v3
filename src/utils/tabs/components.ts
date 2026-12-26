@@ -82,6 +82,7 @@ function adoptLoadedFrameUrl(
 
 function watchHistory(id: number, frame: HTMLIFrameElement): () => void {
   let win: Window | null = null;
+  let boundDocument: Document | null = null;
   const onChange = () => {
     setTimeout(() => {
       if (frames.get(id) !== frame) return;
@@ -92,20 +93,34 @@ function watchHistory(id: number, frame: HTMLIFrameElement): () => void {
   };
   const bind = () => {
     const next = frame.contentWindow;
-    if (next === win) return;
-    win?.removeEventListener('popstate', onChange);
-    win?.removeEventListener('hashchange', onChange);
+    let doc: Document | null = null;
+    try {
+      doc = next?.document ?? null;
+    } catch {
+      doc = null;
+    }
+    if (!next || !doc || (next === win && doc === boundDocument)) return;
+    try {
+      win?.removeEventListener('popstate', onChange);
+      win?.removeEventListener('hashchange', onChange);
+    } catch {}
     win = next;
-    win?.addEventListener('popstate', onChange);
-    win?.addEventListener('hashchange', onChange);
+    boundDocument = doc;
+    try {
+      win.addEventListener('popstate', onChange);
+      win.addEventListener('hashchange', onChange);
+    } catch {}
   };
   bind();
   frame.addEventListener('load', bind);
   return () => {
     frame.removeEventListener('load', bind);
-    win?.removeEventListener('popstate', onChange);
-    win?.removeEventListener('hashchange', onChange);
+    try {
+      win?.removeEventListener('popstate', onChange);
+      win?.removeEventListener('hashchange', onChange);
+    } catch {}
     win = null;
+    boundDocument = null;
   };
 }
 
@@ -387,13 +402,12 @@ export function removeTab(bar: HTMLElement, id: number) {
 setNewTabHandler(url => {
   const bar = host.querySelector<HTMLElement>('.tabs');
   if (!bar) return null;
-  const frame = addTab(bar);
+  const target = resolveProxiedUrl(url);
+  const frame = addTab(bar, target);
   const id = currentId();
   if (id == null || !frames.has(id)) return null;
-  const target = resolveProxiedUrl(url);
   urls.set(id, target);
   emit(id, target);
-  void visit(id, frame, target);
   return frame.contentWindow;
 });
 

@@ -35,28 +35,36 @@ function waitForStorage(): Promise<void> {
 }
 
 async function boot() {
-  if (__STATIC_BUILD__) {
-    const cached = cachedVerdict();
-    if (cached === 'blocked') return;
-    if (!cached) {
-      try {
-        if (automationReasonsSync()) {
-          cacheVerdict(true);
-          return;
-        }
-      } catch {}
-      void automationProbe()
-        .then(reason => {
-          cacheVerdict(reason !== null);
-          if (reason) location.reload();
-        })
-        .catch(() => {});
-    }
+  const restoreHistory = (window as unknown as { __restoreNativeHistory?: () => void })
+    .__restoreNativeHistory;
+  if (typeof restoreHistory === 'function') restoreHistory();
+  const cached = cachedVerdict();
+  if (cached === 'blocked') return;
+  if (!cached) {
+    try {
+      if (automationReasonsSync()) {
+        cacheVerdict(true);
+        return;
+      }
+    } catch {}
+    void automationProbe()
+      .then(reason => {
+        cacheVerdict(reason !== null);
+        if (reason) location.reload();
+      })
+      .catch(() => {});
   }
   if (document.contentType !== 'text/html') {
     const ns = 'http://www.w3.org/1999/xhtml';
     document.createElement = function (tag: string, options?: ElementCreationOptions) {
-      return document.createElementNS(ns, tag, options);
+      const node = document.createElementNS(ns, tag, options);
+      try {
+        Object.defineProperty(node, 'tagName', {
+          configurable: true,
+          get: () => node.localName.toUpperCase(),
+        });
+      } catch {}
+      return node;
     } as typeof document.createElement;
     for (const name of ['head', 'body'] as const) {
       if (document[name]) continue;
@@ -158,21 +166,6 @@ async function boot() {
   container.style.visibility = '';
 
   await Promise.all([import('../index'), import('./sidebar')]);
-
-  for (const key of ['pushState', 'replaceState'] as const) {
-    try {
-      const own = Object.getOwnPropertyDescriptor(history, key);
-      if (!own || !own.configurable) continue;
-      if (typeof own.value === 'function' && own.value !== History.prototype[key]) {
-        Object.defineProperty(History.prototype, key, {
-          value: own.value,
-          configurable: true,
-          writable: true,
-        });
-      }
-      delete (history as unknown as Record<string, unknown>)[key];
-    } catch {}
-  }
 }
 
 if (document.body || document.querySelector('body')) boot();

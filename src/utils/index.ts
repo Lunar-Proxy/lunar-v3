@@ -1,7 +1,7 @@
 import { tabs } from './tabs/index';
-import { dropIcon, spinnerTimeout } from './tabs/favicon';
-import { currentId, emit, frames, setFrameSrc, setTabUrl } from './tabs/state';
-import { cancelVisit } from './tabs/navigation';
+import { dropIcon, spinner, spinnerTimeout } from './tabs/favicon';
+import { currentId, emit, frames, setFrameSrc, setTabUrl, urls } from './tabs/state';
+import { cancelVisit, visit } from './tabs/navigation';
 import configAPI from './config/config';
 import { host } from './ui/shadow';
 import { toggleChiiDevtools } from './chii';
@@ -34,12 +34,20 @@ if (typeof window.requestIdleCallback === 'function') {
 window.addEventListener('message', event => {
   if (event.origin !== window.location.origin) return;
   const type = event.data?.type;
-  if (type !== '_h1' && type !== '_d1') return;
+  if (type !== '_h1' && type !== '_h2' && type !== '_d1') return;
   const target = [...frames.entries()].find(([, frame]) => frame.contentWindow === event.source);
   if (!target) return;
   const [id, frame] = target;
   if (type === '_d1') {
     toggleChiiDevtools(frame);
+    return;
+  }
+  if (type === '_h2') {
+    const tracked = urls.get(id);
+    if (tracked) {
+      spinnerTimeout(id);
+      void visit(id, frame, tracked).catch(() => spinner(id, false));
+    }
     return;
   }
   const backButton = host.querySelector<HTMLElement>('[data-nav="back"]');

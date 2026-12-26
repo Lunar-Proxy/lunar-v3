@@ -85,7 +85,10 @@ export function initNightSettings(root: ParentNode): void {
         : null;
       plusLine.textContent = line ?? (signedIn && profile ? 'Free plan' : '');
     }
-    if (!signedIn && verifyPanel) verifyPanel.hidden = true;
+    if (!signedIn) {
+      if (verifyPanel) verifyPanel.hidden = true;
+      window.clearInterval(resendTimer);
+    }
   };
 
   const renderVerify = (state: VerifyState): void => {
@@ -116,7 +119,7 @@ export function initNightSettings(root: ParentNode): void {
       if (state.step === 'code') codeInput.focus();
     }
     if (sendCode) {
-      sendCode.hidden = state.step !== 'email';
+      sendCode.hidden = state.step !== 'email' && state.step !== 'code';
       sendCode.disabled = state.busy;
     }
     if (submitCode) {
@@ -137,6 +140,9 @@ export function initNightSettings(root: ParentNode): void {
       resendTimer = window.setInterval(tick, 1000);
     } else if (sendCode && state.step === 'code') {
       sendCode.textContent = 'Resend code';
+      sendCode.disabled = state.busy;
+    } else if (sendCode) {
+      sendCode.textContent = 'Send code';
       sendCode.disabled = state.busy;
     }
   };

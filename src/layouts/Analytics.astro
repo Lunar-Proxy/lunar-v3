@@ -1,4 +1,37 @@
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DQZPCVEF89"></script>
+<script is:inline>
+  (() => {
+    const proto = History.prototype;
+    const nativePush = proto.pushState;
+    const nativeReplace = proto.replaceState;
+    const restore = () => {
+      try {
+        if (proto.pushState !== nativePush) {
+          Object.defineProperty(proto, 'pushState', {
+            value: nativePush,
+            configurable: true,
+            writable: true,
+          });
+        }
+        if (proto.replaceState !== nativeReplace) {
+          Object.defineProperty(proto, 'replaceState', {
+            value: nativeReplace,
+            configurable: true,
+            writable: true,
+          });
+        }
+        if (Object.prototype.hasOwnProperty.call(history, 'pushState')) delete history.pushState;
+        if (Object.prototype.hasOwnProperty.call(history, 'replaceState')) delete history.replaceState;
+      } catch {}
+    };
+    window.__restoreNativeHistory = restore;
+    window.addEventListener('load', restore, { once: true });
+  })();
+</script>
+<script
+  async
+  src="https://www.googletagmanager.com/gtag/js?id=G-DQZPCVEF89"
+  onload="window.__restoreNativeHistory&&window.__restoreNativeHistory()"
+></script>
 <script is:inline>
   window.dataLayer = window.dataLayer || [];
   function gtag() {

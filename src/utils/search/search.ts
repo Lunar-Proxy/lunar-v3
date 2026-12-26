@@ -67,6 +67,7 @@ function cancelSuggest(): void {
 
 const displayUrls = new Map<number, string>();
 const cache = new Map<string, { ts: number; data: string[] }>();
+let addressDraft = false;
 
 onTabRemoved(id => displayUrls.delete(id));
 
@@ -458,6 +459,7 @@ async function go(url: string, input: HTMLInputElement): Promise<void> {
     }
     hide(input);
     input.value = display;
+    addressDraft = false;
     input.blur();
     const wrap = input.parentElement as HTMLElement | null;
     if (wrap) renderMask(input, wrap);
@@ -500,12 +502,18 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   }
 
   const requestedDisplay = id != null ? displayUrls.get(id) : null;
+  let internalOrigin = false;
   let staleInternalUrl =
     currentUrl === 'lunar://new' || Object.values(protoMap).includes(currentUrl);
-  if (!staleInternalUrl && currentUrl) {
+  if (currentUrl && staleInternalUrl) internalOrigin = true;
+  if (currentUrl && !staleInternalUrl) {
     try {
-      staleInternalUrl = !!internalForPath(new URL(currentUrl, window.location.origin).pathname);
+      const parsed = new URL(currentUrl, window.location.origin);
+      internalOrigin = parsed.origin === window.location.origin;
+      if (internalOrigin) staleInternalUrl = !!internalForPath(parsed.pathname);
     } catch {}
+  } else if (currentUrl.startsWith('lunar://')) {
+    internalOrigin = true;
   }
   if (requestedDisplay && /^https?:\/\//i.test(requestedDisplay) && staleInternalUrl) {
     return;
@@ -523,7 +531,10 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
   }
   const firstSegment = pathname.split('/').filter(Boolean)[0] ?? '';
 
-  const protoKey = firstSegment && (internalForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
+  const protoKey =
+    internalOrigin &&
+    firstSegment &&
+    (internalForPath(`/${firstSegment}`) ?? protoMap[firstSegment]);
   let display: string;
   if (protoKey) {
     display = protoKey === ROUTE_ALIAS.new ? '' : protoKey;
@@ -539,6 +550,7 @@ function sync(input: HTMLInputElement, wrap: HTMLElement, force = false): void {
 
   if (id != null) displayUrls.set(id, currentUrl);
   input.value = display;
+  addressDraft = false;
   renderMask(input, wrap);
 }
 
@@ -594,15 +606,9 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
     cancelSuggest();
     blurTimer = setTimeout(() => {
       if (clicking) return;
-      if (suppress) return;
       if (!wrap.contains(document.activeElement)) {
-        suppress = true;
         hide(input);
-        sync(input, wrap, true);
         renderMask(input, wrap);
-        setTimeout(() => {
-          suppress = false;
-        }, 300);
       }
       blurTimer = null;
     }, 150);
@@ -614,12 +620,14 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
       return;
     }
     updateMask(input, wrap);
+    input.select();
 
     const q = input.value.trim();
     if (q) void search(q);
   });
 
   input.addEventListener('input', () => {
+    addressDraft = true;
     renderMask(input, wrap);
     clearTimeout(debounce);
     debounce = setTimeout(() => void search(input.value.trim()), DEBOUNCE);
@@ -696,7 +704,9 @@ function hook(input: HTMLInputElement, wrap: HTMLElement): void {
 
   wrap.querySelector('[data-bookmark]')?.addEventListener('mousedown', e => e.preventDefault());
 
-  const onSync = () => sync(input, wrap);
+  const onSync = () => {
+    if (!addressDraft) sync(input, wrap);
+  };
   const onSyncForce = () => sync(input, wrap, true);
 
   window.addEventListener('focus', onSync);

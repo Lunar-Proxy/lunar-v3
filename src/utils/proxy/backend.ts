@@ -123,11 +123,19 @@ class ScramjetWrapper {
     this.transportWatched = true;
     window.addEventListener('lunar:wisp-closed', () => {
       if (Date.now() - this.transportCreatedAt < 3000) return;
-      if (!this.transport) return;
+      const previous = this.transport as { close?: () => unknown } | null;
+      if (!previous) return;
       this.transport = null;
       this.transportWisp = null;
       this.transportKind = null;
-      void this.applyTransport().catch(() => undefined);
+      try {
+        void Promise.resolve(previous.close?.()).catch(() => undefined);
+      } catch {}
+      void this.applyTransport().catch(() => {
+        window.setTimeout(() => {
+          if (!this.transport) void this.applyTransport().catch(() => undefined);
+        }, 1500);
+      });
     });
   }
 
@@ -195,6 +203,13 @@ class ScramjetWrapper {
   }
 
   async applyTransport(): Promise<void> {
+    if (!this.instance && this.initPromise) {
+      try {
+        await this.initPromise;
+      } catch {
+        return;
+      }
+    }
     if (!this.instance) return;
     const transport = await this.getTransport();
     (
@@ -312,7 +327,19 @@ class ScramjetWrapper {
   }
 
   async init(): Promise<ScramjetControllerInstance | null> {
-    if (this.instance) return this.instance;
+    if (this.instance) {
+      if (!this.transport) {
+        try {
+          const transport = await this.getTransport();
+          (
+            this.instance as ScramjetControllerInstance & {
+              setTransport: (transport: any) => void;
+            }
+          ).setTransport(transport);
+        } catch {}
+      }
+      return this.instance;
+    }
     if (this.initPromise) return this.initPromise;
 
     this.initPromise = (async () => {

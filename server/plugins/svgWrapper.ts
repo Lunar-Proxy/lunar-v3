@@ -270,7 +270,7 @@ function toXhtml(source: string, rewriteUrls: boolean, neutralizeModuleScripts =
 
     const closing = /^<\/([\w:-]+)\s*>/.exec(source.slice(lt));
     if (closing) {
-      closeTo(closing[1]);
+      closeTo(closing[1].toLowerCase());
       index = lt + closing[0].length;
       continue;
     }
@@ -313,12 +313,12 @@ function toXhtml(source: string, rewriteUrls: boolean, neutralizeModuleScripts =
     }
 
     if (VOID_ELEMENTS.has(tag)) {
-      out += `<${rawName}${attrs} />`;
+      out += `<${tag}${attrs} />`;
       index = tagEnd + 1;
       continue;
     }
 
-    out += `<${rawName}${attrs}${selfClose ? ' /' : ''}>`;
+    out += `<${tag}${attrs}${selfClose ? ' /' : ''}>`;
     index = tagEnd + 1;
 
     if (selfClose) continue;
@@ -333,7 +333,7 @@ function toXhtml(source: string, rewriteUrls: boolean, neutralizeModuleScripts =
         }
         return tag === 'script' ? cdata(body) : escapeXmlText(body);
       };
-      const closePattern = new RegExp(`</${rawName}\\s*>`, 'i');
+      const closePattern = new RegExp(`</${tag}\\s*>`, 'i');
       const rest = source.slice(index);
       const close = closePattern.exec(rest);
       if (!close) {
@@ -341,7 +341,7 @@ function toXhtml(source: string, rewriteUrls: boolean, neutralizeModuleScripts =
         index = source.length;
       } else {
         out += serializeRaw(rest.slice(0, close.index));
-        out += `</${rawName}>`;
+        out += `</${tag}>`;
         index += close.index + close[0].length;
       }
       stack.pop();

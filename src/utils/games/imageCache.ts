@@ -85,18 +85,25 @@ export function registerImageUrl(url: string): string {
   const key = imageKey(url);
   sources.delete(key);
   sources.set(key, url);
-  while (sources.size > MAX_IMAGE_SOURCES) {
+  let attempts = 0;
+  while (sources.size > MAX_IMAGE_SOURCES && attempts < sources.size) {
+    attempts++;
     const oldest = sources.keys().next().value as string | undefined;
     if (!oldest) break;
+    if (document.querySelector(`img[data-image-key="${CSS.escape(oldest)}"]`)) {
+      const liveUrl = sources.get(oldest);
+      sources.delete(oldest);
+      if (liveUrl) sources.set(oldest, liveUrl);
+      continue;
+    }
     const evictedUrl = sources.get(oldest);
     sources.delete(oldest);
     if (!evictedUrl) continue;
     const objectUrl = objectUrls.get(evictedUrl);
     if (!objectUrl) continue;
+    if (document.querySelector(`img[src="${CSS.escape(objectUrl)}"]`)) continue;
     objectUrls.delete(evictedUrl);
-    if (!document.querySelector(`img[src="${CSS.escape(objectUrl)}"]`)) {
-      URL.revokeObjectURL(objectUrl);
-    }
+    URL.revokeObjectURL(objectUrl);
   }
   return key;
 }
@@ -335,6 +342,12 @@ export async function clearImageCache(): Promise<void> {
   sources.clear();
   memory.clear();
   pending.clear();
+  try {
+    document.querySelectorAll<HTMLImageElement>('img[data-image-key]').forEach(image => {
+      delete image.dataset.cacheState;
+      image.removeAttribute('src');
+    });
+  } catch {}
   const db = await databasePromise?.catch(() => null);
   db?.close();
   databasePromise = null;

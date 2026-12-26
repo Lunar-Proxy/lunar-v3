@@ -17,6 +17,7 @@ const CHROME_VERSION = /Chrome\/(\d+)/g;
 const CHROMIUM_UA = /(?:Chrome|Chromium|CriOS)\/(\d+)/;
 const FIREFOX_UA = /(?:Firefox|FxiOS)\/(\d+)/;
 const IOS_UA = /iPhone|iPad|iPod/;
+const MOBILE_UA = /Mobile|iPhone|iPod/;
 const SAFARI_TOKEN = /Safari\//;
 const APPLE_WEBKIT = /AppleWebKit\//;
 const VERSION_MAJOR = /Version\/(\d+)/;
@@ -37,7 +38,7 @@ const PLATFORMS: [RegExp, string][] = [
 
 function parseBrowser(ua: string): Browser | null {
   const ios = IOS_UA.test(ua);
-  const mobile = /Mobile|iPhone|iPod/.test(ua);
+  const mobile = MOBILE_UA.test(ua);
   const chromium = CHROMIUM_UA.exec(ua);
   if (chromium) return { family: 'chromium', major: Number(chromium[1]), mobile, ios };
   const firefox = FIREFOX_UA.exec(ua);
@@ -60,11 +61,19 @@ export function checkUserAgent(ua: string): UaFacts {
   const store = (cache ??= new Map<string, UaFacts>());
   const cached = store.get(ua);
   if (cached) return cached;
-  let blocked = AUTOMATION_UA.test(ua) || !MOZILLA_PREFIX.test(ua);
+  let blocked = !MOZILLA_PREFIX.test(ua) || AUTOMATION_UA.test(ua);
   if (!blocked && FIREFOX_TOKEN.test(ua) && CHROME_TOKEN.test(ua)) blocked = true;
   if (!blocked) {
     const versions = ua.match(CHROME_VERSION);
-    if (versions && new Set(versions).size > 1) blocked = true;
+    if (versions) {
+      const first = versions[0];
+      for (let index = 1; index < versions.length; index++) {
+        if (versions[index] !== first) {
+          blocked = true;
+          break;
+        }
+      }
+    }
   }
 
   const browser = parseBrowser(ua);
@@ -83,7 +92,10 @@ export function checkUserAgent(ua: string): UaFacts {
   if (!blocked && LEGACY_EDGE.test(ua) && !EDGE_TOKEN.test(ua)) blocked = true;
 
   const facts: UaFacts = { browser, platform, blocked };
-  if (store.size >= 2048) store.clear();
+  if (store.size >= 2048) {
+    const oldest = store.keys().next().value;
+    if (oldest !== undefined) store.delete(oldest);
+  }
   store.set(ua, facts);
   return facts;
 }
